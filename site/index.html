@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
-  <title>Market Pulse 4.5 · Finance Toolkit</title>
-  <link rel="stylesheet" href="styles.css?v=4.5.0">
+  <title>Market Pulse 4.6 · Finance Toolkit</title>
+  <link rel="stylesheet" href="styles.css?v=4.6.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#top" data-overview aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.2</sup></span></a>
+      <a class="brand" href="#top" data-overview aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.6</sup></span></a>
       <nav class="top-nav" aria-label="Bereich auswählen">
         <a href="#top" data-overview aria-current="page">Übersicht</a>
         <a href="#portfolio" data-sector="portfolio">Portfolio</a><a href="#wealth" data-sector="wealth">Vermögen</a><a href="#fx" data-sector="fx">EUR / USD</a><a href="#macro" data-sector="macro">Makro</a><a href="#intermarket" data-sector="intermarket">Intermarket</a><a href="#cheatsheets" data-sector="cheatsheets">Cheat Sheets</a><a href="#knowledge" data-sector="knowledge">Kennzahlen</a>
@@ -74,62 +74,67 @@
 
             <div class="broker-history-panel panel-subsection" id="broker-history-import-panel">
               <div class="panel-heading">
-                <div><div class="panel-kicker">BROKER TRANSACTION HISTORY</div><h3>Transaktionsverlauf analysieren</h3></div>
-                <span class="status-tag">Lokal im Browser</span>
+                <div><div class="panel-kicker">STANDARDIZED BROKER IMPORT</div><h3>Broker-CSV automatisch aufbereiten</h3></div>
+                <span class="status-tag">Ein Format für alle Broker</span>
               </div>
-              <p class="panel-intro">Importiere einen vollständigen Broker-Transaktionsexport. Market Pulse gruppiert Käufe und Verkäufe nach ISIN/Wertpapier und wertet realisierte Gewinne und Verluste aus. Die Spalten werden automatisch erkannt und können bei Bedarf angepasst werden.</p>
-              <div class="csv-privacy-alert" role="note" aria-label="Datenschutzhinweis zur Transaktionshistorie">
-                <div class="csv-privacy-heading"><span aria-hidden="true">🛡</span> WICHTIGER DATENSCHUTZHINWEIS</div>
-                <p><strong>DEINE TRANSAKTIONS-CSV WIRD NICHT HOCHGELADEN.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen und verarbeitet. Die Originaldatei wird weder an unseren Server noch an GitHub oder einen Drittanbieter übertragen.</p>
-                <p>Nach der Auswertung speichert Market Pulse nur die zusammengefassten Kennzahlen je Wertpapier (zum Beispiel Kauf-/Verkaufsvolumen und realisierte Gewinne/Verluste) lokal in deinem Browserprofil. Die einzelnen Buchungszeilen und die Originaldatei werden nicht gespeichert.</p>
+              <p class="panel-intro">Broker-Exporte sehen unterschiedlich aus. Eine KI übersetzt deshalb deine Originaldatei einmalig in unser festes Importformat. Market Pulse verarbeitet danach nur die standardisierte Datei und berechnet die Ergebnisse selbst.</p>
+              <div class="broker-ai-steps">
+                <div><strong>1. Original-CSV exportieren</strong><span>Exportiere beim Broker deinen vollständigen Transaktionsverlauf – möglichst inklusive Stückzahlen, Ausführungskursen und aktuellem Depotbestand.</span></div>
+                <div><strong>2. Mit einer KI umwandeln</strong><span>Öffne einen KI-Chat, hänge die Original-CSV an und klicke hier auf „Prompt kopieren“.</span></div>
+                <div><strong>3. Ergebnis hier importieren</strong><span>Lade die erzeugte <code>marketpulse_import_v1.csv</code> herunter und importiere sie unten.</span></div>
+              </div>
+              <div class="csv-privacy-alert broker-ai-external-warning" role="note" aria-label="Datenschutzhinweis zur KI-Aufbereitung">
+                <div class="csv-privacy-heading"><span aria-hidden="true">⚠️</span> DATENSCHUTZ BEIM KI-SCHRITT</div>
+                <p><strong>Beim Aufbereiten wird die Original-CSV an den von dir gewählten KI-Anbieter übertragen.</strong> Prüfe dessen Datenschutzbedingungen und entferne vorher Namen, Depotnummern, IBANs, Anschriften, Steuer-IDs und andere persönliche Angaben. Lade die Datei nur bei einem Anbieter hoch, dem du vertraust.</p>
+              </div>
+              <div class="broker-ai-prompt-box">
+                <div class="panel-heading"><div><div class="panel-kicker">COPY & PASTE</div><h4>Kurzer KI-Prompt</h4></div><button class="button button-secondary" id="marketpulse-ai-copy" type="button">Prompt kopieren</button></div>
+                <textarea id="marketpulse-ai-prompt" rows="7" readonly spellcheck="false">Wandle die angehängte Broker-CSV vollständig in eine UTF-8-CSV namens marketpulse_import_v1.csv um. Semikolon als Trennzeichen. Verwende exakt diese Kopfzeile:
+record_type;date;snapshot_date;isin;symbol;name;transaction_type;quantity;price_per_unit;gross_amount;fees;taxes;cash_flow;currency;fx_rate_to_eur;realized_pnl;current_price;market_value;cost_basis_total;notes
+
+Eine TRANSACTION-Zeile je Buchung; zusätzlich eine POSITION-Zeile je aktuell gehaltener Position, falls ein aktueller Depotbestand in der Quelldatei enthalten ist. Nichts auslassen, zusammenfassen, schätzen oder erfinden. Fehlende Werte leer lassen; unbekannte Buchungsarten als OTHER kennzeichnen. Geschlossene Positionen bleiben als Verkäufe enthalten.
+
+Buchungsarten: BUY, SELL, DIVIDEND, FEE, TAX, INTEREST, TRANSFER_IN, TRANSFER_OUT oder OTHER. quantity positiv; cash_flow positiv für Eingänge und negativ für Ausgänge. Datum YYYY-MM-DD, Dezimalpunkt, keine Tausendertrennzeichen, Währung als ISO-Code. fx_rate_to_eur = EUR je 1 Einheit Fremdwährung. realized_pnl nur übernehmen, wenn ausdrücklich in der Quelle angegeben. Aktuelle Kurse und Marktwerte niemals schätzen.
+
+Gib die vollständige CSV separat zurück. Nenne Originalzeilen, erzeugte Zeilen und fehlende/unklare Daten. Bei unvollständiger Verarbeitung darfst du die Datei nicht als vollständig bezeichnen.</textarea>
+                <p id="marketpulse-ai-copy-status" class="portfolio-footnote" aria-live="polite">Kopiere den Prompt in denselben KI-Chat, an den du die Broker-CSV angehängt hast.</p>
+              </div>
+              <div class="csv-privacy-alert broker-ai-local-warning" role="note" aria-label="Datenschutzhinweis zum Import in Market Pulse">
+                <div class="csv-privacy-heading"><span aria-hidden="true">🛡</span> IMPORT IN MARKET PULSE</div>
+                <p><strong>Die aufbereitete CSV wird nicht hochgeladen.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen. Market Pulse sendet weder die Datei noch die daraus berechneten Depotdaten an einen Server oder Drittanbieter.</p>
               </div>
               <div class="csv-import-controls">
-                <label class="csv-file-label" for="broker-history-csv-file">Broker-Transaktionshistorie (CSV) auswählen</label>
+                <label class="csv-file-label" for="broker-history-csv-file">Standardisierte Datei marketpulse_import_v1.csv auswählen</label>
                 <input id="broker-history-csv-file" type="file" accept=".csv,text/csv" aria-describedby="broker-history-file-help">
                 <div id="broker-history-progress" class="csv-import-progress hidden" aria-live="polite">
                   <div class="csv-import-progress-track"><progress id="broker-history-progress-bar" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></progress></div>
                   <span id="broker-history-progress-label">CSV wird vorbereitet …</span>
                 </div>
-                <label class="field broker-currency-field"><span>Währung der Beträge (falls nicht automatisch im Export enthalten)</span><select id="broker-history-currency"><option value="EUR" selected>EUR – Euro</option><option value="USD">USD – US-Dollar</option><option value="GBP">GBP – Britisches Pfund</option><option value="CHF">CHF – Schweizer Franken</option></select></label>
-                <p class="csv-help" id="broker-history-file-help">Erkennt unter anderem BUY/SELL bzw. Kauf/Verkauf, ISIN, Datum, Buchungsbetrag und realisierten Gewinn/Verlust. Maximal 50 MB und 100.000 Datenzeilen. Dieser Import analysiert die Transaktionshistorie; er ersetzt keinen Depotbestands-Export. Die Währung kannst du hier auswählen, wenn sie nicht als eigene Spalte in der Datei enthalten ist.</p>
-              </div>
-              <div id="broker-history-import-workspace" class="csv-import-workspace hidden">
-                <div class="csv-mapping-grid broker-history-mapping">
-                  <label class="field"><span>Spalte: Datum (optional)</span><select id="broker-date-column"></select></label>
-                  <label class="field"><span>Spalte: Transaktionstyp</span><select id="broker-type-column"></select></label>
-                  <label class="field"><span>Spalte: ISIN / Symbol (optional)</span><select id="broker-isin-column"></select></label>
-                  <label class="field"><span>Spalte: Wertpapiername (optional)</span><select id="broker-name-column"></select></label>
-                  <label class="field"><span>Spalte: Buchungsbetrag</span><select id="broker-amount-column"></select></label>
-                  <label class="field"><span>Spalte: realisierter Gewinn/Verlust (optional)</span><select id="broker-pnl-column"></select></label>
-                  <label class="field"><span>Spalte: Netto-Buchung (optional)</span><select id="broker-net-column"></select></label>
-                </div>
-                <div class="csv-preview-status" id="broker-history-preview-status" role="status" aria-live="polite">Bitte Spalten zuordnen.</div>
-                <div class="table-scroll"><table class="data-table csv-preview-table"><thead><tr><th>Datum</th><th>Typ</th><th>Wertpapier</th><th>Betrag</th><th>Ergebnis</th></tr></thead><tbody id="broker-history-preview-rows"><tr><td colspan="5" class="empty-table">Noch keine Vorschau.</td></tr></tbody></table></div>
-                <div class="button-row csv-action-row"><button class="button button-secondary" id="broker-history-import-button" type="button" disabled>Transaktionen auswerten</button><button class="button button-quiet" id="broker-history-cancel-button" type="button">Import abbrechen</button></div>
+                <p class="csv-help" id="broker-history-file-help">Market Pulse erkennt das feste Importformat automatisch – keine Spaltenzuordnung. Maximal 50 MB und 100.000 Datenzeilen. Die Original-CSV wird nicht benötigt, sobald die standardisierte Datei erstellt wurde.</p>
               </div>
               <div id="broker-history-message" class="csv-import-message" role="status" aria-live="polite"></div>
-              <div id="broker-history-save-status" class="portfolio-footnote">Noch keine Transaktionshistorie importiert.</div>
+              <div id="broker-history-save-status" class="portfolio-footnote">Noch keine standardisierte Depotdatei importiert.</div>
             </div>
-            <section class="panel broker-history-report hidden" id="broker-history-report" aria-label="Auswertung der Broker-Transaktionshistorie">
-              <div class="panel-heading"><div><div class="panel-kicker">REALIZED ACTIVITY</div><h3>Transaktionsauswertung</h3></div><button class="button button-quiet" id="broker-history-clear-button" type="button">Analyse löschen</button></div>
+            <section class="panel broker-history-report hidden" id="broker-history-report" aria-label="Automatische Depotanalyse">
+              <div class="panel-heading"><div><div class="panel-kicker">PORTFOLIO REPORT</div><h3>Deine Depotanalyse</h3></div><button class="button button-quiet" id="broker-history-clear-button" type="button">Analyse löschen</button></div>
               <div class="stat-grid broker-history-stats">
-                <article class="stat-card"><span>ERKANNTE BUCHUNGEN</span><strong id="broker-history-transaction-count">0</strong><small>Aktivitäten im Import</small></article>
-                <article class="stat-card"><span>WERTPAPIERE</span><strong id="broker-history-asset-count">0</strong><small>Nach ISIN gruppiert</small></article>
-                <article class="stat-card"><span>KAUFVOLUMEN</span><strong id="broker-history-buy-volume">0 €</strong><small>Summe der Kaufbeträge</small></article>
-                <article class="stat-card"><span>VERKAUFSVOLUMEN</span><strong id="broker-history-sell-volume">0 €</strong><small>Summe der Verkaufserlöse</small></article>
-                <article class="stat-card"><span>REALISIERTES ERGEBNIS</span><strong id="broker-history-realized-pnl">0 €</strong><small>Aus den Gewinn/Verlust-Angaben der Verkäufe</small></article>
+                <article class="stat-card"><span>IMPORTIERTE DATENSÄTZE</span><strong id="broker-history-transaction-count">0</strong><small>Transaktionen und Snapshots</small></article>
+                <article class="stat-card"><span>OFFENE POSITIONEN</span><strong id="broker-history-asset-count">0</strong><small>Aus den Daten abgeleitet</small></article>
+                <article class="stat-card"><span>DEPOTWERT (EUR)</span><strong id="broker-history-buy-volume">—</strong><small>Nur mit aktuellem Marktwert und FX</small></article>
+                <article class="stat-card"><span>EINSTANDSWERT (EUR)</span><strong id="broker-history-sell-volume">—</strong><small>Offene Positionen</small></article>
+                <article class="stat-card"><span>JAHRESERGEBNIS</span><strong id="broker-history-realized-pnl">—</strong><small id="broker-history-year-label">Realisierte Ergebnisse + Erträge − Gebühren</small></article>
               </div>
-              <p class="panel-intro broker-history-period">Auswertungszeitraum: <span id="broker-history-period">—</span></p>
+              <p class="panel-intro broker-history-period">Datenzeitraum: <span id="broker-history-period">—</span></p>
               <p class="portfolio-footnote" id="broker-history-other-info"></p>
               <div class="table-scroll">
                 <table class="data-table broker-history-table">
-                  <thead><tr><th>Wertpapier / ISIN</th><th>Käufe<br><small>Anzahl · Volumen</small></th><th>Verkäufe<br><small>Anzahl · Volumen</small></th><th>Realisiertes Ergebnis</th><th>Letzte Buchung</th></tr></thead>
-                  <tbody id="broker-history-rows"><tr><td colspan="5" class="empty-table">Noch keine Transaktionshistorie importiert.</td></tr></tbody>
+                  <thead><tr><th>Wertpapier / ISIN</th><th>Bestand</th><th>Aktueller Kurs</th><th>Marktwert</th><th>Gewichtung</th><th>Einstand</th><th>Unrealisiert</th></tr></thead>
+                  <tbody id="broker-history-rows"><tr><td colspan="7" class="empty-table">Noch keine Depotdaten importiert.</td></tr></tbody>
                 </table>
               </div>
               <div class="csv-privacy-alert broker-history-limit-note">
-                <div class="csv-privacy-heading">WICHTIGE DATENGRENZE</div>
-                <p>Eine Transaktionsliste ohne Stückzahl, Ausführungskurs und aktuellen Marktwert reicht nicht aus, um den heutigen Bestand, den durchschnittlichen Kaufkurs oder den nicht realisierten Gewinn/Verlust exakt zu berechnen. Diese Werte müssen aus einem zusätzlichen Depotbestands-Export kommen oder manuell im Portfolio ergänzt werden. Realisierte Verkaufsergebnisse werden nur ausgewiesen, wenn sie in der CSV enthalten sind.</p>
+                <div class="csv-privacy-heading">HINWEISE ZUR DATENQUALITÄT</div>
+                <p>Bestände werden aus allen gelieferten Käufen, Verkäufen und Überträgen abgeleitet oder – falls vorhanden – aus dem aktuellsten POSITION-Snapshot übernommen. Aktuelle Depotwerte und Gewichtungen sind nur möglich, wenn Marktwerte bzw. aktuelle Kurse und bei Fremdwährungen ein EUR-Wechselkurs in der Datei vorhanden sind. Das Jahresergebnis umfasst realisierte Verkäufe, Dividenden und Zinsen abzüglich Gebühren; Steuern und nicht realisierte Kursveränderungen des Jahres sind nicht enthalten. Fehlende Daten werden als nicht verfügbar markiert, nicht geschätzt.</p>
               </div>
             </section>
 
@@ -264,8 +269,8 @@
       </section>
     </main>
 
-    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.5.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
+    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.6.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
   </div>
-  <script src="core.js?v=4.5.0"></script><script src="app.js?v=4.5.0"></script>
+  <script src="core.js?v=4.6.0"></script><script src="app.js?v=4.6.0"></script>
 </body>
 </html>

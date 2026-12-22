@@ -125,7 +125,7 @@ body.js-ready.sector-open .feature-grid{display:none}
 @media(max-width:560px){.csv-import-progress{grid-template-columns:1fr}.table-pagination{gap:7px;flex-wrap:wrap}.table-pagination .button{padding:7px 9px}}
 
 
-/* Broker transaction history analysis (4.5.0) */
+/* Standardized AI-normalized broker import (4.6.0) */
 .broker-history-panel{margin:18px 0;padding:16px;border:1px solid rgba(73,215,237,.25);border-radius:13px;background:linear-gradient(145deg,rgba(18,43,58,.26),rgba(17,24,42,.78));display:grid;gap:14px}
 .broker-history-report{margin:16px 0;padding:17px}
 .broker-history-report .broker-history-stats{grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0}
@@ -143,3 +143,21 @@ body.js-ready.sector-open .feature-grid{display:none}
 #broker-history-other-info{font-size:12px;line-height:1.65}
 @media(max-width:980px){.broker-history-report .broker-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.broker-history-mapping{grid-template-columns:1fr}.broker-history-panel,.broker-history-report{padding:12px}.broker-history-report .broker-history-stats{grid-template-columns:1fr 1fr}.broker-history-period{font-size:12px}}
+
+
+/* Compact AI normalization instructions and one-file standardized import (4.6.0). */
+.broker-ai-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.broker-ai-steps>div{display:grid;gap:6px;padding:13px;border:1px solid rgba(128,157,205,.18);border-radius:10px;background:rgba(8,13,25,.48)}
+.broker-ai-steps strong{font-size:14px;color:var(--text)}
+.broker-ai-steps span{font-size:13px;line-height:1.55;color:var(--muted)}
+.broker-ai-prompt-box{display:grid;gap:9px;padding:14px;border:1px solid rgba(73,215,237,.22);border-radius:11px;background:rgba(9,17,31,.64)}
+.broker-ai-prompt-box .panel-heading{margin:0}
+.broker-ai-prompt-box h4{margin:2px 0 0;font-size:17px}
+#marketpulse-ai-prompt{width:100%;min-height:180px;resize:vertical;padding:13px;border:1px solid rgba(154,174,214,.24);border-radius:8px;background:rgba(5,10,20,.8);color:#e5edf9;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap}
+#marketpulse-ai-prompt:focus{outline:2px solid rgba(73,215,237,.55);outline-offset:2px}
+.broker-ai-external-warning{border-color:rgba(255,177,92,.42);background:rgba(91,53,18,.2)}
+.broker-ai-local-warning{border-color:rgba(79,224,161,.3)}
+.broker-history-table{min-width:1050px}
+.broker-history-table td:first-child small{font-size:12px;line-height:1.5}
+.broker-history-table td{font-size:14px}
+@media(max-width:760px){.broker-ai-steps{grid-template-columns:1fr}.broker-ai-prompt-box .panel-heading{align-items:flex-start;flex-wrap:wrap}}

@@ -277,147 +277,334 @@
   }
 
 
-  function normalizeTransactionType(value) {
-    return String(value ?? '').trim().toLocaleUpperCase('de-DE')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^A-Z0-9]/g, '');
+  const NORMALIZED_BROKER_HEADERS = [
+    'record_type', 'date', 'snapshot_date', 'isin', 'symbol', 'name', 'transaction_type',
+    'quantity', 'price_per_unit', 'gross_amount', 'fees', 'taxes', 'cash_flow', 'currency',
+    'fx_rate_to_eur', 'realized_pnl', 'current_price', 'market_value', 'cost_basis_total', 'notes'
+  ];
+
+  function parseNormalizedDecimal(value) {
+    const text = String(value ?? '').trim();
+    if (!text) return null;
+    // The normalized format requires a dot decimal separator and no thousands separators.
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    const number = Number(text);
+    return Number.isFinite(number) ? number : null;
   }
 
-  function summarizeBrokerTransactions(records) {
-    const groups = new Map();
-    const totals = {
-      buyCount: 0, sellCount: 0, buyVolume: 0, sellVolume: 0, buyNet: 0, sellNet: 0,
-      realizedPnl: 0, sellPnlCount: 0, sellPnlMissing: 0,
-      corporateActionCount: 0, corporateActionPnl: 0,
-      interestCount: 0, interestAmount: 0,
-      dividendCount: 0, dividendAmount: 0,
-      taxOptimizationCount: 0, taxOptimizationNet: 0,
-      ignoredCount: 0, recognizedCount: 0
+  function normalizeIsoDate(value) {
+    const text = String(value ?? '').trim();
+    if (!text) return '';
+    if (!/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(text)) return '';
+    const stamp = Date.parse(text.length === 10 ? `${text}T00:00:00Z` : text);
+    return Number.isFinite(stamp) ? new Date(stamp).toISOString() : '';
+  }
+
+  function analyzeNormalizedBrokerData(parsed, currentYear = new Date().getFullYear()) {
+    if (!parsed || !Array.isArray(parsed.headers) || !Array.isArray(parsed.rows)) {
+      throw new TypeError('Die normalisierte CSV konnte nicht gelesen werden.');
+    }
+    const headers = parsed.headers.map(value => String(value ?? '').trim().toLowerCase());
+    const missingHeaders = NORMALIZED_BROKER_HEADERS.filter(header => !headers.includes(header));
+    if (missingHeaders.length) {
+      throw new Error(`Das Importformat ist nicht vollständig. Fehlende Spalten: ${missingHeaders.join(', ')}. Bitte die Datei mit dem Market-Pulse-Prompt neu erstellen.`);
+    }
+    const index = Object.fromEntries(NORMALIZED_BROKER_HEADERS.map(header => [header, headers.indexOf(header)]));
+    const valueOf = (cells, key) => String(cells[index[key]] ?? '').trim();
+    const numberOf = (cells, key) => parseNormalizedDecimal(valueOf(cells, key));
+    const currencyToEur = (amount, currency, rate) => {
+      if (amount === null || !Number.isFinite(amount)) return null;
+      const code = String(currency || '').trim().toUpperCase();
+      if (code === 'EUR') return amount;
+      if (!code) return null;
+      return rate !== null && rate > 0 ? amount * rate : null;
     };
-    const acceptedBuy = new Set(['BUY', 'KAUF', 'PURCHASE', 'PURCHASES']);
-    const acceptedSell = new Set(['SELL', 'VERKAUF', 'SALE', 'SALES']);
-    const acceptedCorp = new Set(['CORPORATEACTION', 'KAPITALMASSNAHME', 'COMPANYACTION']);
-    const acceptedInterest = new Set(['INTEREST', 'ZINS', 'ZINSEN', 'INTERESTPAYMENT']);
-    const acceptedDividend = new Set(['DIVIDEND', 'DIVIDENDE', 'DISTRIBUTION', 'AUSSCHUETTUNG']);
-    const acceptedTaxOptimization = new Set(['TAXOPTIMIZATION', 'STEUEROPTIMIERUNG']);
+    const groups = new Map();
+    const globalTransactions = [];
+    const warnings = [];
+    let transactionCount = 0;
+    let otherTransactionTypes = 0;
+    let positionRecordCount = 0;
+    let unmappedRows = 0;
+    let unknownTypes = 0;
+    let periodStart = '';
+    let periodEnd = '';
+    const yearTotals = { realizedPnlEur: 0, dividendsEur: 0, interestEur: 0, feesEur: 0 };
+    const yearQuality = { realizedPnlMissing: 0, unconvertedRows: 0 };
+    let yearKnownRows = 0;
 
-    const sortedDates = [];
-    for (const raw of (Array.isArray(records) ? records : [])) {
-      const type = normalizeTransactionType(raw?.type);
-      const name = String(raw?.name ?? '').trim().slice(0, 160);
-      const isin = String(raw?.isin ?? '').trim().toUpperCase().slice(0, 32);
-      const date = String(raw?.date ?? '').trim().slice(0, 40);
-      const amount = Number(raw?.amount);
-      const pnl = raw?.pnl === null || raw?.pnl === undefined || raw?.pnl === ''
-        ? null : Number(raw.pnl);
-      const netAmount = raw?.netAmount === null || raw?.netAmount === undefined || raw?.netAmount === ''
-        ? null : Number(raw.netAmount);
-
-      if (!Number.isFinite(amount)) {
-        totals.ignoredCount += 1;
-        continue;
+    const normalizedRecords = parsed.rows.map((cells, rowIndex) => {
+      const recordType = valueOf(cells, 'record_type').toUpperCase();
+      const date = normalizeIsoDate(valueOf(cells, 'date'));
+      const snapshotDate = normalizeIsoDate(valueOf(cells, 'snapshot_date'));
+      const isin = valueOf(cells, 'isin').toUpperCase();
+      const symbol = valueOf(cells, 'symbol').toUpperCase();
+      const name = valueOf(cells, 'name').slice(0, 160);
+      const transactionType = valueOf(cells, 'transaction_type').toUpperCase();
+      const key = isin || symbol || (name ? `NAME:${name.toLocaleLowerCase('de-DE')}` : '');
+      const currency = valueOf(cells, 'currency').toUpperCase();
+      const record = {
+        rowNumber: rowIndex + 2, recordType, date, snapshotDate, isin, symbol, name, key, transactionType, currency,
+        quantity: numberOf(cells, 'quantity'), pricePerUnit: numberOf(cells, 'price_per_unit'),
+        grossAmount: numberOf(cells, 'gross_amount'), fees: numberOf(cells, 'fees'), taxes: numberOf(cells, 'taxes'),
+        cashFlow: numberOf(cells, 'cash_flow'), fxRate: numberOf(cells, 'fx_rate_to_eur'),
+        realizedPnl: numberOf(cells, 'realized_pnl'), currentPrice: numberOf(cells, 'current_price'),
+        marketValue: numberOf(cells, 'market_value'), costBasisTotal: numberOf(cells, 'cost_basis_total'),
+      };
+      const d = record.recordType === 'POSITION' ? (record.snapshotDate || record.date) : record.date;
+      if (d) {
+        if (!periodStart || d < periodStart) periodStart = d;
+        if (!periodEnd || d > periodEnd) periodEnd = d;
       }
-
-      let category = '';
-      if (acceptedBuy.has(type)) category = 'buy';
-      else if (acceptedSell.has(type)) category = 'sell';
-      else if (acceptedCorp.has(type)) category = 'corporateAction';
-      else if (acceptedInterest.has(type)) category = 'interest';
-      else if (acceptedDividend.has(type)) category = 'dividend';
-      else if (acceptedTaxOptimization.has(type)) category = 'taxOptimization';
-      else {
-        totals.ignoredCount += 1;
-        continue;
+      if (!['TRANSACTION', 'POSITION'].includes(record.recordType)) {
+        unknownTypes += 1;
+        return record;
       }
-      if ((!isin && !name) && !['interest', 'dividend', 'taxOptimization'].includes(category)) {
-        totals.ignoredCount += 1;
-        continue;
+      if (record.recordType === 'TRANSACTION') transactionCount += 1;
+      if (!key) {
+        if (record.recordType === 'TRANSACTION' && ['DIVIDEND', 'INTEREST', 'FEE', 'TAX', 'OTHER'].includes(record.transactionType)) {
+          globalTransactions.push(record);
+        } else {
+          unmappedRows += 1;
+        }
+        return record;
       }
-      totals.recognizedCount += 1;
-      if (date) sortedDates.push(date);
-
-      if (category === 'interest') {
-        totals.interestCount += 1;
-        totals.interestAmount += pnl !== null && Number.isFinite(pnl) ? pnl : amount;
-        continue;
-      }
-      if (category === 'taxOptimization') {
-        totals.taxOptimizationCount += 1;
-        totals.taxOptimizationNet += netAmount !== null && Number.isFinite(netAmount) ? netAmount : amount;
-        continue;
-      }
-      if (category === 'dividend') {
-        totals.dividendCount += 1;
-        totals.dividendAmount += pnl !== null && Number.isFinite(pnl) ? pnl : amount;
-        continue;
-      }
-
-      const key = isin || `NAME:${name.toLocaleLowerCase('de-DE')}`;
       if (!groups.has(key)) {
         groups.set(key, {
-          key, isin, name, buyCount: 0, sellCount: 0,
-          buyVolume: 0, sellVolume: 0, buyNet: 0, sellNet: 0,
-          realizedPnl: 0, sellPnlCount: 0, sellPnlMissing: 0,
-          corporateActionCount: 0, corporateActionPnl: 0,
-          interestCount: 0, interestAmount: 0,
-          dividendCount: 0, dividendAmount: 0,
-          lastActivity: ''
+          key, isin, symbol, name: name || symbol || isin, currency,
+          transactions: [], snapshot: null
         });
       }
-      const item = groups.get(key);
-      if (name && (!item.name || date >= item.lastActivity)) item.name = name;
-      if (date && date > item.lastActivity) item.lastActivity = date;
+      const group = groups.get(key);
+      if (name) group.name = name;
+      if (currency) group.currency = currency;
+      if (record.recordType === 'POSITION') {
+        positionRecordCount += 1;
+        const stamp = record.snapshotDate || record.date || '';
+        const oldStamp = group.snapshot ? (group.snapshot.snapshotDate || group.snapshot.date || '') : '';
+        if (!group.snapshot || stamp >= oldStamp) group.snapshot = record;
+      } else {
+        group.transactions.push(record);
+      }
+      return record;
+    });
 
-      if (category === 'buy') {
-        item.buyCount += 1;
-        item.buyVolume += Math.abs(amount);
-        if (netAmount !== null && Number.isFinite(netAmount)) {
-          item.buyNet += netAmount;
-          totals.buyNet += netAmount;
+    let realizedPnlCount = 0;
+    let marketValueCount = 0;
+    let costBasisCount = 0;
+    let openPositionCount = 0;
+    let portfolioValueEur = 0;
+    let portfolioCostBasisEur = 0;
+    let unrealizedPnlEur = 0;
+    let unrealizedCount = 0;
+    const assets = [];
+
+    for (const group of groups.values()) {
+      const txs = group.transactions.sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.rowNumber - b.rowNumber);
+      const lots = [];
+      let derivedQuantity = 0;
+      let quantityKnown = txs.length > 0;
+      let buyCount = 0;
+      let sellCount = 0;
+      let assetRealizedPnlYtd = 0;
+      let assetRealizedPnlMissing = 0;
+      let buyVolumeEur = 0;
+      let sellVolumeEur = 0;
+
+      for (const tx of txs) {
+        const type = tx.transactionType;
+        const q = tx.quantity;
+        const year = tx.date ? Number(tx.date.slice(0, 4)) : null;
+        const feesRaw = tx.fees === null ? 0 : Math.abs(tx.fees);
+        const baseRaw = tx.grossAmount !== null ? Math.abs(tx.grossAmount)
+          : (q !== null && tx.pricePerUnit !== null ? q * Math.abs(tx.pricePerUnit) : null);
+        const grossEur = currencyToEur(baseRaw, tx.currency, tx.fxRate);
+        const feesEur = currencyToEur(feesRaw, tx.currency, tx.fxRate);
+
+        if (type === 'BUY') {
+          buyCount += 1;
+          if (q === null || q <= 0) quantityKnown = false;
+          else derivedQuantity += q;
+          if (grossEur !== null) buyVolumeEur += grossEur;
+          const lotCost = grossEur !== null && feesEur !== null ? grossEur + feesEur : null;
+          if (q !== null && q > 0) lots.push({ quantity: q, costEur: lotCost });
+        } else if (type === 'SELL') {
+          sellCount += 1;
+          if (q === null || q <= 0) quantityKnown = false;
+          else derivedQuantity -= q;
+          if (grossEur !== null) sellVolumeEur += grossEur;
+          let matchedQty = 0;
+          let matchedCost = 0;
+          let matchedCostKnown = true;
+          let remaining = q !== null && q > 0 ? q : 0;
+          while (remaining > 1e-10 && lots.length) {
+            const lot = lots[0];
+            const take = Math.min(remaining, lot.quantity);
+            matchedQty += take;
+            if (lot.costEur === null) matchedCostKnown = false;
+            else matchedCost += lot.costEur * (take / lot.quantity);
+            lot.quantity -= take;
+            if (lot.costEur !== null) lot.costEur *= (1 - take / (lot.quantity + take));
+            remaining -= take;
+            if (lot.quantity <= 1e-10) lots.shift();
+          }
+          const explicitPnlEur = tx.realizedPnl === null ? null : currencyToEur(tx.realizedPnl, tx.currency, tx.fxRate);
+          let calculatedPnl = explicitPnlEur;
+          if (calculatedPnl === null && q !== null && q > 0 && matchedQty >= q - 1e-8 && matchedCostKnown && grossEur !== null && feesEur !== null) {
+            calculatedPnl = grossEur - feesEur - matchedCost;
+          }
+          if (year === currentYear) {
+            if (calculatedPnl !== null) {
+              assetRealizedPnlYtd += calculatedPnl;
+              yearTotals.realizedPnlEur += calculatedPnl;
+              realizedPnlCount += 1;
+              yearKnownRows += 1;
+            } else {
+              assetRealizedPnlMissing += 1;
+              yearQuality.realizedPnlMissing += 1;
+            }
+          }
+        } else if (type === 'TRANSFER_IN') {
+          if (q === null || q <= 0) quantityKnown = false;
+          else {
+            derivedQuantity += q;
+            const transferBasisRaw = tx.costBasisTotal !== null ? Math.abs(tx.costBasisTotal) : baseRaw;
+            const transferBasisEur = currencyToEur(transferBasisRaw, tx.currency, tx.fxRate);
+            const transferFeesEur = feesEur ?? 0;
+            lots.push({ quantity: q, costEur: transferBasisEur === null ? null : transferBasisEur + transferFeesEur });
+          }
+        } else if (type === 'TRANSFER_OUT') {
+          if (q === null || q <= 0) quantityKnown = false;
+          else {
+            derivedQuantity -= q;
+            let remaining = q;
+            while (remaining > 1e-10 && lots.length) {
+              const lot = lots[0];
+              const take = Math.min(remaining, lot.quantity);
+              if (lot.costEur !== null) lot.costEur *= (1 - take / lot.quantity);
+              lot.quantity -= take;
+              remaining -= take;
+              if (lot.quantity <= 1e-10) lots.shift();
+            }
+          }
+        } else if (type === 'DIVIDEND' || type === 'INTEREST') {
+          const rawIncome = tx.cashFlow !== null ? tx.cashFlow : baseRaw;
+          const amountEur = currencyToEur(rawIncome, tx.currency, tx.fxRate);
+          if (year === currentYear && amountEur !== null) {
+            if (type === 'DIVIDEND') yearTotals.dividendsEur += amountEur;
+            else yearTotals.interestEur += amountEur;
+            yearKnownRows += 1;
+          } else if (year === currentYear && rawIncome !== null) yearQuality.unconvertedRows += 1;
+        } else if (type === 'FEE') {
+          const feeRaw = tx.cashFlow !== null ? Math.abs(tx.cashFlow) : (tx.fees !== null ? Math.abs(tx.fees) : baseRaw);
+          const feeEur = currencyToEur(feeRaw, tx.currency, tx.fxRate);
+          if (year === currentYear && feeEur !== null) { yearTotals.feesEur += feeEur; yearKnownRows += 1; }
+          else if (year === currentYear && feeRaw !== null) yearQuality.unconvertedRows += 1;
+        } else if (type === 'OTHER' || !['BUY', 'SELL', 'TRANSFER_IN', 'TRANSFER_OUT', 'DIVIDEND', 'INTEREST', 'FEE', 'TAX'].includes(type)) {
+          otherTransactionTypes += 1;
         }
-        totals.buyCount += 1;
-        totals.buyVolume += Math.abs(amount);
-      } else if (category === 'sell') {
-        item.sellCount += 1;
-        item.sellVolume += Math.abs(amount);
-        if (netAmount !== null && Number.isFinite(netAmount)) {
-          item.sellNet += netAmount;
-          totals.sellNet += netAmount;
-        }
-        totals.sellCount += 1;
-        totals.sellVolume += Math.abs(amount);
-        if (pnl !== null && Number.isFinite(pnl)) {
-          item.realizedPnl += pnl;
-          item.sellPnlCount += 1;
-          totals.realizedPnl += pnl;
-          totals.sellPnlCount += 1;
-        } else {
-          item.sellPnlMissing += 1;
-          totals.sellPnlMissing += 1;
-        }
-      } else if (category === 'corporateAction') {
-        item.corporateActionCount += 1;
-        if (pnl !== null && Number.isFinite(pnl)) {
-          item.corporateActionPnl += pnl;
-          totals.corporateActionPnl += pnl;
-        }
-        totals.corporateActionCount += 1;
+      }
+
+      const snapshot = group.snapshot;
+      let quantity = snapshot && snapshot.quantity !== null ? snapshot.quantity : (quantityKnown ? derivedQuantity : null);
+      if (snapshot && quantity === null && snapshot.marketValue !== null && snapshot.currentPrice !== null && snapshot.currentPrice > 0) {
+        quantity = snapshot.marketValue / snapshot.currentPrice;
+      }
+      const latestCurrency = snapshot?.currency || group.currency || '';
+      const latestRate = snapshot?.fxRate ?? null;
+      let currentPrice = snapshot?.currentPrice ?? null;
+      const marketValueNative = snapshot?.marketValue !== null && snapshot?.marketValue !== undefined
+        ? Math.abs(snapshot.marketValue)
+        : (quantity !== null && currentPrice !== null ? quantity * currentPrice : null);
+      if (currentPrice === null && quantity !== null && quantity > 0 && marketValueNative !== null) {
+        currentPrice = marketValueNative / quantity;
+      }
+      const marketValueEur = currencyToEur(marketValueNative, latestCurrency, latestRate);
+      let remainingCostEur = lots.reduce((sum, lot) => sum + (lot.costEur === null ? 0 : lot.costEur), 0);
+      const remainingCostKnown = lots.every(lot => lot.costEur !== null);
+      const snapshotCostEur = snapshot?.costBasisTotal === null || snapshot?.costBasisTotal === undefined
+        ? null : currencyToEur(Math.abs(snapshot.costBasisTotal), latestCurrency, latestRate);
+      const costBasisEur = snapshotCostEur !== null ? snapshotCostEur : (remainingCostKnown && lots.length ? remainingCostEur : (quantity === 0 ? 0 : null));
+      const open = quantity !== null && quantity > 1e-10;
+      if (!open) continue;
+      openPositionCount += 1;
+      if (marketValueEur !== null) { portfolioValueEur += marketValueEur; marketValueCount += 1; }
+      if (costBasisEur !== null) { portfolioCostBasisEur += costBasisEur; costBasisCount += 1; }
+      const unrealized = marketValueEur !== null && costBasisEur !== null ? marketValueEur - costBasisEur : null;
+      if (unrealized !== null) { unrealizedPnlEur += unrealized; unrealizedCount += 1; }
+      assets.push({
+        key: group.key, isin: group.isin, symbol: group.symbol, name: group.name || group.symbol || group.isin,
+        currency: latestCurrency, quantity, currentPrice, marketValue: marketValueNative,
+        marketValueEur, weightPct: null, costBasisEur, averageCostEur: costBasisEur !== null && quantity > 0 ? costBasisEur / quantity : null,
+        unrealizedPnlEur: unrealized, buyCount, sellCount, realizedPnlYtdEur: assetRealizedPnlYtd,
+        realizedPnlMissing: assetRealizedPnlMissing, hasSnapshot: Boolean(snapshot),
+        lastSnapshotDate: snapshot ? (snapshot.snapshotDate || snapshot.date || '') : ''
+      });
+    }
+
+    for (const tx of globalTransactions) {
+      const year = tx.date ? Number(tx.date.slice(0, 4)) : null;
+      if (tx.transactionType === 'OTHER') { otherTransactionTypes += 1; continue; }
+      if (tx.transactionType === 'TAX' || year !== currentYear) continue;
+      if (tx.transactionType === 'DIVIDEND' || tx.transactionType === 'INTEREST') {
+        const rawIncome = tx.cashFlow !== null ? tx.cashFlow : tx.grossAmount;
+        const amountEur = currencyToEur(rawIncome, tx.currency, tx.fxRate);
+        if (amountEur !== null) {
+          if (tx.transactionType === 'DIVIDEND') yearTotals.dividendsEur += amountEur;
+          else yearTotals.interestEur += amountEur;
+          yearKnownRows += 1;
+        } else if (rawIncome !== null) yearQuality.unconvertedRows += 1;
+      } else if (tx.transactionType === 'FEE') {
+        const feeRaw = tx.cashFlow !== null ? Math.abs(tx.cashFlow) : (tx.fees !== null ? Math.abs(tx.fees) : tx.grossAmount === null ? null : Math.abs(tx.grossAmount));
+        const feeEur = currencyToEur(feeRaw, tx.currency, tx.fxRate);
+        if (feeEur !== null) { yearTotals.feesEur += feeEur; yearKnownRows += 1; }
+        else if (feeRaw !== null) yearQuality.unconvertedRows += 1;
       }
     }
 
-    const assets = [...groups.values()]
-      .sort((a, b) => (b.buyVolume + b.sellVolume) - (a.buyVolume + a.sellVolume));
+    assets.sort((a, b) => (b.marketValueEur ?? -1) - (a.marketValueEur ?? -1));
+    for (const asset of assets) {
+      asset.weightPct = portfolioValueEur > 0 && asset.marketValueEur !== null
+        ? asset.marketValueEur / portfolioValueEur * 100 : null;
+    }
+    if (unmappedRows) warnings.push(`${unmappedRows} Datensätze ohne ISIN, Symbol und Wertpapiername wurden nicht zugeordnet.`);
+    if (unknownTypes) warnings.push(`${unknownTypes} Datensätze mit unbekanntem record_type wurden ignoriert.`);
+    if (otherTransactionTypes) warnings.push(`${otherTransactionTypes} als OTHER gekennzeichnete Buchungen wurden nicht in das Jahresergebnis eingerechnet.`);
+    if (marketValueCount < openPositionCount) warnings.push(`Für ${openPositionCount - marketValueCount} offene Position(en) fehlt ein aktueller Marktwert oder bei Fremdwährungen der EUR-Wechselkurs. Die Depotgewichtung bezieht sich nur auf bewertbare Positionen.`);
+    if (yearQuality.realizedPnlMissing) warnings.push(`${yearQuality.realizedPnlMissing} Verkäufe im laufenden Jahr hatten weder einen Broker-Gewinn/Verlust noch ausreichende FIFO-Daten.`);
+    if (yearQuality.unconvertedRows) warnings.push(`${yearQuality.unconvertedRows} Erträge/Gebühren konnten mangels Wechselkurs nicht in EUR umgerechnet werden.`);
+    const ytdResult = yearTotals.realizedPnlEur + yearTotals.dividendsEur + yearTotals.interestEur - yearTotals.feesEur;
+    const hasYearData = yearKnownRows > 0;
+    const yearResultPartial = yearQuality.realizedPnlMissing > 0 || yearQuality.unconvertedRows > 0;
     return {
-      importedRows: Array.isArray(records) ? records.length : 0,
-      recognizedCount: totals.recognizedCount,
-      ignoredCount: totals.ignoredCount,
-      assetCount: assets.length,
-      periodStart: sortedDates.length ? sortedDates.reduce((a, b) => a < b ? a : b) : '',
-      periodEnd: sortedDates.length ? sortedDates.reduce((a, b) => a > b ? a : b) : '',
-      totals,
+      kind: 'normalized-marketpulse-v1',
+      formatVersion: 'marketpulse_import_v1',
+      importedRows: parsed.rows.length,
+      transactionCount,
+      positionRecordCount,
+      assetCount: openPositionCount,
+      portfolioValueEur: marketValueCount ? portfolioValueEur : null,
+      marketValueCount,
+      openPositionCount,
+      portfolioCostBasisEur: costBasisCount ? portfolioCostBasisEur : null,
+      costBasisCount,
+      unrealizedPnlEur: unrealizedCount ? unrealizedPnlEur : null,
+      unrealizedCount,
+      year: currentYear,
+      realizedPnlYtdEur: yearTotals.realizedPnlEur,
+      dividendsYtdEur: yearTotals.dividendsEur,
+      interestYtdEur: yearTotals.interestEur,
+      feesYtdEur: yearTotals.feesEur,
+      yearResultEur: hasYearData ? ytdResult : null,
+      yearResultPartial,
+      realizedPnlCount,
+      missingYearPnlCount: yearQuality.realizedPnlMissing,
+      warnings,
+      periodStart,
+      periodEnd,
       assets
     };
   }
 
-  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseCsvDocumentAsync, parseLocalizedNumber, summarizeBrokerTransactions, CSV_MAX_BYTES, CSV_MAX_DATA_ROWS };
+  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseCsvDocumentAsync, parseLocalizedNumber, analyzeNormalizedBrokerData, NORMALIZED_BROKER_HEADERS, CSV_MAX_BYTES, CSV_MAX_DATA_ROWS };
 });

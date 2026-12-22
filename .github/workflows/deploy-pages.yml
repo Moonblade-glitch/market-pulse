@@ -1,4 +1,4 @@
-name: Market Pulse 4.5 - Deploy Finance Toolkit
+name: Market Pulse 4.6 - Deploy Finance Toolkit
 
 on:
   push:
@@ -29,8 +29,8 @@ jobs:
           node --check site/app.js
           node scripts/test-core.cjs
           node scripts/test-csv-import.cjs
-          node scripts/test-broker-history.cjs
           node scripts/test-broker-history-ui.cjs
+          node scripts/test-normalized-broker.cjs
           node scripts/smoke-test.cjs
 
       - name: Configure GitHub Pages

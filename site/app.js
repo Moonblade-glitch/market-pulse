@@ -15,7 +15,6 @@
   let positionRows = loadPortfolio();
   let positionCounter = 0;
   let csvParsed = null;
-  let brokerHistoryParsed = null;
   let brokerHistorySummary = null;
   let portfolioDbPromise = null;
   let portfolioSaveTimer = null;
@@ -145,7 +144,6 @@
     if (!db) {
       setText('portfolio-save-status', 'Lokale Speicherung in diesem Browser · keine Serverübertragung.');
       brokerHistorySummary = loadBrokerHistoryFromLocalStorage();
-      if (brokerHistorySummary?.currency && $('broker-history-currency')) $('broker-history-currency').value = brokerHistorySummary.currency;
       return;
     }
     const record = await readPortfolioFromDatabase(db);
@@ -162,7 +160,6 @@
     const historyRecord = await readBrokerHistoryFromDatabase(db);
     brokerHistorySummary = historyRecord && historyRecord.summary
       ? historyRecord.summary : loadBrokerHistoryFromLocalStorage();
-    if (brokerHistorySummary?.currency && $('broker-history-currency')) $('broker-history-currency').value = brokerHistorySummary.currency;
   }
   async function persistPortfolioNow() {
     const snapshot = positionRows.map(row => ({ ...row }));
@@ -427,145 +424,11 @@
   }
 
 
-  function guessBrokerCsvColumn(headers, kind) {
-    const normalized = headers.map(header => header.toLocaleLowerCase('de-DE')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''));
-    const patterns = {
-      date: ['datum', 'date', 'timestamp', 'transaktionsdatum', 'buchungsdatum', 'tradedate'],
-      type: ['transaktionen', 'transaction', 'transactiontype', 'type', 'aktion', 'vorgang', 'buchungsart'],
-      isin: ['isin', 'securityid', 'wertpapierkennnummer', 'wkn', 'ticker', 'symbol'],
-      name: ['name', 'wertpapier', 'instrument', 'security', 'bezeichnung', 'assetname', 'produktname'],
-      amount: ['total', 'betrag', 'amount', 'tradeamount', 'grossamount', 'transaktionswert', 'bruttobetrag'],
-      pnl: ['gewinnverlust', 'realisiertergewinnverlust', 'realizedpnl', 'realisedpnl', 'profitloss', 'pnl', 'verkaufsergebnis'],
-      net: ['summe', 'netamount', 'netcashflow', 'netproceeds', 'nettobetrag', 'buchungsbetrag']
-    };
-    const exact = patterns[kind] || [];
-    let index = normalized.findIndex(header => exact.includes(header));
-    if (index >= 0) return index;
-    const contains = {
-      date: /(datum|date|timestamp)/,
-      type: /(transaktion|transaction|vorgang|buchungsart|aktion)/,
-      isin: /(isin|securityid|wkn|ticker|symbol)/,
-      name: /(wertpapier|instrument|security|bezeichnung|assetname|produktname|^name$)/,
-      amount: /(total|betrag|amount|tradeamount|transaktionswert|bruttobetrag)/,
-      pnl: /(gewinnverlust|realisiertergewinn|realizedpnl|realisedpnl|profitloss|pnl|verkaufsergebnis)/,
-      net: /(^summe$|netamount|netcashflow|netproceeds|nettobetrag|buchungsbetrag)/
-    };
-    return normalized.findIndex(header => contains[kind]?.test(header));
-  }
-
-  function getMappedBrokerTransactions() {
-    if (!brokerHistoryParsed) return [];
-    const selected = id => Number($(id).value);
-    const dateIndex = selected('broker-date-column');
-    const typeIndex = selected('broker-type-column');
-    const isinIndex = selected('broker-isin-column');
-    const nameIndex = selected('broker-name-column');
-    const amountIndex = selected('broker-amount-column');
-    const pnlIndex = selected('broker-pnl-column');
-    const netIndex = selected('broker-net-column');
-    const mapped = [];
-    for (const cells of brokerHistoryParsed.rows) {
-      const type = typeIndex >= 0 ? String(cells[typeIndex] ?? '').trim() : '';
-      const name = nameIndex >= 0 ? String(cells[nameIndex] ?? '').trim().slice(0, 160) : '';
-      const isin = isinIndex >= 0 ? String(cells[isinIndex] ?? '').trim().toUpperCase().slice(0, 32) : '';
-      const amount = amountIndex >= 0 ? Core.parseLocalizedNumber(cells[amountIndex]) : null;
-      if (!type || amount === null || !Number.isFinite(amount)) continue;
-      const pnl = pnlIndex >= 0 ? Core.parseLocalizedNumber(cells[pnlIndex]) : null;
-      const netAmount = netIndex >= 0 ? Core.parseLocalizedNumber(cells[netIndex]) : null;
-      mapped.push({
-        date: dateIndex >= 0 ? String(cells[dateIndex] ?? '').trim() : '',
-        type, isin, name: name || isin,
-        amount, pnl, netAmount
-      });
-    }
-    return mapped;
-  }
-
-
-  function brokerHistoryCurrency() {
-    const value = $('broker-history-currency')?.value || brokerHistorySummary?.currency || 'EUR';
-    return ['EUR', 'USD', 'GBP', 'CHF'].includes(value) ? value : 'EUR';
-  }
-  function formatBrokerMoney(value) {
-    return new Intl.NumberFormat('de-DE', {
-      style: 'currency', currency: brokerHistoryCurrency(),
-      minimumFractionDigits: 2, maximumFractionDigits: 2
-    }).format(Number(value) || 0);
-  }
-
-  function renderBrokerCsvPreview() {
-    if (!brokerHistoryParsed) return;
-    const mapped = getMappedBrokerTransactions();
-    const body = $('broker-history-preview-rows');
-    body.innerHTML = mapped.length
-      ? mapped.slice(0, 6).map(row => `<tr><td>${escapeHtml(row.date || '—')}</td><td>${escapeHtml(row.type)}</td><td>${escapeHtml(row.name || row.isin || '—')}</td><td>${formatBrokerMoney(Math.abs(row.amount))}</td><td>${row.pnl === null ? '—' : signed(row.pnl, formatBrokerMoney)}</td></tr>`).join('')
-      : '<tr><td colspan="5" class="empty-table">Keine Transaktionen erkannt. Bitte die Spaltenzuordnung prüfen.</td></tr>';
-    setText('broker-history-preview-status', `${mapped.length.toLocaleString('de-DE')} Transaktionszeilen erkannt. Die Vorschau zeigt maximal sechs Zeilen. Unbekannte Buchungsarten werden in der Auswertung separat als nicht zugeordnet gezählt.`);
-    $('broker-history-import-button').disabled = mapped.length === 0;
-  }
-
-  function clearBrokerCsvImport() {
-    brokerHistoryParsed = null;
-    $('broker-history-import-workspace').classList.add('hidden');
-    $('broker-history-csv-file').value = '';
-    ['broker-date-column','broker-type-column','broker-isin-column','broker-name-column','broker-amount-column','broker-pnl-column','broker-net-column'].forEach(id => { $(id).innerHTML = ''; });
-    $('broker-history-import-button').disabled = true;
-    $('broker-history-progress').classList.add('hidden');
-    $('broker-history-progress-bar').value = 0;
-    setText('broker-history-progress-label', '');
-    $('broker-history-preview-rows').innerHTML = '<tr><td colspan="5" class="empty-table">Noch keine Vorschau.</td></tr>';
-  }
-
-  function updateBrokerHistoryProgress(percent, label) {
-    $('broker-history-progress').classList.remove('hidden');
-    $('broker-history-progress-bar').value = percent;
-    $('broker-history-progress-bar').setAttribute('aria-valuenow', String(percent));
-    setText('broker-history-progress-label', `${label} · ${percent} %`);
-  }
-
-  async function handleBrokerHistoryFile(fileInput) {
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) return;
-    setText('broker-history-message', '');
-    clearBrokerCsvImport();
-    if (file.size > CSV_MAX_BYTES) {
-      setText('broker-history-message', `Die Datei ist größer als ${Math.round(CSV_MAX_BYTES / (1024 * 1024))} MB.`);
-      fileInput.value = '';
-      return;
-    }
-    if (!file.name.toLocaleLowerCase('de-DE').endsWith('.csv') && file.type !== 'text/csv') {
-      setText('broker-history-message', 'Bitte wähle eine CSV-Datei aus.');
-      fileInput.value = '';
-      return;
-    }
-    try {
-      updateBrokerHistoryProgress(0, 'Transaktions-CSV wird lokal gelesen');
-      let localText = await readLocalFileAsText(file, percent => updateBrokerHistoryProgress(percent, 'Transaktions-CSV wird lokal gelesen'));
-      updateBrokerHistoryProgress(25, 'Datei gelesen · Spalten werden analysiert');
-      brokerHistoryParsed = await Core.parseCsvDocumentAsync(localText, {
-        maxBytes: CSV_MAX_BYTES, maxDataRows: CSV_MAX_DATA_ROWS, chunkSize: 196608
-      }, percent => updateBrokerHistoryProgress(25 + Math.round(percent * 0.75), 'CSV-Daten werden analysiert'));
-      localText = '';
-      const headers = brokerHistoryParsed.headers;
-      fillCsvSelect('broker-date-column', headers, guessBrokerCsvColumn(headers, 'date'), true);
-      fillCsvSelect('broker-type-column', headers, guessBrokerCsvColumn(headers, 'type'), true, 'Spalte auswählen');
-      fillCsvSelect('broker-isin-column', headers, guessBrokerCsvColumn(headers, 'isin'), true);
-      fillCsvSelect('broker-name-column', headers, guessBrokerCsvColumn(headers, 'name'), true);
-      fillCsvSelect('broker-amount-column', headers, guessBrokerCsvColumn(headers, 'amount'), true, 'Spalte auswählen');
-      fillCsvSelect('broker-pnl-column', headers, guessBrokerCsvColumn(headers, 'pnl'), true);
-      fillCsvSelect('broker-net-column', headers, guessBrokerCsvColumn(headers, 'net'), true);
-      $('broker-history-import-workspace').classList.remove('hidden');
-      renderBrokerCsvPreview();
-      updateBrokerHistoryProgress(100, `${brokerHistoryParsed.rows.length.toLocaleString('de-DE')} Datenzeilen gelesen`);
-      setText('broker-history-message', 'Die Datei wurde ausschließlich lokal eingelesen. Bis zum Import oder Abbruch liegt sie nur im Arbeitsspeicher dieses Tabs.');
-    } catch (error) {
-      brokerHistoryParsed = null;
-      setText('broker-history-message', error?.message || 'Die CSV-Datei konnte nicht verarbeitet werden.');
-      $('broker-history-progress').classList.add('hidden');
-    } finally {
-      fileInput.value = '';
-    }
+  function formatMoneyInCurrency(value, currency = 'EUR') {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+    const code = /^[A-Z]{3}$/.test(currency) ? currency : 'EUR';
+    try { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: code, maximumFractionDigits: 2 }).format(Number(value)); }
+    catch { return `${NUM2.format(Number(value))} ${code}`; }
   }
 
   function renderBrokerHistory() {
@@ -573,59 +436,118 @@
     if (!report) return;
     if (!brokerHistorySummary) {
       report.classList.add('hidden');
-      setText('broker-history-save-status', 'Noch keine Transaktionshistorie importiert.');
+      setText('broker-history-save-status', 'Noch keine standardisierte Depotdatei importiert.');
       return;
     }
     const summary = brokerHistorySummary;
-    const t = summary.totals || {};
-    report.classList.remove('hidden');
-    setText('broker-history-transaction-count', (t.buyCount + t.sellCount + t.corporateActionCount + t.interestCount + t.dividendCount + (t.taxOptimizationCount || 0)).toLocaleString('de-DE'));
-    setText('broker-history-asset-count', Number(summary.assetCount || 0).toLocaleString('de-DE'));
-    setText('broker-history-buy-volume', formatBrokerMoney(t.buyVolume || 0));
-    setText('broker-history-sell-volume', formatBrokerMoney(t.sellVolume || 0));
-    setText('broker-history-realized-pnl', signed(t.realizedPnl || 0, formatBrokerMoney));
-    const pnlNode = $('broker-history-realized-pnl');
-    if (pnlNode) pnlNode.classList.toggle('negative', (t.realizedPnl || 0) < 0);
-    setText('broker-history-period', summary.periodStart && summary.periodEnd
-      ? `${summary.periodStart} bis ${summary.periodEnd}` : 'Zeitraum nicht verfügbar');
-    setText('broker-history-other-info', [
-      `Netto-Buchungen laut CSV: Käufe ${signed(t.buyNet || 0, formatBrokerMoney)} · Verkäufe ${signed(t.sellNet || 0, formatBrokerMoney)}`,
-      t.sellPnlMissing ? `${t.sellPnlMissing} Verkäufe ohne Gewinn/Verlust-Angabe` : '',
-      t.corporateActionCount ? `Kapitalmaßnahmen: ${t.corporateActionCount} · Ergebnis ${signed(t.corporateActionPnl || 0, formatBrokerMoney)}` : '',
-      t.interestCount ? `Zinsen: ${t.interestCount} · ${signed(t.interestAmount || 0, formatBrokerMoney)}` : '',
-      t.dividendCount ? `Dividenden: ${t.dividendCount} · ${signed(t.dividendAmount || 0, formatBrokerMoney)}` : '',
-      t.taxOptimizationCount ? `Steueroptimierung: ${t.taxOptimizationCount} · Netto ${signed(t.taxOptimizationNet || 0, formatBrokerMoney)}` : '',
-      summary.ignoredCount ? `${summary.ignoredCount} Zeilen nicht als Kauf/Verkauf/Kapitalmaßnahme/Zins/Dividende zugeordnet` : ''
-    ].filter(Boolean).join(' · ') || 'Keine weiteren Buchungstypen erkannt.');
-    $('broker-history-rows').innerHTML = (summary.assets || []).map(item => `
-      <tr>
-        <td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.isin || 'Keine ISIN')}</small></td>
-        <td>${item.buyCount.toLocaleString('de-DE')}<small>Brutto ${formatBrokerMoney(item.buyVolume)}</small><small>Netto ${signed(item.buyNet, EUR2.format)}</small></td>
-        <td>${item.sellCount.toLocaleString('de-DE')}<small>Brutto ${formatBrokerMoney(item.sellVolume)}</small><small>Netto ${signed(item.sellNet, EUR2.format)}</small></td>
-        <td class="${item.realizedPnl < 0 ? 'negative' : 'positive'}">${signed(item.realizedPnl, formatBrokerMoney)}<small>${item.sellPnlCount} mit Ergebnis${item.sellPnlMissing ? ` · ${item.sellPnlMissing} ohne Angabe` : ''}</small></td>
-        <td>${escapeHtml(item.lastActivity || '—')}</td>
-      </tr>`).join('') || '<tr><td colspan="5" class="empty-table">Keine Wertpapiertransaktionen erkannt.</td></tr>';
-    const storedAt = summary.importedAt ? new Date(summary.importedAt).toLocaleString('de-DE') : 'unbekannt';
-    setText('broker-history-save-status', `Zusammenfassung lokal gespeichert · Import: ${storedAt} · Datei: ${summary.sourceFileName || 'CSV'}. Originaldatei nicht gespeichert.`);
-  }
-
-  async function importBrokerHistory() {
-    const mapped = getMappedBrokerTransactions();
-    if (!mapped.length) return;
-    if (brokerHistorySummary && !window.confirm('Die bisherige Transaktionsanalyse durch den neuen CSV-Import ersetzen?')) return;
-    const summary = Core.summarizeBrokerTransactions(mapped);
-    if (!summary.recognizedCount) {
-      setText('broker-history-message', 'Keine unterstützten Buchungsarten erkannt. Prüfe insbesondere die Spalte mit BUY/SELL bzw. Kauf/Verkauf.');
+    if (summary.kind !== 'normalized-marketpulse-v1') {
+      report.classList.add('hidden');
+      setText('broker-history-save-status', 'Es liegt noch eine ältere Transaktionsauswertung vor. Importiere die neue standardisierte Market-Pulse-Datei, um die Depotanalyse zu verwenden.');
       return;
     }
-    summary.sourceFileName = 'Broker-Transaktions-CSV';
-    summary.currency = brokerHistoryCurrency();
-    summary.importedAt = new Date().toISOString();
-    brokerHistorySummary = summary;
-    await persistBrokerHistory();
-    renderBrokerHistory();
-    clearBrokerCsvImport();
-    setText('broker-history-message', `Transaktionshistorie ausgewertet: ${summary.recognizedCount.toLocaleString('de-DE')} erkannte Buchungen in ${summary.assetCount.toLocaleString('de-DE')} Wertpapieren. Nur die aggregierte Zusammenfassung wurde lokal gespeichert; die Originaldatei und Einzelzeilen wurden verworfen.`);
+    report.classList.remove('hidden');
+    setText('broker-history-transaction-count', Number(summary.importedRows || 0).toLocaleString('de-DE'));
+    setText('broker-history-asset-count', Number(summary.openPositionCount || 0).toLocaleString('de-DE'));
+    setText('broker-history-buy-volume', formatMoneyInCurrency(summary.portfolioValueEur));
+    setText('broker-history-sell-volume', formatMoneyInCurrency(summary.portfolioCostBasisEur));
+    setText('broker-history-realized-pnl', summary.yearResultEur === null || summary.yearResultEur === undefined ? '—' : signed(summary.yearResultEur, value => formatMoneyInCurrency(value)));
+    $('broker-history-realized-pnl').classList.toggle('negative', Number(summary.yearResultEur || 0) < 0);
+    setText('broker-history-year-label', `${summary.year}: realisierte Ergebnisse + Dividenden + Zinsen − Gebühren${summary.yearResultPartial ? ' · teilweise' : ''}`);
+    setText('broker-history-period', summary.periodStart && summary.periodEnd
+      ? `${summary.periodStart.slice(0, 10)} bis ${summary.periodEnd.slice(0, 10)}` : 'Zeitraum nicht verfügbar');
+    const details = [
+      `${Number(summary.transactionCount || 0).toLocaleString('de-DE')} Transaktionen · ${Number(summary.positionRecordCount || 0).toLocaleString('de-DE')} Positions-Snapshots`,
+      `Realisierte Verkäufe ${formatMoneyInCurrency(summary.realizedPnlYtdEur)} · Dividenden ${formatMoneyInCurrency(summary.dividendsYtdEur)} · Zinsen ${formatMoneyInCurrency(summary.interestYtdEur)} · Gebühren −${formatMoneyInCurrency(summary.feesYtdEur)}`,
+      summary.unrealizedPnlEur !== null && summary.unrealizedPnlEur !== undefined ? `Unrealisierter Gesamtgewinn/-verlust der bewertbaren offenen Positionen: ${signed(summary.unrealizedPnlEur, value => formatMoneyInCurrency(value))}` : 'Unrealisierter Gewinn/Verlust nicht vollständig verfügbar.',
+      summary.marketValueCount < summary.openPositionCount ? `Marktwerte für ${summary.marketValueCount} von ${summary.openPositionCount} offenen Positionen verfügbar; Gewichtungen beziehen sich auf den bewerteten Teil.` : '',
+      summary.missingYearPnlCount ? `${summary.missingYearPnlCount} Verkäufe im laufenden Jahr ohne zuverlässig ermittelbares Ergebnis.` : '',
+      ...(summary.warnings || [])
+    ].filter(Boolean);
+    setText('broker-history-other-info', details.join(' · '));
+    $('broker-history-rows').innerHTML = (summary.assets || []).map(item => `
+      <tr>
+        <td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.isin || item.symbol || 'Keine Kennung')}</small>${item.hasSnapshot ? '<small>Bestand aus Snapshot</small>' : '<small>Bestand aus Transaktionen abgeleitet</small>'}</td>
+        <td>${item.quantity === null ? '—' : NUM2.format(item.quantity)}</td>
+        <td>${item.currentPrice === null ? '—' : formatMoneyInCurrency(item.currentPrice, item.currency)}</td>
+        <td>${item.marketValue === null ? '—' : formatMoneyInCurrency(item.marketValue, item.currency)}${item.marketValueEur !== null && item.currency !== 'EUR' ? `<small>${formatMoneyInCurrency(item.marketValueEur)} umgerechnet</small>` : ''}</td>
+        <td>${item.weightPct === null ? '—' : `${NUM2.format(item.weightPct)} %`}</td>
+        <td>${item.costBasisEur === null ? '—' : formatMoneyInCurrency(item.costBasisEur)}</td>
+        <td class="${item.unrealizedPnlEur === null ? '' : item.unrealizedPnlEur < 0 ? 'negative' : 'positive'}">${item.unrealizedPnlEur === null ? '—' : signed(item.unrealizedPnlEur, value => formatMoneyInCurrency(value))}</td>
+      </tr>`).join('') || '<tr><td colspan="7" class="empty-table">Keine offenen Positionen erkannt.</td></tr>';
+    const storedAt = summary.importedAt ? new Date(summary.importedAt).toLocaleString('de-DE') : 'unbekannt';
+    setText('broker-history-save-status', `Depotanalyse lokal gespeichert · Import: ${storedAt} · Format: marketpulse_import_v1.csv. Quelldatei und Einzelzeilen nicht gespeichert.`);
+  }
+
+  const NORMALIZED_PROMPT_FILE_NAME = 'marketpulse_import_v1.csv';
+
+  async function copyNormalizationPrompt() {
+    const prompt = $('marketpulse-ai-prompt')?.value || '';
+    if (!prompt) return;
+    try {
+      if (window.navigator?.clipboard?.writeText) {
+        await window.navigator.clipboard.writeText(prompt);
+      } else {
+        const field = $('marketpulse-ai-prompt');
+        field.focus(); field.select();
+        const copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+        if (!copied) throw new Error('Zwischenablage ist in diesem Browser nicht verfügbar. Bitte den Text manuell markieren und kopieren.');
+      }
+      setText('marketpulse-ai-copy-status', 'Prompt wurde kopiert. Füge ihn im KI-Chat zusammen mit deiner Broker-CSV ein.');
+    } catch (error) {
+      setText('marketpulse-ai-copy-status', error.message || 'Kopieren nicht möglich. Bitte den Prompt manuell markieren und kopieren.');
+    }
+  }
+
+  function updateNormalizedImportProgress(percent, label) {
+    $('broker-history-progress').classList.remove('hidden');
+    $('broker-history-progress-bar').value = percent;
+    $('broker-history-progress-bar').setAttribute('aria-valuenow', String(percent));
+    setText('broker-history-progress-label', `${label} · ${percent} %`);
+  }
+
+  async function handleNormalizedBrokerFile(fileInput) {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    setText('broker-history-message', '');
+    if (file.size > CSV_MAX_BYTES) {
+      setText('broker-history-message', `Die Datei ist größer als ${Math.round(CSV_MAX_BYTES / (1024 * 1024))} MB.`);
+      fileInput.value = '';
+      return;
+    }
+    if (!file.name.toLocaleLowerCase('de-DE').endsWith('.csv') && file.type !== 'text/csv') {
+      setText('broker-history-message', 'Bitte wähle die standardisierte CSV-Datei aus.');
+      fileInput.value = '';
+      return;
+    }
+    try {
+      updateNormalizedImportProgress(0, 'Standardisierte CSV wird lokal gelesen');
+      let localText = await readLocalFileAsText(file, percent => updateNormalizedImportProgress(Math.round(percent * 0.3), 'Datei wird lokal gelesen'));
+      updateNormalizedImportProgress(30, 'Importformat wird geprüft');
+      const parsed = await Core.parseCsvDocumentAsync(localText, {
+        maxBytes: CSV_MAX_BYTES, maxDataRows: CSV_MAX_DATA_ROWS, chunkSize: 196608
+      }, percent => updateNormalizedImportProgress(30 + Math.round(percent * 0.7), 'CSV-Daten werden geprüft'));
+      localText = '';
+      const summary = Core.analyzeNormalizedBrokerData(parsed, new Date().getFullYear());
+      if (!summary.transactionCount && !summary.positionRecordCount) {
+        throw new Error('Keine TRANSACTION- oder POSITION-Datensätze erkannt. Bitte die Datei mit dem Market-Pulse-Prompt neu erstellen.');
+      }
+      if (brokerHistorySummary && !window.confirm('Die bisherige Depotanalyse durch den neuen Import ersetzen?')) {
+        setText('broker-history-message', 'Import abgebrochen. Die bisherige Depotanalyse bleibt erhalten.');
+        return;
+      }
+      summary.sourceFileName = NORMALIZED_PROMPT_FILE_NAME;
+      summary.importedAt = new Date().toISOString();
+      brokerHistorySummary = summary;
+      await persistBrokerHistory();
+      renderBrokerHistory();
+      updateNormalizedImportProgress(100, `${summary.importedRows.toLocaleString('de-DE')} Datensätze verarbeitet`);
+      setText('broker-history-message', `Import abgeschlossen: ${summary.openPositionCount.toLocaleString('de-DE')} offene Positionen aus ${summary.transactionCount.toLocaleString('de-DE')} Transaktionen und ${summary.positionRecordCount.toLocaleString('de-DE')} Positions-Snapshots. Die Originaldatei und Einzelzeilen wurden verworfen.`);
+    } catch (error) {
+      setText('broker-history-message', error?.message || 'Die standardisierte CSV konnte nicht verarbeitet werden.');
+      $('broker-history-progress').classList.add('hidden');
+    } finally {
+      fileInput.value = '';
+    }
   }
 
   function renderCsvPreview() {
@@ -916,18 +838,8 @@
     });
     $('portfolio-csv-file').addEventListener('change', async (event) => { await handleCsvFile(event.target); });
     ['csv-name-column', 'csv-value-column', 'csv-cost-column', 'csv-target-column'].forEach(id => $(id).addEventListener('change', renderCsvPreview));
-    $('broker-history-csv-file').addEventListener('change', async (event) => { await handleBrokerHistoryFile(event.target); });
-    ['broker-date-column','broker-type-column','broker-isin-column','broker-name-column','broker-amount-column','broker-pnl-column','broker-net-column'].forEach(id => $(id).addEventListener('change', renderBrokerCsvPreview));
-    $('broker-history-import-button').addEventListener('click', importBrokerHistory);
-    $('broker-history-currency').addEventListener('change', async () => {
-      if (brokerHistorySummary) {
-        brokerHistorySummary.currency = brokerHistoryCurrency();
-        await persistBrokerHistory();
-        renderBrokerHistory();
-      }
-      renderBrokerCsvPreview();
-    });
-    $('broker-history-cancel-button').addEventListener('click', () => { clearBrokerCsvImport(); setText('broker-history-message', 'Import abgebrochen. Es wurden keine CSV-Daten übernommen.'); });
+    $('marketpulse-ai-copy').addEventListener('click', copyNormalizationPrompt);
+    $('broker-history-csv-file').addEventListener('change', async (event) => { await handleNormalizedBrokerFile(event.target); });
     $('broker-history-clear-button').addEventListener('click', async () => {
       if (!brokerHistorySummary || !window.confirm('Die lokal gespeicherte Transaktionsanalyse löschen?')) return;
       await clearBrokerHistoryStorage();
