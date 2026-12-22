@@ -1,12 +1,12 @@
-# Market Pulse 4.4.0 – GitHub-Reset und Neueinrichtung
+# Market Pulse 4.5.0 – GitHub-Reset und Neueinrichtung
 
-Diese Anleitung setzt das alte Repository vollständig zurück und veröffentlicht Market Pulse 4.4.0 in einem frisch angelegten Repository.
+Diese Anleitung setzt das alte Repository vollständig zurück und veröffentlicht Market Pulse 4.5.0 in einem frisch angelegten Repository.
 
 **Vorgesehenes GitHub-Konto:** `moonblade-glitch`  
 **Repository-Name:** `market-pulse`  
 **Neue Repository-Adresse:** https://github.com/moonblade-glitch/market-pulse  
 **GitHub-Pages-Adresse:** https://moonblade-glitch.github.io/market-pulse/  
-**Paket:** `Market-Pulse-v4.4.0-Komplettpaket.zip`
+**Paket:** `Market-Pulse-v4.5.0-Komplettpaket.zip`
 
 Wenn Owner und Repository-Name gleich bleiben, bleibt auch die übliche GitHub-Pages-Projektadresse gleich: `https://<owner>.github.io/<repositoryname>/`. Während du das alte Repository löschst und das neue veröffentlichst, kann die Website vorübergehend nicht erreichbar sein.
 
@@ -15,7 +15,7 @@ Wenn Owner und Repository-Name gleich bleiben, bleibt auch die übliche GitHub-P
 Das Löschen eines GitHub-Repositorys entfernt das Remote-Projekt und dessen Einstellungen. Issues, Pull Requests, Stars, Actions-Geheimnisse, Pages-Konfigurationen und sonstige Repository-Einstellungen werden nicht in das neue Repository übertragen. GitHub weist darauf hin, dass das Löschen grundsätzlich eine gefährliche Aktion ist; manche gelöschten Repositorys können innerhalb von 90 Tagen wiederhergestellt werden, darauf solltest du dich aber nicht verlassen.
 
 1. Lade das bisherige Repository bei Bedarf als ZIP herunter oder sichere den lokalen Ordner separat.
-2. Bewahre das neue `Market-Pulse-v4.4.0-Komplettpaket.zip` an einem Ort außerhalb des alten Projektordners auf.
+2. Bewahre das neue `Market-Pulse-v4.5.0-Komplettpaket.zip` an einem Ort außerhalb des alten Projektordners auf.
 3. Stelle sicher, dass du im richtigen GitHub-Konto angemeldet bist (`moonblade-glitch`).
 
 ## 1. Altes Repository löschen
@@ -59,8 +59,8 @@ Wichtig: Dieser Ordner ist jetzt mit dem neuen Remote-Repository verbunden. Verw
 
 ## 4. Paket entpacken und Projektdateien kopieren
 
-1. Entpacke `Market-Pulse-v4.4.0-Komplettpaket.zip`.
-2. Öffne den inneren Ordner `market-pulse-v4.4.0`.
+1. Entpacke `Market-Pulse-v4.5.0-Komplettpaket.zip`.
+2. Öffne den inneren Ordner `market-pulse-v4.5.0`.
 3. Markiere den gesamten Inhalt dieses Ordners: `.github`, `scripts`, `site`, `README.md`, `CHANGELOG.md` und `ANLEITUNG.md`.
 4. Kopiere den Inhalt in den frisch geklonten lokalen Ordner `market-pulse`.
 5. Wenn Windows fragt, ob `README.md` ersetzt werden soll, bestätige **Datei im Ziel ersetzen**.
@@ -77,7 +77,9 @@ market-pulse/
 ├── scripts/
 │   ├── smoke-test.cjs
 │   ├── test-core.cjs
-│   └── test-csv-import.cjs
+│   ├── test-csv-import.cjs
+│   ├── test-broker-history.cjs
+│   └── test-broker-history-ui.cjs
 ├── site/
 │   ├── .nojekyll
 │   ├── index.html
@@ -95,7 +97,7 @@ Es dürfen keine alten Dateien wie `update-data.mjs`, alte Daten-JSONs, CNN-/AAI
 
 1. Zurück zu GitHub Desktop wechseln.
 2. Unter **Changes** sollten die neuen Projektdateien angezeigt werden.
-3. Als Summary eintragen: `Launch Market Pulse 4.4.0 Finance Toolkit`.
+3. Als Summary eintragen: `Launch Market Pulse 4.5.0 Finance Toolkit`.
 4. Auf **Commit to main** klicken.
 5. Danach **Push origin** anklicken.
 
@@ -107,7 +109,7 @@ Der Push auf `main` startet automatisch den neuen Deployment-Workflow.
 2. **Settings → Pages** öffnen.
 3. Unter **Build and deployment** bei **Source** die Option **GitHub Actions** auswählen.
 4. Es muss kein Branch und kein `/docs`-Ordner ausgewählt werden. Das Workflow-File veröffentlicht direkt den Ordner `site`.
-5. Unter **Actions** den Workflow **Market Pulse 4.4 - Deploy Static Toolkit** öffnen.
+5. Unter **Actions** den Workflow **Market Pulse 4.5 - Deploy Finance Toolkit** öffnen.
 6. Den durch den Push gestarteten Lauf prüfen. Falls noch kein Lauf gestartet wurde, **Run workflow** auf Branch `main` auswählen.
 7. Beide Jobs müssen erfolgreich sein: `build-and-upload` und `deploy`.
 
@@ -178,3 +180,14 @@ Wenn du auch diese lokalen Portfolioangaben entfernen möchtest, öffne die Webs
 - Repository löschen: https://docs.github.com/en/repositories/creating-and-managing-repositories/deleting-a-repository
 - Neues Repository erstellen: https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository
 - GitHub Pages mit Actions veröffentlichen: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+
+
+## Transaktionshistorien importieren (neu in 4.5.0)
+
+Im Portfolio-Bereich gibt es neben dem bisherigen Depotbestands-Import nun einen separaten Bereich **Transaktionsverlauf analysieren**. Wähle einen Broker-CSV-Export mit Kauf-/Verkaufsbuchungen. Die Spalten für Datum, Typ, ISIN, Name, Betrag, realisierten Gewinn/Verlust und Netto-Buchung werden nach Möglichkeit automatisch erkannt und können angepasst werden. Die Währung der Beträge kann separat gewählt werden, wenn sie nicht im Export enthalten ist.
+
+Der Import gruppiert BUY/KAUF und SELL/VERKAUF nach ISIN oder Wertpapiername. Er summiert Kauf- und Verkaufsvolumen und übernimmt realisierte Gewinn-/Verlustbeträge aus den Verkaufsbuchungen. Kapitalmaßnahmen, Zinsen und Dividenden werden getrennt geführt; unbekannte Buchungsarten werden nicht als Käufe oder Verkäufe ausgegeben.
+
+**Wichtig:** Nicht jeder Broker-CSV-Export enthält Stückzahlen, Ausführungskurse oder aktuelle Marktwerte. Fehlen diese Felder, kann Market Pulse aus der Transaktionshistorie allein keine offenen Stückzahlen, durchschnittlichen Kaufkurse, aktuelle Positionwerte oder unrealisierte Gewinne/Verluste berechnen. Dafür wird zusätzlich ein aktueller Depotbestands-Export benötigt oder die offenen Markt-/Einstandswerte werden im Portfolio manuell ergänzt. Geschlossene Positionen werden in der Transaktionsanalyse weiterhin als historische Aktivität angezeigt; sie werden nicht automatisch als aktuelle Depotposition angelegt.
+
+Die Originaldatei wird nach der Auswertung verworfen. Nur die aggregierten Kennzahlen je Wertpapier werden lokal im Browser gespeichert (primär IndexedDB; localStorage dient als Fallback bzw. kleiner Spiegel). Es findet keine Dateiübertragung statt.

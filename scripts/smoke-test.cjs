@@ -11,7 +11,7 @@ assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs.');
 for (const required of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
   assert.ok(html.includes(`id="${required}"`), `Missing section ${required}.`);
 }
-for (const required of ['add-position', 'portfolio-total', 'portfolio-investment-summary', 'breakeven-status', 'csv-cost-column', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search']) {
+for (const required of ['add-position', 'portfolio-total', 'portfolio-investment-summary', 'breakeven-status', 'csv-cost-column', 'broker-history-csv-file', 'broker-history-currency', 'broker-history-import-button', 'broker-history-rows', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search']) {
   assert.ok(html.includes(`id="${required}"`), `Missing UI element ${required}.`);
 }
 assert.ok(!/https?:\/\/[^"']+\.js/i.test(html), 'No remote JavaScript may be loaded.');
@@ -24,6 +24,9 @@ assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missi
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
 assert.ok(html.includes('DEINE CSV-DATEI WIRD NICHT HOCHGELADEN.'), 'The prominent local-only CSV privacy notice is missing.');
 assert.ok(html.includes('id="portfolio-csv-file"'), 'The portfolio CSV file picker is missing.');
+assert.ok(html.includes('id="broker-history-csv-file"'), 'The broker transaction history file picker is missing.');
+assert.ok(html.includes('DEINE TRANSAKTIONS-CSV WIRD NICHT HOCHGELADEN.'), 'The broker history privacy notice is missing.');
+assert.ok(html.includes('heutigen Bestand') && html.includes('durchschnittlichen Kaufkurs') && html.includes('aktuellen Marktwert'), 'Missing-data limits for transaction exports should be explicit.');
 assert.ok(html.includes('50 MB') && html.includes('100.000 Datenzeilen'), 'The CSV size and row limits should be documented in the UI.');
 assert.ok(html.includes('id="csv-import-progress-bar"'), 'CSV processing progress UI is missing.');
 assert.ok(html.includes('id="portfolio-page-next"') && html.includes('id="target-page-next"'), 'Large portfolio tables must be paginated.');
@@ -34,6 +37,7 @@ assert.ok(html.includes('aria-label="Bereich auswählen"'), 'The sector navigati
 assert.ok(app.includes('file.text()'), 'CSV must be read with the browser File API.');
 assert.ok(app.includes('window.indexedDB') && app.includes('marketPulsePortfolioDB'), 'IndexedDB must be the primary local store for larger portfolios.');
 assert.ok(app.includes('Core.parseCsvDocumentAsync') && app.includes('updateCsvProgress'), 'CSV parsing must be asynchronous and show progress.');
+assert.ok(app.includes('Core.summarizeBrokerTransactions') && app.includes('broker-history-save-status'), 'Broker transaction history must be grouped and saved locally.');
 assert.ok(!app.includes('mapped.slice(0, 500)'), 'CSV import must not silently truncate positions at 500.');
 assert.ok(!/fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/i.test(app + coreSource), 'The client code must not transmit selected files or request external data.');
 assert.ok(html.includes('lokal in diesem Browser'), 'Local-only portfolio storage note missing.');
@@ -91,4 +95,4 @@ assert.ok(elements.get('portfolio-investment-summary').textContent.includes('−
 assert.ok(elements.get('breakeven-status').textContent.includes('20.000,00'), 'Break-even total did not render.');
 assert.ok(elements.get('target-rows').innerHTML.includes('3,33 %') && elements.get('target-rows').innerHTML.includes('5,00 %'), 'Current and break-even portfolio weights did not render.');
 assert.ok(elements.get('target-rows').innerHTML.includes('+300,00'), 'Current rebalancing gap did not render.');
-console.log('SMOKE TEST OK: unique page structure, local-only architecture, current/break-even portfolio comparison, local CSV import UI/privacy notice, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');
+console.log('SMOKE TEST OK: unique page structure, local-only architecture, holdings and broker-history CSV import, privacy notices, realized P/L analysis UI, current/break-even portfolio comparison, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');

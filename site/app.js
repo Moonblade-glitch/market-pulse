@@ -6,6 +6,7 @@
   const $ = (id) => document.getElementById(id);
   // Intentionally keep this stable across 4.x releases: a same-origin GitHub repo reset should not erase the user's browser-local portfolio.
   const STORAGE_KEY = 'marketPulsePortfolioV4';
+  const BROKER_HISTORY_STORAGE_KEY = 'marketPulseBrokerHistoryV1';
   const COLORS = ['#9b83ff', '#4fe0a1', '#49d7ed', '#ffb15c', '#ff73b7', '#69aaff', '#d2a6ff', '#8dcf8b', '#e58a76', '#a8b7d5'];
   const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   const EUR2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -14,6 +15,8 @@
   let positionRows = loadPortfolio();
   let positionCounter = 0;
   let csvParsed = null;
+  let brokerHistoryParsed = null;
+  let brokerHistorySummary = null;
   let portfolioDbPromise = null;
   let portfolioSaveTimer = null;
   let portfolioPage = 0;
@@ -82,10 +85,67 @@
       transaction.onabort = () => reject(transaction.error || new Error('Speichern des Portfolios wurde abgebrochen.'));
     });
   }
+
+  function readBrokerHistoryFromDatabase(db) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('portfolioState', 'readonly');
+      const request = transaction.objectStore('portfolioState').get('brokerHistory');
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('Transaktionsanalyse konnte nicht aus IndexedDB gelesen werden.'));
+    });
+  }
+  function writeBrokerHistoryToDatabase(db, summary) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('portfolioState', 'readwrite');
+      transaction.objectStore('portfolioState').put({ key: 'brokerHistory', summary, updatedAt: new Date().toISOString() });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Transaktionsanalyse konnte nicht gespeichert werden.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Speichern der Transaktionsanalyse wurde abgebrochen.'));
+    });
+  }
+  async function persistBrokerHistory() {
+    if (!brokerHistorySummary) return;
+    try {
+      const db = await getPortfolioDatabase();
+      if (db) {
+        await writeBrokerHistoryToDatabase(db, brokerHistorySummary);
+        try { localStorage.setItem(BROKER_HISTORY_STORAGE_KEY, JSON.stringify(brokerHistorySummary)); } catch { /* IndexedDB is primary. */ }
+      } else {
+        localStorage.setItem(BROKER_HISTORY_STORAGE_KEY, JSON.stringify(brokerHistorySummary));
+      }
+      setText('broker-history-save-status', 'Nur die zusammengefassten Transaktionsdaten werden lokal in diesem Browser gespeichert. Die Original-CSV wird nicht gespeichert oder übertragen.');
+    } catch (error) {
+      setText('broker-history-save-status', `Lokales Speichern der Zusammenfassung fehlgeschlagen: ${error.message || 'Speicherlimit erreicht'}.`);
+    }
+  }
+  async function clearBrokerHistoryStorage() {
+    brokerHistorySummary = null;
+    try { localStorage.removeItem(BROKER_HISTORY_STORAGE_KEY); } catch { /* local storage may be disabled */ }
+    try {
+      const db = await getPortfolioDatabase();
+      if (!db) return;
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction('portfolioState', 'readwrite');
+        transaction.objectStore('portfolioState').delete('brokerHistory');
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } catch { /* The visible report is still cleared. */ }
+    renderBrokerHistory();
+  }
+  function loadBrokerHistoryFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(BROKER_HISTORY_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
   async function initializePortfolioStorage() {
     const db = await getPortfolioDatabase();
     if (!db) {
       setText('portfolio-save-status', 'Lokale Speicherung in diesem Browser · keine Serverübertragung.');
+      brokerHistorySummary = loadBrokerHistoryFromLocalStorage();
+      if (brokerHistorySummary?.currency && $('broker-history-currency')) $('broker-history-currency').value = brokerHistorySummary.currency;
       return;
     }
     const record = await readPortfolioFromDatabase(db);
@@ -99,6 +159,10 @@
     } else {
       setText('portfolio-save-status', 'Lokale Speicherung in diesem Browser · IndexedDB · keine Serverübertragung.');
     }
+    const historyRecord = await readBrokerHistoryFromDatabase(db);
+    brokerHistorySummary = historyRecord && historyRecord.summary
+      ? historyRecord.summary : loadBrokerHistoryFromLocalStorage();
+    if (brokerHistorySummary?.currency && $('broker-history-currency')) $('broker-history-currency').value = brokerHistorySummary.currency;
   }
   async function persistPortfolioNow() {
     const snapshot = positionRows.map(row => ({ ...row }));
@@ -360,6 +424,208 @@
       mapped.push({ name, currentValue: Math.round(currentValue * 100) / 100, costBasis, targetPct });
     }
     return mapped;
+  }
+
+
+  function guessBrokerCsvColumn(headers, kind) {
+    const normalized = headers.map(header => header.toLocaleLowerCase('de-DE')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''));
+    const patterns = {
+      date: ['datum', 'date', 'timestamp', 'transaktionsdatum', 'buchungsdatum', 'tradedate'],
+      type: ['transaktionen', 'transaction', 'transactiontype', 'type', 'aktion', 'vorgang', 'buchungsart'],
+      isin: ['isin', 'securityid', 'wertpapierkennnummer', 'wkn', 'ticker', 'symbol'],
+      name: ['name', 'wertpapier', 'instrument', 'security', 'bezeichnung', 'assetname', 'produktname'],
+      amount: ['total', 'betrag', 'amount', 'tradeamount', 'grossamount', 'transaktionswert', 'bruttobetrag'],
+      pnl: ['gewinnverlust', 'realisiertergewinnverlust', 'realizedpnl', 'realisedpnl', 'profitloss', 'pnl', 'verkaufsergebnis'],
+      net: ['summe', 'netamount', 'netcashflow', 'netproceeds', 'nettobetrag', 'buchungsbetrag']
+    };
+    const exact = patterns[kind] || [];
+    let index = normalized.findIndex(header => exact.includes(header));
+    if (index >= 0) return index;
+    const contains = {
+      date: /(datum|date|timestamp)/,
+      type: /(transaktion|transaction|vorgang|buchungsart|aktion)/,
+      isin: /(isin|securityid|wkn|ticker|symbol)/,
+      name: /(wertpapier|instrument|security|bezeichnung|assetname|produktname|^name$)/,
+      amount: /(total|betrag|amount|tradeamount|transaktionswert|bruttobetrag)/,
+      pnl: /(gewinnverlust|realisiertergewinn|realizedpnl|realisedpnl|profitloss|pnl|verkaufsergebnis)/,
+      net: /(^summe$|netamount|netcashflow|netproceeds|nettobetrag|buchungsbetrag)/
+    };
+    return normalized.findIndex(header => contains[kind]?.test(header));
+  }
+
+  function getMappedBrokerTransactions() {
+    if (!brokerHistoryParsed) return [];
+    const selected = id => Number($(id).value);
+    const dateIndex = selected('broker-date-column');
+    const typeIndex = selected('broker-type-column');
+    const isinIndex = selected('broker-isin-column');
+    const nameIndex = selected('broker-name-column');
+    const amountIndex = selected('broker-amount-column');
+    const pnlIndex = selected('broker-pnl-column');
+    const netIndex = selected('broker-net-column');
+    const mapped = [];
+    for (const cells of brokerHistoryParsed.rows) {
+      const type = typeIndex >= 0 ? String(cells[typeIndex] ?? '').trim() : '';
+      const name = nameIndex >= 0 ? String(cells[nameIndex] ?? '').trim().slice(0, 160) : '';
+      const isin = isinIndex >= 0 ? String(cells[isinIndex] ?? '').trim().toUpperCase().slice(0, 32) : '';
+      const amount = amountIndex >= 0 ? Core.parseLocalizedNumber(cells[amountIndex]) : null;
+      if (!type || amount === null || !Number.isFinite(amount)) continue;
+      const pnl = pnlIndex >= 0 ? Core.parseLocalizedNumber(cells[pnlIndex]) : null;
+      const netAmount = netIndex >= 0 ? Core.parseLocalizedNumber(cells[netIndex]) : null;
+      mapped.push({
+        date: dateIndex >= 0 ? String(cells[dateIndex] ?? '').trim() : '',
+        type, isin, name: name || isin,
+        amount, pnl, netAmount
+      });
+    }
+    return mapped;
+  }
+
+
+  function brokerHistoryCurrency() {
+    const value = $('broker-history-currency')?.value || brokerHistorySummary?.currency || 'EUR';
+    return ['EUR', 'USD', 'GBP', 'CHF'].includes(value) ? value : 'EUR';
+  }
+  function formatBrokerMoney(value) {
+    return new Intl.NumberFormat('de-DE', {
+      style: 'currency', currency: brokerHistoryCurrency(),
+      minimumFractionDigits: 2, maximumFractionDigits: 2
+    }).format(Number(value) || 0);
+  }
+
+  function renderBrokerCsvPreview() {
+    if (!brokerHistoryParsed) return;
+    const mapped = getMappedBrokerTransactions();
+    const body = $('broker-history-preview-rows');
+    body.innerHTML = mapped.length
+      ? mapped.slice(0, 6).map(row => `<tr><td>${escapeHtml(row.date || '—')}</td><td>${escapeHtml(row.type)}</td><td>${escapeHtml(row.name || row.isin || '—')}</td><td>${formatBrokerMoney(Math.abs(row.amount))}</td><td>${row.pnl === null ? '—' : signed(row.pnl, formatBrokerMoney)}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty-table">Keine Transaktionen erkannt. Bitte die Spaltenzuordnung prüfen.</td></tr>';
+    setText('broker-history-preview-status', `${mapped.length.toLocaleString('de-DE')} Transaktionszeilen erkannt. Die Vorschau zeigt maximal sechs Zeilen. Unbekannte Buchungsarten werden in der Auswertung separat als nicht zugeordnet gezählt.`);
+    $('broker-history-import-button').disabled = mapped.length === 0;
+  }
+
+  function clearBrokerCsvImport() {
+    brokerHistoryParsed = null;
+    $('broker-history-import-workspace').classList.add('hidden');
+    $('broker-history-csv-file').value = '';
+    ['broker-date-column','broker-type-column','broker-isin-column','broker-name-column','broker-amount-column','broker-pnl-column','broker-net-column'].forEach(id => { $(id).innerHTML = ''; });
+    $('broker-history-import-button').disabled = true;
+    $('broker-history-progress').classList.add('hidden');
+    $('broker-history-progress-bar').value = 0;
+    setText('broker-history-progress-label', '');
+    $('broker-history-preview-rows').innerHTML = '<tr><td colspan="5" class="empty-table">Noch keine Vorschau.</td></tr>';
+  }
+
+  function updateBrokerHistoryProgress(percent, label) {
+    $('broker-history-progress').classList.remove('hidden');
+    $('broker-history-progress-bar').value = percent;
+    $('broker-history-progress-bar').setAttribute('aria-valuenow', String(percent));
+    setText('broker-history-progress-label', `${label} · ${percent} %`);
+  }
+
+  async function handleBrokerHistoryFile(fileInput) {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    setText('broker-history-message', '');
+    clearBrokerCsvImport();
+    if (file.size > CSV_MAX_BYTES) {
+      setText('broker-history-message', `Die Datei ist größer als ${Math.round(CSV_MAX_BYTES / (1024 * 1024))} MB.`);
+      fileInput.value = '';
+      return;
+    }
+    if (!file.name.toLocaleLowerCase('de-DE').endsWith('.csv') && file.type !== 'text/csv') {
+      setText('broker-history-message', 'Bitte wähle eine CSV-Datei aus.');
+      fileInput.value = '';
+      return;
+    }
+    try {
+      updateBrokerHistoryProgress(0, 'Transaktions-CSV wird lokal gelesen');
+      let localText = await readLocalFileAsText(file, percent => updateBrokerHistoryProgress(percent, 'Transaktions-CSV wird lokal gelesen'));
+      updateBrokerHistoryProgress(25, 'Datei gelesen · Spalten werden analysiert');
+      brokerHistoryParsed = await Core.parseCsvDocumentAsync(localText, {
+        maxBytes: CSV_MAX_BYTES, maxDataRows: CSV_MAX_DATA_ROWS, chunkSize: 196608
+      }, percent => updateBrokerHistoryProgress(25 + Math.round(percent * 0.75), 'CSV-Daten werden analysiert'));
+      localText = '';
+      const headers = brokerHistoryParsed.headers;
+      fillCsvSelect('broker-date-column', headers, guessBrokerCsvColumn(headers, 'date'), true);
+      fillCsvSelect('broker-type-column', headers, guessBrokerCsvColumn(headers, 'type'), true, 'Spalte auswählen');
+      fillCsvSelect('broker-isin-column', headers, guessBrokerCsvColumn(headers, 'isin'), true);
+      fillCsvSelect('broker-name-column', headers, guessBrokerCsvColumn(headers, 'name'), true);
+      fillCsvSelect('broker-amount-column', headers, guessBrokerCsvColumn(headers, 'amount'), true, 'Spalte auswählen');
+      fillCsvSelect('broker-pnl-column', headers, guessBrokerCsvColumn(headers, 'pnl'), true);
+      fillCsvSelect('broker-net-column', headers, guessBrokerCsvColumn(headers, 'net'), true);
+      $('broker-history-import-workspace').classList.remove('hidden');
+      renderBrokerCsvPreview();
+      updateBrokerHistoryProgress(100, `${brokerHistoryParsed.rows.length.toLocaleString('de-DE')} Datenzeilen gelesen`);
+      setText('broker-history-message', 'Die Datei wurde ausschließlich lokal eingelesen. Bis zum Import oder Abbruch liegt sie nur im Arbeitsspeicher dieses Tabs.');
+    } catch (error) {
+      brokerHistoryParsed = null;
+      setText('broker-history-message', error?.message || 'Die CSV-Datei konnte nicht verarbeitet werden.');
+      $('broker-history-progress').classList.add('hidden');
+    } finally {
+      fileInput.value = '';
+    }
+  }
+
+  function renderBrokerHistory() {
+    const report = $('broker-history-report');
+    if (!report) return;
+    if (!brokerHistorySummary) {
+      report.classList.add('hidden');
+      setText('broker-history-save-status', 'Noch keine Transaktionshistorie importiert.');
+      return;
+    }
+    const summary = brokerHistorySummary;
+    const t = summary.totals || {};
+    report.classList.remove('hidden');
+    setText('broker-history-transaction-count', (t.buyCount + t.sellCount + t.corporateActionCount + t.interestCount + t.dividendCount + (t.taxOptimizationCount || 0)).toLocaleString('de-DE'));
+    setText('broker-history-asset-count', Number(summary.assetCount || 0).toLocaleString('de-DE'));
+    setText('broker-history-buy-volume', formatBrokerMoney(t.buyVolume || 0));
+    setText('broker-history-sell-volume', formatBrokerMoney(t.sellVolume || 0));
+    setText('broker-history-realized-pnl', signed(t.realizedPnl || 0, formatBrokerMoney));
+    const pnlNode = $('broker-history-realized-pnl');
+    if (pnlNode) pnlNode.classList.toggle('negative', (t.realizedPnl || 0) < 0);
+    setText('broker-history-period', summary.periodStart && summary.periodEnd
+      ? `${summary.periodStart} bis ${summary.periodEnd}` : 'Zeitraum nicht verfügbar');
+    setText('broker-history-other-info', [
+      `Netto-Buchungen laut CSV: Käufe ${signed(t.buyNet || 0, formatBrokerMoney)} · Verkäufe ${signed(t.sellNet || 0, formatBrokerMoney)}`,
+      t.sellPnlMissing ? `${t.sellPnlMissing} Verkäufe ohne Gewinn/Verlust-Angabe` : '',
+      t.corporateActionCount ? `Kapitalmaßnahmen: ${t.corporateActionCount} · Ergebnis ${signed(t.corporateActionPnl || 0, formatBrokerMoney)}` : '',
+      t.interestCount ? `Zinsen: ${t.interestCount} · ${signed(t.interestAmount || 0, formatBrokerMoney)}` : '',
+      t.dividendCount ? `Dividenden: ${t.dividendCount} · ${signed(t.dividendAmount || 0, formatBrokerMoney)}` : '',
+      t.taxOptimizationCount ? `Steueroptimierung: ${t.taxOptimizationCount} · Netto ${signed(t.taxOptimizationNet || 0, formatBrokerMoney)}` : '',
+      summary.ignoredCount ? `${summary.ignoredCount} Zeilen nicht als Kauf/Verkauf/Kapitalmaßnahme/Zins/Dividende zugeordnet` : ''
+    ].filter(Boolean).join(' · ') || 'Keine weiteren Buchungstypen erkannt.');
+    $('broker-history-rows').innerHTML = (summary.assets || []).map(item => `
+      <tr>
+        <td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.isin || 'Keine ISIN')}</small></td>
+        <td>${item.buyCount.toLocaleString('de-DE')}<small>Brutto ${formatBrokerMoney(item.buyVolume)}</small><small>Netto ${signed(item.buyNet, EUR2.format)}</small></td>
+        <td>${item.sellCount.toLocaleString('de-DE')}<small>Brutto ${formatBrokerMoney(item.sellVolume)}</small><small>Netto ${signed(item.sellNet, EUR2.format)}</small></td>
+        <td class="${item.realizedPnl < 0 ? 'negative' : 'positive'}">${signed(item.realizedPnl, formatBrokerMoney)}<small>${item.sellPnlCount} mit Ergebnis${item.sellPnlMissing ? ` · ${item.sellPnlMissing} ohne Angabe` : ''}</small></td>
+        <td>${escapeHtml(item.lastActivity || '—')}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="empty-table">Keine Wertpapiertransaktionen erkannt.</td></tr>';
+    const storedAt = summary.importedAt ? new Date(summary.importedAt).toLocaleString('de-DE') : 'unbekannt';
+    setText('broker-history-save-status', `Zusammenfassung lokal gespeichert · Import: ${storedAt} · Datei: ${summary.sourceFileName || 'CSV'}. Originaldatei nicht gespeichert.`);
+  }
+
+  async function importBrokerHistory() {
+    const mapped = getMappedBrokerTransactions();
+    if (!mapped.length) return;
+    if (brokerHistorySummary && !window.confirm('Die bisherige Transaktionsanalyse durch den neuen CSV-Import ersetzen?')) return;
+    const summary = Core.summarizeBrokerTransactions(mapped);
+    if (!summary.recognizedCount) {
+      setText('broker-history-message', 'Keine unterstützten Buchungsarten erkannt. Prüfe insbesondere die Spalte mit BUY/SELL bzw. Kauf/Verkauf.');
+      return;
+    }
+    summary.sourceFileName = 'Broker-Transaktions-CSV';
+    summary.currency = brokerHistoryCurrency();
+    summary.importedAt = new Date().toISOString();
+    brokerHistorySummary = summary;
+    await persistBrokerHistory();
+    renderBrokerHistory();
+    clearBrokerCsvImport();
+    setText('broker-history-message', `Transaktionshistorie ausgewertet: ${summary.recognizedCount.toLocaleString('de-DE')} erkannte Buchungen in ${summary.assetCount.toLocaleString('de-DE')} Wertpapieren. Nur die aggregierte Zusammenfassung wurde lokal gespeichert; die Originaldatei und Einzelzeilen wurden verworfen.`);
   }
 
   function renderCsvPreview() {
@@ -650,6 +916,23 @@
     });
     $('portfolio-csv-file').addEventListener('change', async (event) => { await handleCsvFile(event.target); });
     ['csv-name-column', 'csv-value-column', 'csv-cost-column', 'csv-target-column'].forEach(id => $(id).addEventListener('change', renderCsvPreview));
+    $('broker-history-csv-file').addEventListener('change', async (event) => { await handleBrokerHistoryFile(event.target); });
+    ['broker-date-column','broker-type-column','broker-isin-column','broker-name-column','broker-amount-column','broker-pnl-column','broker-net-column'].forEach(id => $(id).addEventListener('change', renderBrokerCsvPreview));
+    $('broker-history-import-button').addEventListener('click', importBrokerHistory);
+    $('broker-history-currency').addEventListener('change', async () => {
+      if (brokerHistorySummary) {
+        brokerHistorySummary.currency = brokerHistoryCurrency();
+        await persistBrokerHistory();
+        renderBrokerHistory();
+      }
+      renderBrokerCsvPreview();
+    });
+    $('broker-history-cancel-button').addEventListener('click', () => { clearBrokerCsvImport(); setText('broker-history-message', 'Import abgebrochen. Es wurden keine CSV-Daten übernommen.'); });
+    $('broker-history-clear-button').addEventListener('click', async () => {
+      if (!brokerHistorySummary || !window.confirm('Die lokal gespeicherte Transaktionsanalyse löschen?')) return;
+      await clearBrokerHistoryStorage();
+      setText('broker-history-message', 'Transaktionsanalyse lokal gelöscht.');
+    });
     $('csv-import-button').addEventListener('click', importCsvPositions);
     $('csv-cancel-button').addEventListener('click', () => { clearCsvImport(); setText('csv-import-message', 'Import abgebrochen. Es wurden keine CSV-Daten übernommen.'); });
     $('portfolio-rows').addEventListener('input', (event) => {
@@ -702,6 +985,7 @@
     renderFx();
     renderMacro();
     renderKnowledge();
+    renderBrokerHistory();
     bindEvents();
     activateSectorFromHash();
     if (typeof window.addEventListener === 'function') {

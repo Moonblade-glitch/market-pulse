@@ -1,4 +1,4 @@
-# Market Pulse 4.4.0 – Finance & Trading Toolkit
+# Market Pulse 4.5.0 – Finance & Trading Toolkit
 
 Market Pulse ist eine statische, browserbasierte Toolbox für persönliche Finanzplanung und technische Marktanalyse. Sie bündelt sieben Bereiche: Portfolioanalyse, Vermögensplanung, EUR/USD-Rechner, Makro-Szenarien, Intermarket-Zusammenhänge, Elliott-/Harmonic-Cheat-Sheets und ein Kennzahlen-Lexikon.
 
@@ -21,6 +21,7 @@ Live-Website (bei Veröffentlichung unter dem vorgesehenen Repository): https://
 ### 1. Portfolio & Allokation
 - Eigene Positionen manuell mit Name, aktuellem Marktwert und Einstandswert in EUR erfassen. Der Einstandswert ist optional, aber für Gewinn-/Verlust- und Break-even-Vergleiche bei allen Positionen erforderlich.
 - Optional Depotbestände aus CSV importieren: Datei lokal auswählen, Spalten für Name, aktuellen Marktwert, Einstandswert und Zielgewichtung zuordnen und Vorschau kontrollieren; nur ausgewählte Spalten werden übernommen. Der Einstandswert muss zu den aktuell noch gehaltenen Anteilen passen, besonders nach Teilverkäufen.
+- Zusätzlich Broker-Transaktionshistorien als separaten Import auswerten: Käufe und Verkäufe werden nach ISIN/Wertpapier gruppiert; Kauf-/Verkaufsvolumen, Netto-Buchungen laut CSV und realisierte Gewinne/Verluste aus den Verkaufszeilen werden zusammengefasst. Kapitalmaßnahmen, Zinsen und nicht zugeordnete Buchungen werden getrennt ausgewiesen.
 - Optionales Zielgewicht je Position hinterlegen.
 - Aktuelle Ist-Gewichtung, Gesamtwert, größte Position und Top-3-Konzentration berechnen.
 - Konzentration über die Gewichte der eingetragenen Positionen einordnen.
@@ -81,12 +82,12 @@ Durchsuchbare Kurzbeschreibungen zu Bewertungskennzahlen, Profitabilität, Cashf
 - Keine externen Daten-APIs, Kursfeeds, Analyse-/Tracking-Skripte oder automatisierten Provider-Abrufe.
 - **CSV-Dateien werden nicht hochgeladen.** Die ausgewählte Datei wird mit der Browser-File-API ausschließlich im geöffneten Browser-Tab gelesen und verarbeitet. Der Code enthält keinen Datei-Upload, keinen `fetch`-Aufruf und keinen externen CSV-Dienst.
 - Der CSV-Import funktioniert ohne externe JavaScript-CDNs oder Bibliotheken. Die Spaltenzuordnung und Vorschau erfolgen lokal. Das Einlesen wird asynchron in Arbeitsschritten verarbeitet und zeigt einen Fortschrittsbalken; dadurch bleibt die Oberfläche während größerer Dateien eher bedienbar.
-- Nur Positionsname, aktueller Marktwert sowie optional Einstandswert und Zielgewichtung werden in die Portfolio-Tabelle übernommen. Der Originaldateiinhalt wird nicht gespeichert; die geparsten Daten werden nach Import oder Abbruch aus dem Importzustand entfernt.
+- Beim Depotbestands-Import werden nur die ausgewählten Positionswerte in die Portfolio-Tabelle übernommen. Beim Transaktionsimport werden nach der Auswertung ausschließlich aggregierte Kennzahlen je ISIN/Wertpapier (Kauf-/Verkaufsvolumen und Ergebnisfelder) lokal gespeichert. Einzelne Transaktionszeilen und die Originaldatei werden nicht gespeichert.
 - **Nach Bestätigung des Imports** werden die ausgewählten Positionswerte wie manuelle Eingaben lokal im Browser-Profil in `IndexedDB` gespeichert. Kleine Bestände werden zusätzlich in `localStorage` gespiegelt, damit ältere 4.x-Versionen sie weiterhin lesen können. Größere Portfolios liegen nur in IndexedDB. Die Daten werden nicht an GitHub Pages oder einen anderen Server gesendet und nicht zwischen Geräten synchronisiert.
 - Für die Spaltenzuordnung liegt der Dateiinhalt bis zum Import oder Abbruch vorübergehend im Arbeitsspeicher des geöffneten Tabs. Danach wird der Importzustand verworfen. Das ist keine Serverübertragung.
 - Personen mit Zugriff auf dasselbe Browser-Profil, Browser-Erweiterungen mit weitreichenden Berechtigungen oder Schadsoftware auf dem Gerät können möglicherweise lokale Daten sehen. Der lokale Import schützt nicht vor einem kompromittierten Endgerät oder einem geteilten Browserprofil.
 - GitHub Pages ist der öffentliche Host der Website-Dateien. Die Website ist öffentlich; die vom Besucher ausgewählte CSV-Datei wird dadurch nicht öffentlich.
-- Der Import akzeptiert CSV-Dateien bis 50 MB und maximal 100.000 Datenzeilen. Die Verarbeitung erfolgt asynchron mit Fortschrittsanzeige. Die Portfolio- und Rebalancing-Tabellen zeigen jeweils 100 Positionen pro Seite; Diagramm-Legenden begrenzen die Detailansicht auf die 20 größten Positionen und fassen den Rest zusammen. Die Browser-Speicherung verwendet IndexedDB für größere Datenbestände. Die tatsächliche Kapazität hängt vom Browser, Gerät und freien Speicher ab; es gibt keine unbegrenzte Garantie. Geeignet sind Bestandsübersichten mit einer Position pro Zeile. Transaktionslisten mit Kauf-/Verkaufsbuchungen werden nicht automatisch zu aktuellen Beständen zusammengeführt; geschlossene Positionen dürfen nicht als bestehende Positionen importiert werden.
+- Der Import akzeptiert CSV-Dateien bis 50 MB und maximal 100.000 Datenzeilen. Die Verarbeitung erfolgt asynchron mit Fortschrittsanzeige. Die Portfolio- und Rebalancing-Tabellen zeigen jeweils 100 Positionen pro Seite; Diagramm-Legenden begrenzen die Detailansicht auf die 20 größten Positionen und fassen den Rest zusammen. Die Browser-Speicherung verwendet IndexedDB für größere Datenbestände. Die tatsächliche Kapazität hängt vom Browser, Gerät und freien Speicher ab; es gibt keine unbegrenzte Garantie. Der Bestandsimport eignet sich für Übersichten mit einer Position pro Zeile. Der neue Transaktionsimport wertet dagegen Kauf- und Verkaufsbuchungen aus und gruppiert sie nach ISIN. Er speichert nur aggregierte Kennzahlen je Wertpapier, nicht die Einzelbuchungen. **Wichtig:** Transaktionsdateien ohne Stückzahl, Ausführungskurs und aktuellen Marktwert können daraus allein keinen aktuellen Bestand, durchschnittlichen Kaufkurs oder unrealisierte Gewinne/Verluste rekonstruieren. Dafür ist zusätzlich ein Depotbestands-Export mit aktuellem Wert und Einstand der noch gehaltenen Stücke erforderlich oder eine manuelle Ergänzung im Portfolio.
 
 ## Navigation und Bedienung
 
@@ -95,14 +96,16 @@ Die Startseite zeigt sieben Kacheln. Über das feste Bereichsmenü oben oder die
 ## Projektstruktur
 
 ```text
-market-pulse-v4.4.0/
+market-pulse-v4.5.0/
 ├── .github/
 │   └── workflows/
 │       └── deploy-pages.yml   # Prüft und veröffentlicht die statische Website
 ├── scripts/
 │   ├── smoke-test.cjs         # UI-/Struktur- und Offline-Prüfung
-│   ├── test-core.cjs          # Tests der Berechnungsfunktionen
-│   └── test-csv-import.cjs    # Integrationstest des lokalen CSV-Imports
+│   ├── test-core.cjs              # Tests der Berechnungsfunktionen
+│   ├── test-csv-import.cjs        # Integrationstest des lokalen Bestands-CSV-Imports
+│   ├── test-broker-history.cjs    # Tests der Transaktionsauswertung
+│   └── test-broker-history-ui.cjs # Test des lokalen Broker-CSV-Imports
 ├── site/
 │   ├── .nojekyll
 │   ├── index.html             # Alle sieben Website-Bereiche
@@ -123,6 +126,8 @@ node --check site/core.js
 node --check site/app.js
 node scripts/test-core.cjs
 node scripts/test-csv-import.cjs
+node scripts/test-broker-history.cjs
+node scripts/test-broker-history-ui.cjs
 node scripts/smoke-test.cjs
 ```
 
@@ -138,7 +143,7 @@ Dann `http://localhost:8000` öffnen.
 
 Das Workflow-File `.github/workflows/deploy-pages.yml` veröffentlicht die statische Website:
 - bei jedem Push auf `main`;
-- oder manuell über **Actions → Market Pulse 4.4 - Deploy Static Toolkit → Run workflow**.
+- oder manuell über **Actions → Market Pulse 4.5 - Deploy Finance Toolkit → Run workflow**.
 
 GitHub Pages muss unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** stehen. Der Workflow führt vor der Veröffentlichung Syntax- und Funktionstests aus. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
 

@@ -1,4 +1,13 @@
-# Changelog – Market Pulse 4.4.0
+# Changelog – Market Pulse 4.5.0
+
+## 4.5.0
+- Separaten lokalen Import für Broker-Transaktionshistorien ergänzt; Spalten für Datum, Transaktionstyp, ISIN, Wertpapiername, Buchungsbetrag, realisiertes Ergebnis und Netto-Buchung werden automatisch erkannt und können manuell zugeordnet werden.
+- BUY/KAUF und SELL/VERKAUF werden nach ISIN bzw. Wertpapiername gruppiert; Kauf-/Verkaufsvolumen, Netto-Buchungen und realisierte Gewinne/Verluste werden ausgewertet. Die Betragswährung kann ausgewählt werden, wenn der Export sie nicht als Spalte enthält.
+- Kapitalmaßnahmen, Zinsen, Dividenden und Steueroptimierungsbuchungen werden getrennt ausgewiesen; unbekannte Buchungsarten werden nicht fälschlich als Wertpapierkäufe oder -verkäufe interpretiert. Die Währung der importierten Beträge ist auswählbar.
+- Nur aggregierte Kennzahlen je Wertpapier werden lokal in IndexedDB gespeichert; Originaldatei, Einzeltransaktionszeilen und ursprünglicher Dateiname werden nach dem Import verworfen. Kein Datei-Upload und keine externen Datenabrufe.
+- Klarer Hinweis ergänzt: Ohne Stückzahl, Ausführungskurs und aktuellen Marktwert lassen sich offene Stückzahlen, durchschnittlicher Kaufkurs, aktuelle Positionwerte und unrealisierte Ergebnisse nicht aus jeder Transaktionsliste rekonstruieren.
+- Tests mit Käufen, Verkäufen, realisierten Ergebnissen, fehlenden P/L-Feldern, Kapitalmaßnahmen, Zinsen, deutschen Zahlenformaten und Beispiel-CSV ergänzt; zusätzlicher UI-Test prüft Spaltenerkennung, lokale Speicherung und Reportanzeige.
+- README, ANLEITUNG, Workflow und Cache-Busting auf 4.5.0 aktualisiert.
 
 ## 4.4.0
 - CSV-Importgrenze von 5 MB / 500 Zeilen auf 50 MB / 100.000 Datenzeilen erhöht.

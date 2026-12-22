@@ -123,3 +123,23 @@ body.js-ready.sector-open .feature-grid{display:none}
 .table-pagination .button{padding:7px 12px;font-size:12px}
 .table-pagination .button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:560px){.csv-import-progress{grid-template-columns:1fr}.table-pagination{gap:7px;flex-wrap:wrap}.table-pagination .button{padding:7px 9px}}
+
+
+/* Broker transaction history analysis (4.5.0) */
+.broker-history-panel{margin:18px 0;padding:16px;border:1px solid rgba(73,215,237,.25);border-radius:13px;background:linear-gradient(145deg,rgba(18,43,58,.26),rgba(17,24,42,.78));display:grid;gap:14px}
+.broker-history-report{margin:16px 0;padding:17px}
+.broker-history-report .broker-history-stats{grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0}
+.broker-history-mapping{grid-template-columns:repeat(2,minmax(0,1fr))}
+.broker-history-table{min-width:780px}
+.broker-history-table td:first-child strong{display:block;color:var(--text);font-size:13px}
+.broker-history-table td:first-child small,.broker-history-table td small{display:block;color:var(--muted);font-size:11px;line-height:1.55;margin-top:3px}
+.broker-history-table td{font-size:13px}
+.broker-history-period{margin:10px 0 4px;color:var(--muted);font-size:13px}
+.broker-history-limit-note{margin-top:15px}
+#broker-history-csv-file{width:100%;max-width:560px;border:1px solid rgba(154,174,214,.24);border-radius:8px;padding:10px;background:rgba(8,13,25,.75);color:#cbd5e7;font:13px var(--font)}
+#broker-history-csv-file::file-selector-button{margin-right:12px;padding:8px 11px;border:1px solid rgba(73,215,237,.3);border-radius:6px;background:rgba(73,215,237,.1);color:#bceff5;font-weight:700;cursor:pointer}
+#broker-history-realized-pnl.negative{color:var(--red)}
+#broker-history-realized-pnl:not(.negative){color:var(--green)}
+#broker-history-other-info{font-size:12px;line-height:1.65}
+@media(max-width:980px){.broker-history-report .broker-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.broker-history-mapping{grid-template-columns:1fr}.broker-history-panel,.broker-history-report{padding:12px}.broker-history-report .broker-history-stats{grid-template-columns:1fr 1fr}.broker-history-period{font-size:12px}}

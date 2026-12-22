@@ -276,5 +276,148 @@
     }));
   }
 
-  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseCsvDocumentAsync, parseLocalizedNumber, CSV_MAX_BYTES, CSV_MAX_DATA_ROWS };
+
+  function normalizeTransactionType(value) {
+    return String(value ?? '').trim().toLocaleUpperCase('de-DE')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Z0-9]/g, '');
+  }
+
+  function summarizeBrokerTransactions(records) {
+    const groups = new Map();
+    const totals = {
+      buyCount: 0, sellCount: 0, buyVolume: 0, sellVolume: 0, buyNet: 0, sellNet: 0,
+      realizedPnl: 0, sellPnlCount: 0, sellPnlMissing: 0,
+      corporateActionCount: 0, corporateActionPnl: 0,
+      interestCount: 0, interestAmount: 0,
+      dividendCount: 0, dividendAmount: 0,
+      taxOptimizationCount: 0, taxOptimizationNet: 0,
+      ignoredCount: 0, recognizedCount: 0
+    };
+    const acceptedBuy = new Set(['BUY', 'KAUF', 'PURCHASE', 'PURCHASES']);
+    const acceptedSell = new Set(['SELL', 'VERKAUF', 'SALE', 'SALES']);
+    const acceptedCorp = new Set(['CORPORATEACTION', 'KAPITALMASSNAHME', 'COMPANYACTION']);
+    const acceptedInterest = new Set(['INTEREST', 'ZINS', 'ZINSEN', 'INTERESTPAYMENT']);
+    const acceptedDividend = new Set(['DIVIDEND', 'DIVIDENDE', 'DISTRIBUTION', 'AUSSCHUETTUNG']);
+    const acceptedTaxOptimization = new Set(['TAXOPTIMIZATION', 'STEUEROPTIMIERUNG']);
+
+    const sortedDates = [];
+    for (const raw of (Array.isArray(records) ? records : [])) {
+      const type = normalizeTransactionType(raw?.type);
+      const name = String(raw?.name ?? '').trim().slice(0, 160);
+      const isin = String(raw?.isin ?? '').trim().toUpperCase().slice(0, 32);
+      const date = String(raw?.date ?? '').trim().slice(0, 40);
+      const amount = Number(raw?.amount);
+      const pnl = raw?.pnl === null || raw?.pnl === undefined || raw?.pnl === ''
+        ? null : Number(raw.pnl);
+      const netAmount = raw?.netAmount === null || raw?.netAmount === undefined || raw?.netAmount === ''
+        ? null : Number(raw.netAmount);
+
+      if (!Number.isFinite(amount)) {
+        totals.ignoredCount += 1;
+        continue;
+      }
+
+      let category = '';
+      if (acceptedBuy.has(type)) category = 'buy';
+      else if (acceptedSell.has(type)) category = 'sell';
+      else if (acceptedCorp.has(type)) category = 'corporateAction';
+      else if (acceptedInterest.has(type)) category = 'interest';
+      else if (acceptedDividend.has(type)) category = 'dividend';
+      else if (acceptedTaxOptimization.has(type)) category = 'taxOptimization';
+      else {
+        totals.ignoredCount += 1;
+        continue;
+      }
+      if ((!isin && !name) && !['interest', 'dividend', 'taxOptimization'].includes(category)) {
+        totals.ignoredCount += 1;
+        continue;
+      }
+      totals.recognizedCount += 1;
+      if (date) sortedDates.push(date);
+
+      if (category === 'interest') {
+        totals.interestCount += 1;
+        totals.interestAmount += pnl !== null && Number.isFinite(pnl) ? pnl : amount;
+        continue;
+      }
+      if (category === 'taxOptimization') {
+        totals.taxOptimizationCount += 1;
+        totals.taxOptimizationNet += netAmount !== null && Number.isFinite(netAmount) ? netAmount : amount;
+        continue;
+      }
+      if (category === 'dividend') {
+        totals.dividendCount += 1;
+        totals.dividendAmount += pnl !== null && Number.isFinite(pnl) ? pnl : amount;
+        continue;
+      }
+
+      const key = isin || `NAME:${name.toLocaleLowerCase('de-DE')}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key, isin, name, buyCount: 0, sellCount: 0,
+          buyVolume: 0, sellVolume: 0, buyNet: 0, sellNet: 0,
+          realizedPnl: 0, sellPnlCount: 0, sellPnlMissing: 0,
+          corporateActionCount: 0, corporateActionPnl: 0,
+          interestCount: 0, interestAmount: 0,
+          dividendCount: 0, dividendAmount: 0,
+          lastActivity: ''
+        });
+      }
+      const item = groups.get(key);
+      if (name && (!item.name || date >= item.lastActivity)) item.name = name;
+      if (date && date > item.lastActivity) item.lastActivity = date;
+
+      if (category === 'buy') {
+        item.buyCount += 1;
+        item.buyVolume += Math.abs(amount);
+        if (netAmount !== null && Number.isFinite(netAmount)) {
+          item.buyNet += netAmount;
+          totals.buyNet += netAmount;
+        }
+        totals.buyCount += 1;
+        totals.buyVolume += Math.abs(amount);
+      } else if (category === 'sell') {
+        item.sellCount += 1;
+        item.sellVolume += Math.abs(amount);
+        if (netAmount !== null && Number.isFinite(netAmount)) {
+          item.sellNet += netAmount;
+          totals.sellNet += netAmount;
+        }
+        totals.sellCount += 1;
+        totals.sellVolume += Math.abs(amount);
+        if (pnl !== null && Number.isFinite(pnl)) {
+          item.realizedPnl += pnl;
+          item.sellPnlCount += 1;
+          totals.realizedPnl += pnl;
+          totals.sellPnlCount += 1;
+        } else {
+          item.sellPnlMissing += 1;
+          totals.sellPnlMissing += 1;
+        }
+      } else if (category === 'corporateAction') {
+        item.corporateActionCount += 1;
+        if (pnl !== null && Number.isFinite(pnl)) {
+          item.corporateActionPnl += pnl;
+          totals.corporateActionPnl += pnl;
+        }
+        totals.corporateActionCount += 1;
+      }
+    }
+
+    const assets = [...groups.values()]
+      .sort((a, b) => (b.buyVolume + b.sellVolume) - (a.buyVolume + a.sellVolume));
+    return {
+      importedRows: Array.isArray(records) ? records.length : 0,
+      recognizedCount: totals.recognizedCount,
+      ignoredCount: totals.ignoredCount,
+      assetCount: assets.length,
+      periodStart: sortedDates.length ? sortedDates.reduce((a, b) => a < b ? a : b) : '',
+      periodEnd: sortedDates.length ? sortedDates.reduce((a, b) => a > b ? a : b) : '',
+      totals,
+      assets
+    };
+  }
+
+  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseCsvDocumentAsync, parseLocalizedNumber, summarizeBrokerTransactions, CSV_MAX_BYTES, CSV_MAX_DATA_ROWS };
 });

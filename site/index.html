@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
-  <title>Market Pulse 4.4 · Finance Toolkit</title>
-  <link rel="stylesheet" href="styles.css?v=4.4.0">
+  <title>Market Pulse 4.5 · Finance Toolkit</title>
+  <link rel="stylesheet" href="styles.css?v=4.5.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -71,6 +71,68 @@
               </div>
               <div id="csv-import-message" class="csv-import-message" role="status" aria-live="polite"></div>
             </div>
+
+            <div class="broker-history-panel panel-subsection" id="broker-history-import-panel">
+              <div class="panel-heading">
+                <div><div class="panel-kicker">BROKER TRANSACTION HISTORY</div><h3>Transaktionsverlauf analysieren</h3></div>
+                <span class="status-tag">Lokal im Browser</span>
+              </div>
+              <p class="panel-intro">Importiere einen vollständigen Broker-Transaktionsexport. Market Pulse gruppiert Käufe und Verkäufe nach ISIN/Wertpapier und wertet realisierte Gewinne und Verluste aus. Die Spalten werden automatisch erkannt und können bei Bedarf angepasst werden.</p>
+              <div class="csv-privacy-alert" role="note" aria-label="Datenschutzhinweis zur Transaktionshistorie">
+                <div class="csv-privacy-heading"><span aria-hidden="true">🛡</span> WICHTIGER DATENSCHUTZHINWEIS</div>
+                <p><strong>DEINE TRANSAKTIONS-CSV WIRD NICHT HOCHGELADEN.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen und verarbeitet. Die Originaldatei wird weder an unseren Server noch an GitHub oder einen Drittanbieter übertragen.</p>
+                <p>Nach der Auswertung speichert Market Pulse nur die zusammengefassten Kennzahlen je Wertpapier (zum Beispiel Kauf-/Verkaufsvolumen und realisierte Gewinne/Verluste) lokal in deinem Browserprofil. Die einzelnen Buchungszeilen und die Originaldatei werden nicht gespeichert.</p>
+              </div>
+              <div class="csv-import-controls">
+                <label class="csv-file-label" for="broker-history-csv-file">Broker-Transaktionshistorie (CSV) auswählen</label>
+                <input id="broker-history-csv-file" type="file" accept=".csv,text/csv" aria-describedby="broker-history-file-help">
+                <div id="broker-history-progress" class="csv-import-progress hidden" aria-live="polite">
+                  <div class="csv-import-progress-track"><progress id="broker-history-progress-bar" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></progress></div>
+                  <span id="broker-history-progress-label">CSV wird vorbereitet …</span>
+                </div>
+                <label class="field broker-currency-field"><span>Währung der Beträge (falls nicht automatisch im Export enthalten)</span><select id="broker-history-currency"><option value="EUR" selected>EUR – Euro</option><option value="USD">USD – US-Dollar</option><option value="GBP">GBP – Britisches Pfund</option><option value="CHF">CHF – Schweizer Franken</option></select></label>
+                <p class="csv-help" id="broker-history-file-help">Erkennt unter anderem BUY/SELL bzw. Kauf/Verkauf, ISIN, Datum, Buchungsbetrag und realisierten Gewinn/Verlust. Maximal 50 MB und 100.000 Datenzeilen. Dieser Import analysiert die Transaktionshistorie; er ersetzt keinen Depotbestands-Export. Die Währung kannst du hier auswählen, wenn sie nicht als eigene Spalte in der Datei enthalten ist.</p>
+              </div>
+              <div id="broker-history-import-workspace" class="csv-import-workspace hidden">
+                <div class="csv-mapping-grid broker-history-mapping">
+                  <label class="field"><span>Spalte: Datum (optional)</span><select id="broker-date-column"></select></label>
+                  <label class="field"><span>Spalte: Transaktionstyp</span><select id="broker-type-column"></select></label>
+                  <label class="field"><span>Spalte: ISIN / Symbol (optional)</span><select id="broker-isin-column"></select></label>
+                  <label class="field"><span>Spalte: Wertpapiername (optional)</span><select id="broker-name-column"></select></label>
+                  <label class="field"><span>Spalte: Buchungsbetrag</span><select id="broker-amount-column"></select></label>
+                  <label class="field"><span>Spalte: realisierter Gewinn/Verlust (optional)</span><select id="broker-pnl-column"></select></label>
+                  <label class="field"><span>Spalte: Netto-Buchung (optional)</span><select id="broker-net-column"></select></label>
+                </div>
+                <div class="csv-preview-status" id="broker-history-preview-status" role="status" aria-live="polite">Bitte Spalten zuordnen.</div>
+                <div class="table-scroll"><table class="data-table csv-preview-table"><thead><tr><th>Datum</th><th>Typ</th><th>Wertpapier</th><th>Betrag</th><th>Ergebnis</th></tr></thead><tbody id="broker-history-preview-rows"><tr><td colspan="5" class="empty-table">Noch keine Vorschau.</td></tr></tbody></table></div>
+                <div class="button-row csv-action-row"><button class="button button-secondary" id="broker-history-import-button" type="button" disabled>Transaktionen auswerten</button><button class="button button-quiet" id="broker-history-cancel-button" type="button">Import abbrechen</button></div>
+              </div>
+              <div id="broker-history-message" class="csv-import-message" role="status" aria-live="polite"></div>
+              <div id="broker-history-save-status" class="portfolio-footnote">Noch keine Transaktionshistorie importiert.</div>
+            </div>
+            <section class="panel broker-history-report hidden" id="broker-history-report" aria-label="Auswertung der Broker-Transaktionshistorie">
+              <div class="panel-heading"><div><div class="panel-kicker">REALIZED ACTIVITY</div><h3>Transaktionsauswertung</h3></div><button class="button button-quiet" id="broker-history-clear-button" type="button">Analyse löschen</button></div>
+              <div class="stat-grid broker-history-stats">
+                <article class="stat-card"><span>ERKANNTE BUCHUNGEN</span><strong id="broker-history-transaction-count">0</strong><small>Aktivitäten im Import</small></article>
+                <article class="stat-card"><span>WERTPAPIERE</span><strong id="broker-history-asset-count">0</strong><small>Nach ISIN gruppiert</small></article>
+                <article class="stat-card"><span>KAUFVOLUMEN</span><strong id="broker-history-buy-volume">0 €</strong><small>Summe der Kaufbeträge</small></article>
+                <article class="stat-card"><span>VERKAUFSVOLUMEN</span><strong id="broker-history-sell-volume">0 €</strong><small>Summe der Verkaufserlöse</small></article>
+                <article class="stat-card"><span>REALISIERTES ERGEBNIS</span><strong id="broker-history-realized-pnl">0 €</strong><small>Aus den Gewinn/Verlust-Angaben der Verkäufe</small></article>
+              </div>
+              <p class="panel-intro broker-history-period">Auswertungszeitraum: <span id="broker-history-period">—</span></p>
+              <p class="portfolio-footnote" id="broker-history-other-info"></p>
+              <div class="table-scroll">
+                <table class="data-table broker-history-table">
+                  <thead><tr><th>Wertpapier / ISIN</th><th>Käufe<br><small>Anzahl · Volumen</small></th><th>Verkäufe<br><small>Anzahl · Volumen</small></th><th>Realisiertes Ergebnis</th><th>Letzte Buchung</th></tr></thead>
+                  <tbody id="broker-history-rows"><tr><td colspan="5" class="empty-table">Noch keine Transaktionshistorie importiert.</td></tr></tbody>
+                </table>
+              </div>
+              <div class="csv-privacy-alert broker-history-limit-note">
+                <div class="csv-privacy-heading">WICHTIGE DATENGRENZE</div>
+                <p>Eine Transaktionsliste ohne Stückzahl, Ausführungskurs und aktuellen Marktwert reicht nicht aus, um den heutigen Bestand, den durchschnittlichen Kaufkurs oder den nicht realisierten Gewinn/Verlust exakt zu berechnen. Diese Werte müssen aus einem zusätzlichen Depotbestands-Export kommen oder manuell im Portfolio ergänzt werden. Realisierte Verkaufsergebnisse werden nur ausgewiesen, wenn sie in der CSV enthalten sind.</p>
+              </div>
+            </section>
+
             <div class="table-scroll"><table class="data-table" aria-label="Portfolio-Positionen"><thead><tr><th>Position / ETF</th><th>Aktueller Wert (€)</th><th>Einstandswert (€)</th><th>Zielgewichtung (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="5" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr></tbody></table></div>
             <div class="table-pagination" aria-label="Portfolio-Seitensteuerung"><button class="button button-quiet" id="portfolio-page-prev" type="button" disabled>← Zurück</button><span id="portfolio-page-status">Keine Positionen</span><button class="button button-quiet" id="portfolio-page-next" type="button" disabled>Weiter →</button></div>
             <div class="portfolio-footnote" id="portfolio-save-status">Deine Eingaben werden lokal in diesem Browser gespeichert. Sie werden nicht übertragen.</div>
@@ -202,8 +264,8 @@
       </section>
     </main>
 
-    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.4.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
+    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.5.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
   </div>
-  <script src="core.js?v=4.4.0"></script><script src="app.js?v=4.4.0"></script>
+  <script src="core.js?v=4.5.0"></script><script src="app.js?v=4.5.0"></script>
 </body>
 </html>
