@@ -5,17 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
-  <title>Market Pulse 4.7 · Finance Toolkit</title>
-  <link rel="stylesheet" href="styles.css?v=4.7.0">
+  <title>Market Pulse 4.8 · Finance Toolkit</title>
+  <link rel="stylesheet" href="styles.css?v=4.8.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#top" data-overview aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.7</sup></span></a>
-      <nav class="top-nav" aria-label="Bereich auswählen">
-        <a href="#top" data-overview aria-current="page">Übersicht</a>
-        <a href="#portfolio" data-sector="portfolio">Portfolio</a><a href="#wealth" data-sector="wealth">Vermögen</a><a href="#fx" data-sector="fx">EUR / USD</a><a href="#macro" data-sector="macro">Makro</a><a href="#intermarket" data-sector="intermarket">Intermarket</a><a href="#cheatsheets" data-sector="cheatsheets">Cheat Sheets</a><a href="#knowledge" data-sector="knowledge">Kennzahlen</a>
+      <a class="brand" href="#top" aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.8</sup></span></a>
+      <nav class="top-nav" aria-label="Hauptnavigation">
+        <a href="#portfolio">Portfolio</a><a href="#wealth">Zinseszins</a><a href="#fx">EUR / USD</a><a href="#macro">Makro</a><a href="#intermarket">Beziehungen</a><a href="#cheatsheets">Cheat Sheets</a><a href="#knowledge">Kennzahlen</a>
       </nav>
       <div class="top-actions"><span class="local-state"><i></i> LOKALE BERECHNUNGEN</span></div>
     </header>
@@ -25,177 +24,56 @@
         <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL FINANCE TOOLKIT <span class="eyebrow-dot"></span> NO DATA FEEDS</div>
         <h1>Think. Calculate. <span class="title-period">Invest.</span></h1>
         <p class="hero-copy">Deine Investment-Werkzeuge an einem Ort. Eigene Annahmen, nachvollziehbare Berechnungen und kein externer Marktdatenfeed.</p>
-      </div><div class="hero-meta"><div class="meta-label">SYSTEMSTATUS</div><div class="meta-value">Alle Tools einsatzbereit</div><div class="meta-note">Keine Anmeldung · Keine APIs · CSV lokal im Browser</div></div></section>
+      </div><div class="hero-meta"><div class="meta-label">SYSTEMSTATUS</div><div class="meta-value">Alle Tools einsatzbereit</div><div class="meta-note">Keine Anmeldung · Keine APIs · Manuelle Planung</div></div></section>
 
-      <section class="feature-grid" id="feature-grid" aria-label="Werkzeugübersicht">
-        <a class="feature-card feature-purple" href="#portfolio" data-sector="portfolio"><span class="feature-icon">◒</span><span class="feature-title">Portfolio</span><span class="feature-copy">Allokation & Rebalancing</span></a>
-        <a class="feature-card feature-green" href="#wealth" data-sector="wealth"><span class="feature-icon">↗</span><span class="feature-title">Vermögensaufbau</span><span class="feature-copy">Zinseszins & Szenarien</span></a>
-        <a class="feature-card feature-orange" href="#fx" data-sector="fx"><span class="feature-icon">€ ↔ $</span><span class="feature-title">Währungsrechner</span><span class="feature-copy">EUR/USD-Auswirkung</span></a>
-        <a class="feature-card feature-cyan" href="#macro" data-sector="macro"><span class="feature-icon">⌁</span><span class="feature-title">Makro-Simulator</span><span class="feature-copy">Was-wäre-wenn-Szenarien</span></a>
-        <a class="feature-card feature-teal" href="#intermarket" data-sector="intermarket"><span class="feature-icon">⇄</span><span class="feature-title">Intermarket</span><span class="feature-copy">Dollar, Edelmetalle & Zinsen</span></a>
-        <a class="feature-card feature-pink" href="#cheatsheets" data-sector="cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
-        <a class="feature-card feature-blue" href="#knowledge" data-sector="knowledge"><span class="feature-icon">ⓘ</span><span class="feature-title">Kennzahlen</span><span class="feature-copy">Finanz-Lexikon</span></a>
+      <section class="feature-grid" aria-label="Werkzeugübersicht">
+        <a class="feature-card feature-purple" href="#portfolio"><span class="feature-icon">◒</span><span class="feature-title">Portfolio</span><span class="feature-copy">Wunschdepot & Zielgewichte</span></a>
+        <a class="feature-card feature-green" href="#wealth"><span class="feature-icon">↗</span><span class="feature-title">Vermögensaufbau</span><span class="feature-copy">Zinseszins & Szenarien</span></a>
+        <a class="feature-card feature-orange" href="#fx"><span class="feature-icon">€ ↔ $</span><span class="feature-title">Währungsrechner</span><span class="feature-copy">EUR/USD-Auswirkung</span></a>
+        <a class="feature-card feature-cyan" href="#macro"><span class="feature-icon">⌁</span><span class="feature-title">Makro-Simulator</span><span class="feature-copy">Was-wäre-wenn-Szenarien</span></a>
+        <a class="feature-card feature-teal" href="#intermarket"><span class="feature-icon">⇄</span><span class="feature-title">Intermarket</span><span class="feature-copy">Dollar, Edelmetalle & Zinsen</span></a>
+        <a class="feature-card feature-pink" href="#cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
+        <a class="feature-card feature-blue" href="#knowledge"><span class="feature-icon">ⓘ</span><span class="feature-title">Kennzahlen</span><span class="feature-copy">Finanz-Lexikon</span></a>
       </section>
 
-      <section class="section-block sector-section" id="portfolio" data-sector-section>
-        <div class="section-heading"><div><div class="section-kicker">01 / YOUR ASSETS</div><h2>Portfolio <span class="heading-muted">& allocation</span></h2></div><div class="section-hint">Manuelle Werteingabe · Speicherung nur in diesem Browser</div></div>
+      <section class="section-block" id="portfolio">
+        <div class="section-heading"><div><div class="section-kicker">01 / WISH PORTFOLIO</div><h2>Portfolio <span class="heading-muted">& allocation</span></h2></div><div class="section-hint">Manuell geplantes Wunschdepot · nur in diesem Browser gespeichert</div></div>
+        <article class="portfolio-purpose">
+          <div class="purpose-icon" aria-hidden="true">◒</div>
+          <div>
+            <h3>Baue dein persönliches Wunschdepot</h3>
+            <p>Nutze diesen Bereich als Vorlage für deine zukünftigen Käufe. Lege ETFs oder Aktien manuell an, trage den Betrag ein, den du investieren möchtest, und verteile deine gewünschte Zielgewichtung. Market Pulse zeigt dir die geplante Zusammensetzung, mögliche Konzentrationsrisiken und welche Beträge du anpassen müsstest, damit deine Planung den Zielgewichten entspricht.</p>
+            <p class="purpose-note">Das ist ein frei erstellbarer Depotplan – keine Verbindung zu deinem Broker und kein automatisch aktualisiertes Echtgeld-Depot. Alle Werte und Annahmen gibst du selbst ein.</p>
+          </div>
+        </article>
         <div class="portfolio-layout">
           <article class="panel portfolio-main">
-            <div class="panel-heading"><div><div class="panel-kicker">CURRENT HOLDINGS</div><h3>Deine Positionen</h3></div><div class="button-row"><button class="button button-secondary" id="add-position" type="button">＋ Position</button><button class="button button-quiet" id="clear-portfolio" type="button">Zurücksetzen</button></div></div>
-            <p class="panel-intro">Trage den aktuellen Marktwert und – für die Break-even-Ansicht – den gesamten Einstandswert der aktuell gehaltenen Stücke in Euro ein. Die Zielgewichtung ist optional, sollte für einen vollständigen Rebalancing-Vergleich aber insgesamt 100&nbsp;% ergeben. Wenn du Positionen teilweise verkauft hast, passe den Einstandswert an die noch gehaltene Menge an.</p>
-            <div class="csv-import-panel" id="csv-import-panel">
-              <div class="csv-privacy-alert" role="note" aria-label="Datenschutzhinweis zum CSV-Import">
-                <div class="csv-privacy-heading"><span aria-hidden="true">🛡</span> WICHTIGER DATENSCHUTZHINWEIS</div>
-                <p><strong>DEINE CSV-DATEI WIRD NICHT HOCHGELADEN.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen und verarbeitet. Die Datei wird weder an unseren Server noch an GitHub oder einen Drittanbieter übertragen. Es wird keine externe API verwendet.</p>
-                <p>Nur die von dir ausgewählten Spalten (Positionsname, aktueller Marktwert, optionaler Einstandswert und optionale Zielgewichtung) werden in die Portfolio-Tabelle übernommen. Für die Spaltenzuordnung liegt der eingelesene Dateiinhalt vorübergehend im Arbeitsspeicher des geöffneten Tabs; beim Import oder Abbruch wird dieser Importzustand verworfen. Nach dem Import speichert Market Pulse nur die ausgewählten Positionsdaten wie manuell eingegebene Werte lokal im Browserprofil (bei großen Beständen in IndexedDB, bei kleinen Beständen zusätzlich in localStorage). Die Originaldatei wird nicht gespeichert.</p>
-              </div>
-              <div class="csv-import-controls">
-                <label class="csv-file-label" for="portfolio-csv-file">CSV-Datei mit aktuellen Depotpositionen auswählen</label>
-                <input id="portfolio-csv-file" type="file" accept=".csv,text/csv" aria-describedby="csv-file-help">
-                <div id="csv-import-progress" class="csv-import-progress hidden" aria-live="polite">
-                  <div class="csv-import-progress-track"><progress id="csv-import-progress-bar" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></progress></div>
-                  <span id="csv-import-progress-label">CSV wird vorbereitet …</span>
-                </div>
-                <p class="csv-help" id="csv-file-help">Geeignet ist ein CSV-Export mit einer Zeile pro aktuell gehaltener Position und Spalten für aktuellen Marktwert sowie optional Einstandswert. Reine Transaktionslisten mit einzelnen Käufen/Verkäufen werden nicht automatisch zu Beständen zusammengeführt. Maximale Dateigröße: 50 MB · maximal 100.000 Datenzeilen. Bei sehr großen Dateien dauert die lokale Verarbeitung länger; die Positionslisten werden seitenweise angezeigt.</p>
-              </div>
-              <div id="csv-import-workspace" class="csv-import-workspace hidden">
-                <div class="csv-mapping-grid">
-                  <label class="field"><span>Spalte: Positionsname</span><select id="csv-name-column"></select></label>
-                  <label class="field"><span>Spalte: aktueller Marktwert</span><select id="csv-value-column"></select></label>
-                  <label class="field"><span>Spalte: Einstandswert (optional)</span><select id="csv-cost-column"></select></label>
-                  <label class="field"><span>Spalte: Zielgewichtung (optional)</span><select id="csv-target-column"></select></label>
-                </div>
-                <div class="csv-preview-status" id="csv-preview-status" role="status" aria-live="polite">Bitte Spalten zuordnen.</div>
-                <div class="table-scroll"><table class="data-table csv-preview-table"><thead><tr><th>Vorschau · Position</th><th>Marktwert (€)</th><th>Einstand (€)</th><th>Zielgewichtung (%)</th></tr></thead><tbody id="csv-preview-rows"><tr><td colspan="4" class="empty-table">Noch keine Vorschau.</td></tr></tbody></table></div>
-                <div class="button-row csv-action-row"><button class="button button-secondary" id="csv-import-button" type="button" disabled>Positionen ins Portfolio übernehmen</button><button class="button button-quiet" id="csv-cancel-button" type="button">Import abbrechen</button></div>
-              </div>
-              <div id="csv-import-message" class="csv-import-message" role="status" aria-live="polite"></div>
-            </div>
-
-            <div class="broker-history-panel panel-subsection" id="broker-history-import-panel">
-              <div class="panel-heading">
-                <div><div class="panel-kicker">STANDARDIZED BROKER IMPORT</div><h3>Broker-CSV automatisch aufbereiten</h3></div>
-                <span class="status-tag">Ein Format für alle Broker</span>
-              </div>
-              <p class="panel-intro">Broker-Exporte sehen unterschiedlich aus. Eine KI übersetzt deshalb deine Originaldatei einmalig in unser festes Importformat. Market Pulse verarbeitet danach nur die standardisierte Datei und berechnet die Ergebnisse selbst.</p>
-              <div class="broker-ai-steps">
-                <div><strong>1. Original-CSV exportieren</strong><span>Exportiere möglichst den vollständigen Transaktionsverlauf und – falls separat verfügbar – den aktuellen Depotbestand. Wichtig sind Stückzahlen, Kauf-/Verkaufskurse und aktuelle Kurse/Marktwerte.</span></div>
-                <div><strong>2. Mit einer KI umwandeln</strong><span>Öffne einen KI-Chat, hänge deine CSV-Datei(en) an und klicke auf „Prompt kopieren“.</span></div>
-                <div><strong>3. Ergebnis hier importieren</strong><span>Lade die erzeugte <code>marketpulse_import_v2.csv</code> herunter und importiere sie unten.</span></div>
-              </div>
-              <div class="csv-privacy-alert broker-ai-external-warning" role="note" aria-label="Datenschutzhinweis zur KI-Aufbereitung">
-                <div class="csv-privacy-heading"><span aria-hidden="true">⚠️</span> DATENSCHUTZ BEIM KI-SCHRITT</div>
-                <p><strong>Beim Aufbereiten wird die Original-CSV an den von dir gewählten KI-Anbieter übertragen.</strong> Prüfe dessen Datenschutzbedingungen und entferne vorher Namen, Depotnummern, IBANs, Anschriften, Steuer-IDs und andere persönliche Angaben. Lade die Datei nur bei einem Anbieter hoch, dem du vertraust.</p>
-              </div>
-              <div class="broker-ai-prompt-box">
-                <div class="panel-heading"><div><div class="panel-kicker">COPY & PASTE</div><h4>Broker-CSV vorbereiten</h4></div><button class="button button-secondary" id="marketpulse-ai-copy" type="button">Prompt kopieren</button></div>
-                <textarea id="marketpulse-ai-prompt" rows="15" readonly spellcheck="false">Analysiere die angehängte(n) Broker-CSV(s) vollständig und erstelle eine herunterladbare UTF-8-Datei namens marketpulse_import_v2.csv. Sie ist für den automatischen Depotimport in Market Pulse bestimmt.
-
-Verwende exakt diese Kopfzeile (Semikolon getrennt):
-record_type;date;snapshot_date;isin;symbol;name;transaction_type;quantity;price_per_unit;gross_amount;fees;taxes;cash_flow;currency;fx_rate_to_eur;realized_pnl;current_price;market_value;cost_basis_total;notes
-
-Erzeuge:
-1) Eine TRANSACTION-Zeile für JEDE tatsächliche Buchung. Nichts auslassen oder doppelt übernehmen. Käufe/Verkäufe mit Stückzahl, Ausführungskurs, Betrag, Gebühren, Steuer, Währung und explizitem Gewinn/Verlust übernehmen. Überträge, Dividenden, Zinsen, Gebühren und Steuern korrekt zuordnen.
-2) Eine POSITION-Zeile für JEDE aktuell offene Position, sofern sie sicher identifizierbar ist. quantity nur aus einem aktuellen Depotauszug übernehmen; wenn kein Snapshot existiert, leer lassen, damit Market Pulse den Bestand aus den TRANSACTION-Zeilen ableitet. cost_basis_total nur aus einem expliziten Broker-Bestandsfeld übernehmen; sonst leer lassen, damit Market Pulse FIFO aus der vollständigen Transaktionshistorie berechnet.
-
-Buchungsarten: BUY, SELL, DIVIDEND, FEE, TAX, INTEREST, TRANSFER_IN, TRANSFER_OUT oder OTHER. quantity immer positiv; bei Verkäufen bestimmt transaction_type die Richtung. In POSITION-Zeilen quantity nur aus einem aktuellen Bestandssnapshot übernehmen; fehlende Werte leer lassen. cash_flow: Eingang positiv, Ausgang negativ. Datum YYYY-MM-DD; Dezimalpunkt ohne Tausendertrennzeichen; currency als ISO-Code; fx_rate_to_eur = EUR je 1 Einheit Fremdwährung. CSV-Felder mit Semikolon, Anführungszeichen oder Zeilenumbruch korrekt in doppelte Anführungszeichen setzen und innere Anführungszeichen verdoppeln.
-
-Aktuelle Kurse/Marktwerte: Übernimm sie aus dem Depot-Snapshot. Fehlen sie dort, darfst du bei verfügbarer Websuche den letzten verlässlichen Kurs exakt über ISIN ermitteln. Trage Kursdatum in snapshot_date und Quelle/URL knapp in notes ein. Letzten Kaufkurs niemals als aktuellen Kurs ausgeben. market_value = quantity × current_price in derselben Währung. Fehlt ein verlässlicher Kurs oder Wechselkurs, Feld leer lassen.
-
-ERFINDE NICHTS: Keine Stückzahl aus Geldbeträgen schätzen. Keine Währung annehmen. Fehlende oder unvollständige Historie, unbekannte Kapitalmaßnahmen und nicht sicher zuordenbare Buchungen in notes markieren. Ohne sichere Stückzahl keine POSITION-Zeile mit erfundenem Bestand. realized_pnl nur aus expliziter Brokerangabe übernehmen; sonst leer lassen, damit Market Pulse FIFO prüfen kann.
-
-Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zusätzlich die Zahl der gelesenen Originalzeilen, erzeugten TRANSACTION- und POSITION-Zeilen sowie alle fehlenden Daten. Wenn die Quelldatei z. B. nur eine Steuerübersicht ohne Stückzahlen ist, sage ausdrücklich, dass daraus kein verlässlicher aktueller Bestand berechnet werden kann.</textarea>
-                <p id="marketpulse-ai-copy-status" class="portfolio-footnote" aria-live="polite">Kopiere den Prompt in denselben KI-Chat, an den du die Broker-CSV angehängt hast.</p>
-              </div>
-              <div class="csv-privacy-alert broker-ai-local-warning" role="note" aria-label="Datenschutzhinweis zum Import in Market Pulse">
-                <div class="csv-privacy-heading"><span aria-hidden="true">🛡</span> IMPORT IN MARKET PULSE</div>
-                <p><strong>Die aufbereitete CSV wird nicht hochgeladen.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen. Market Pulse sendet weder die Datei noch die daraus berechneten Depotdaten an einen Server oder Drittanbieter.</p>
-              </div>
-              <div class="csv-import-controls">
-                <label class="csv-file-label" for="broker-history-csv-file">Standardisierte Datei marketpulse_import_v2.csv auswählen</label>
-                <input id="broker-history-csv-file" type="file" accept=".csv,text/csv" aria-describedby="broker-history-file-help">
-                <div id="broker-history-progress" class="csv-import-progress hidden" aria-live="polite">
-                  <div class="csv-import-progress-track"><progress id="broker-history-progress-bar" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></progress></div>
-                  <span id="broker-history-progress-label">CSV wird vorbereitet …</span>
-                </div>
-                <p class="csv-help" id="broker-history-file-help">Market Pulse erkennt das feste Importformat automatisch – keine Spaltenzuordnung. Maximal 50 MB und 100.000 Datenzeilen. Die standardisierte Datei enthält Transaktionen und – wenn zuverlässig ermittelbar – einen aktuellen Bestand je Position.</p>
-              </div>
-              <div id="broker-history-message" class="csv-import-message" role="status" aria-live="polite"></div>
-              <div id="broker-history-save-status" class="portfolio-footnote">Noch keine standardisierte Depotdatei importiert.</div>
-            </div>
-            <section class="panel broker-history-report hidden" id="broker-history-report" aria-label="Automatische Depotanalyse">
-              <div class="panel-heading"><div><div class="panel-kicker">PORTFOLIO REPORT</div><h3>Deine Depotanalyse</h3></div><button class="button button-quiet" id="broker-history-clear-button" type="button">Analyse löschen</button></div>
-              <div class="stat-grid broker-history-stats">
-                <article class="stat-card"><span>IMPORTIERTE DATENSÄTZE</span><strong id="broker-history-transaction-count">0</strong><small>Transaktionen und Snapshots</small></article>
-                <article class="stat-card"><span>OFFENE POSITIONEN</span><strong id="broker-history-asset-count">0</strong><small>Aus den Daten abgeleitet</small></article>
-                <article class="stat-card"><span>DEPOTWERT (EUR)</span><strong id="broker-history-buy-volume">—</strong><small>Nur mit aktuellem Marktwert und FX</small></article>
-                <article class="stat-card"><span>EINSTANDSWERT (EUR)</span><strong id="broker-history-sell-volume">—</strong><small>Offene Positionen</small></article>
-                <article class="stat-card"><span>JAHRESERGEBNIS</span><strong id="broker-history-realized-pnl">—</strong><small id="broker-history-year-label">Realisierte Ergebnisse + Erträge − Gebühren</small></article>
-              </div>
-              <p class="panel-intro broker-history-period">Datenzeitraum: <span id="broker-history-period">—</span></p>
-              <p class="portfolio-footnote" id="broker-history-other-info"></p>
-              <div class="broker-history-controls" aria-label="Depotansicht einstellen">
-                <label>Sortieren nach
-                  <select id="broker-history-sort">
-                    <option value="weight">Depotgewichtung</option>
-                    <option value="value">Marktwert</option>
-                    <option value="pnl">Gewinn / Verlust €</option>
-                    <option value="pnlPct">Rendite %</option>
-                    <option value="name">Name A–Z</option>
-                  </select>
-                </label>
-                <label>Positionen anzeigen
-                  <select id="broker-history-filter">
-                    <option value="all">Alle offenen Positionen</option>
-                    <option value="gains">Nur Positionen im Gewinn</option>
-                    <option value="losses">Nur Positionen im Verlust</option>
-                    <option value="priced">Nur mit aktuellem Marktwert</option>
-                    <option value="unpriced">Ohne aktuellen Marktwert</option>
-                  </select>
-                </label>
-                <span class="broker-history-compare-hint">Vergleich: Gewichtung heute vs. Gewichtung auf Einstandsbasis (Break-even).</span>
-              </div>
-              <div class="table-scroll">
-                <table class="data-table broker-history-table">
-                  <thead><tr><th>Wertpapier / ISIN</th><th>Bestand</th><th>Aktueller Kurs</th><th>Marktwert</th><th>Gewicht heute</th><th>Gewicht Einstand</th><th>Einstand</th><th>Unrealisiert</th><th>Rendite</th></tr></thead>
-                  <tbody id="broker-history-rows"><tr><td colspan="9" class="empty-table">Noch keine Depotdaten importiert.</td></tr></tbody>
-                </table>
-              </div>
-              <p class="portfolio-footnote" id="broker-history-view-status" aria-live="polite">Alle offenen Positionen werden angezeigt.</p>
-              <div class="csv-privacy-alert broker-history-limit-note">
-                <div class="csv-privacy-heading">HINWEISE ZUR DATENQUALITÄT</div>
-                <p>Bestände werden aus allen gelieferten Käufen, Verkäufen und Überträgen abgeleitet oder – falls vorhanden – aus dem aktuellsten POSITION-Snapshot übernommen. Aktuelle Depotwerte und Gewichtungen sind nur möglich, wenn Marktwerte bzw. aktuelle Kurse und bei Fremdwährungen ein EUR-Wechselkurs in der Datei vorhanden sind. Das Jahresergebnis umfasst realisierte Verkäufe, Dividenden und Zinsen abzüglich Gebühren; Steuern und nicht realisierte Kursveränderungen des Jahres sind nicht enthalten. Fehlende Daten werden als nicht verfügbar markiert, nicht geschätzt.</p>
-              </div>
-            </section>
-
-            <div class="table-scroll"><table class="data-table" aria-label="Portfolio-Positionen"><thead><tr><th>Position / ETF</th><th>Aktueller Wert (€)</th><th>Einstandswert (€)</th><th>Zielgewichtung (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="5" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr></tbody></table></div>
-            <div class="table-pagination" aria-label="Portfolio-Seitensteuerung"><button class="button button-quiet" id="portfolio-page-prev" type="button" disabled>← Zurück</button><span id="portfolio-page-status">Keine Positionen</span><button class="button button-quiet" id="portfolio-page-next" type="button" disabled>Weiter →</button></div>
-            <div class="portfolio-footnote" id="portfolio-save-status">Deine Eingaben werden lokal in diesem Browser gespeichert. Sie werden nicht übertragen.</div>
-            <div class="portfolio-investment-summary" id="portfolio-investment-summary">Trage neben dem aktuellen Marktwert auch den Einstandswert ein, um Gewinn/Verlust und Break-even-Gewichtung zu sehen.</div>
+            <div class="panel-heading"><div><div class="panel-kicker">YOUR TARGET PORTFOLIO</div><h3>Deine geplanten Positionen</h3></div><div class="button-row"><button class="button button-secondary" id="add-position" type="button">＋ Baustein</button><button class="button button-quiet" id="clear-portfolio" type="button">Zurücksetzen</button></div></div>
+            <p class="panel-intro">Trage für jeden Baustein den geplanten Anlagebetrag in Euro ein. Ergänze eine Zielgewichtung, um die Verteilung mit deinem Wunschmix zu vergleichen. Die Zielgewichte sollten zusammen 100&nbsp;% ergeben.</p>
+            <div class="table-scroll"><table class="data-table" aria-label="Wunschdepot-Bausteine"><thead><tr><th>Wertpapier / Baustein</th><th>Geplanter Betrag (€)</th><th>Zielgewichtung (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="4" class="empty-table">Noch keine Bausteine angelegt. Klicke auf „Baustein“.</td></tr></tbody></table></div>
+            <div class="portfolio-footnote" id="portfolio-save-status">Dein Wunschdepot wird lokal in diesem Browser gespeichert. Es wird nicht übertragen.</div>
           </article>
           <aside class="portfolio-side">
             <div class="stat-grid">
-              <article class="stat-card"><span>PORTFOLIOWERT</span><strong id="portfolio-total">0 €</strong><small>Summe aller Positionen</small></article>
-              <article class="stat-card"><span>POSITIONEN</span><strong id="portfolio-count">0</strong><small>Angelegte Assets</small></article>
-              <article class="stat-card"><span>GRÖSSTE POSITION</span><strong id="portfolio-top">—</strong><small id="portfolio-top-weight">Noch keine Allokation</small></article>
-              <article class="stat-card"><span>TOP-3-KONZENTRATION</span><strong id="portfolio-top3">—</strong><small id="portfolio-concentration">Noch keine Daten</small></article>
+              <article class="stat-card"><span>GEPLANTES DEPOTVOLUMEN</span><strong id="portfolio-total">0 €</strong><small>Summe deiner geplanten Beträge</small></article>
+              <article class="stat-card"><span>BAUSTEINE</span><strong id="portfolio-count">0</strong><small>Geplante Wertpapiere</small></article>
+              <article class="stat-card"><span>GRÖSSTER BAUSTEIN</span><strong id="portfolio-top">—</strong><small id="portfolio-top-weight">Noch keine Allokation</small></article>
+              <article class="stat-card"><span>TOP-3-ANTEIL</span><strong id="portfolio-top3">—</strong><small id="portfolio-concentration">Noch keine Daten</small></article>
             </div>
-            <article class="panel allocation-panel"><div class="panel-heading"><div><div class="panel-kicker">CURRENT ALLOCATION</div><h3>Ist-Verteilung</h3></div></div>
-              <div class="donut-wrap"><div id="portfolio-donut" class="donut"><div><strong id="donut-total">0 €</strong><span>Gesamtwert</span></div></div></div>
+            <article class="panel allocation-panel"><div class="panel-heading"><div><div class="panel-kicker">PLANNED ALLOCATION</div><h3>Geplante Verteilung</h3></div></div>
+              <div class="donut-wrap"><div id="portfolio-donut" class="donut"><div><strong id="donut-total">0 €</strong><span>Planwert</span></div></div></div>
               <div id="portfolio-legend" class="allocation-legend"><span class="legend-empty">Positionen hinzufügen, um die Verteilung zu sehen.</span></div>
             </article>
           </aside>
         </div>
-        <article class="panel target-panel"><div class="panel-heading"><div><div class="panel-kicker">TARGET VS. ACTUAL</div><h3>Abweichung vom Zielportfolio</h3></div><span class="tiny-tag">REBALANCING-ÜBERSICHT</span></div>
-          <div id="target-status" class="target-status">Hinterlege Zielgewichtungen für deine Positionen. Die Summe sollte 100&nbsp;% ergeben.</div>
-          <div id="breakeven-status" class="target-status">Für den Break-even-Vergleich müssen Einstandswerte für alle Positionen eingetragen werden.</div>
-          <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Position</th><th>Ist heute</th><th>Bei Break-even</th><th>Ziel</th><th>Abw. heute</th><th>Abw. Break-even</th><th>Kauf / Verkauf heute</th><th>Kauf / Verkauf bei Break-even</th></tr></thead><tbody id="target-rows"><tr><td colspan="8" class="empty-table">Noch kein Zielportfolio definiert.</td></tr></tbody></table></div>
-          <div class="table-pagination" aria-label="Rebalancing-Seitensteuerung"><button class="button button-quiet" id="target-page-prev" type="button" disabled>← Zurück</button><span id="target-page-status">Keine Positionen</span><button class="button button-quiet" id="target-page-next" type="button" disabled>Weiter →</button></div>
-          <p class="panel-footnote">„Ist heute“ verwendet die aktuellen Marktwerte. „Bei Break-even“ nimmt an, dass jede Position wieder genau ihren eingegebenen Einstandswert erreicht. Die Zielgewichtung wird jeweils auf das aktuelle Gesamtvermögen beziehungsweise die Summe der Einstandswerte angewendet. Positive Kauf-/Verkaufsbeträge bedeuten rechnerischen Zukauf, negative Werte einen Abbau. Das Break-even-Szenario ist eine Vergleichsrechnung, keine Kursprognose. Steuern, Gebühren, Ausschüttungen und weitere Ein-/Auszahlungen außerhalb der eingetragenen Einstandswerte werden nicht automatisch berücksichtigt.</p>
+        <article class="panel target-panel"><div class="panel-heading"><div><div class="panel-kicker">PLAN VS. TARGET</div><h3>Abgleich mit deiner Zielverteilung</h3></div><span class="tiny-tag">WUNSCHDEPOT-PLANUNG</span></div>
+          <div id="target-status" class="target-status">Hinterlege Zielgewichtungen für deine Bausteine. Die Summe sollte 100&nbsp;% ergeben.</div>
+          <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Baustein</th><th>Plan</th><th>Ziel</th><th>Abweichung</th><th>Betragsdifferenz</th><th>Visual</th></tr></thead><tbody id="target-rows"><tr><td colspan="6" class="empty-table">Noch keine Wunschdepot-Bausteine definiert.</td></tr></tbody></table></div>
+          <p class="panel-footnote">Betragsdifferenz = Zielbetrag minus dein geplanter Betrag, bezogen auf das gesamte geplante Depotvolumen. Positive Werte zeigen, um wie viel du einen Baustein in deiner Planung erhöhen müsstest; negative Werte zeigen eine entsprechende Reduzierung. Das ist eine Planungshilfe, keine Kaufempfehlung. Gebühren, Steuern und künftige Kursbewegungen sind nicht berücksichtigt.</p>
         </article>
       </section>
 
-      <section class="section-block sector-section" id="wealth" data-sector-section>
+      <section class="section-block" id="wealth">
         <div class="section-heading"><div><div class="section-kicker">02 / COMPOUNDING</div><h2>Zinseszins <span class="heading-muted">& Vermögensaufbau</span></h2></div><div class="section-hint">Monatliche Einzahlung · jährliche Renditeannahme</div></div>
         <div class="calculator-layout">
           <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">YOUR ASSUMPTIONS</div><h3>Ausgangswerte</h3></div></div>
@@ -217,7 +95,7 @@ Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zus
         </article>
       </section>
 
-      <section class="section-block sector-section" id="fx" data-sector-section>
+      <section class="section-block" id="fx">
         <div class="section-heading"><div><div class="section-kicker">03 / CURRENCY EFFECT</div><h2>EUR / USD <span class="heading-muted">Währungsrechner</span></h2></div><div class="section-hint">Verstehe, wie der Wechselkurs deinen Euro-Wert verändert</div></div>
         <div class="fx-layout">
           <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">BUY USD · SELL USD</div><h3>Dein Wechselkurs-Szenario</h3></div></div>
@@ -237,7 +115,7 @@ Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zus
         <div class="info-strip"><strong>Merksatz:</strong> Kaufst du US-Anlagen bei EUR/USD 1,15 und verkaufst sie später bei 1,10, ist das – bei unverändertem USD-Anlagewert – ein positiver Währungseffekt für dich in Euro. Der Euro ist schwächer geworden, dein Dollar-Guthaben kauft mehr Euro.</div>
       </section>
 
-      <section class="section-block sector-section" id="macro" data-sector-section>
+      <section class="section-block" id="macro">
         <div class="section-heading"><div><div class="section-kicker">04 / MACRO FRAMEWORK</div><h2>Makro-Szenario <span class="heading-muted">Simulator</span></h2></div><div class="section-hint">Wirkungsketten aus eigenen Annahmen – keine Live-Marktsignale</div></div>
         <article class="panel macro-simulator"><div class="form-grid macro-controls">
           <label class="field"><span>Zinsentwicklung</span><select id="macro-rates"><option value="fall">Sinkende Zinsen</option><option value="stable" selected>Stabile Zinsen</option><option value="rise">Steigende Zinsen</option></select></label>
@@ -250,7 +128,7 @@ Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zus
         </article>
       </section>
 
-      <section class="section-block sector-section" id="intermarket" data-sector-section>
+      <section class="section-block" id="intermarket">
         <div class="section-heading"><div><div class="section-kicker">05 / CROSS-ASSET MAP</div><h2>Intermarket <span class="heading-muted">Zusammenhänge</span></h2></div><div class="section-hint">Wenn sich X bewegt, reagiert Y häufig so – aber nicht zwingend</div></div>
         <div class="relationship-grid">
           <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">$ ↓</span><span class="relation-arrow">→</span><span class="relation-symbol">Ag / Au ↑</span></div><h3>Schwächerer US-Dollar</h3><p>Gold und Silber erhalten häufig Unterstützung, weil sie in USD notiert sind und für Käufer anderer Währungen günstiger werden können.</p></article>
@@ -263,7 +141,7 @@ Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zus
         <div class="info-strip subtle-strip">Diese Zusammenhänge sind typische historische Wirkungsrichtungen, keine festen Regeln. Ausgangsbewertung, Angebotsschocks, Liquidität und Marktpositionierung können die Reaktion verändern.</div>
       </section>
 
-      <section class="section-block sector-section" id="cheatsheets" data-sector-section>
+      <section class="section-block" id="cheatsheets">
         <div class="section-heading"><div><div class="section-kicker">06 / TECHNICAL ANALYSIS</div><h2>Cheat Sheets <span class="heading-muted">ABC & Harmonics</span></h2></div><div class="section-hint">Kompakte Übersicht der wichtigsten Korrektur- und Fibonacci-Strukturen</div></div>
         <div class="cheat-subheading"><div><span class="panel-kicker">ELLIOTT WAVE</span><h3>ABC-Korrekturen</h3></div><span class="tiny-tag">WELLENSTRUKTUR</span></div>
         <div class="cheat-grid">
@@ -292,15 +170,15 @@ Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zus
         <div class="reference-links">Vertiefende Referenzen: <a href="https://www.elliottwave.com/waveopedia/corrective-waves/" target="_blank" rel="noreferrer">Elliott Wave International · Corrective Waves ↗</a> · <a href="https://chartschool.stockcharts.com/table-of-contents/market-analysis/elliott-wave-analysis-articles/identifying-elliott-wave-patterns" target="_blank" rel="noreferrer">StockCharts · Elliott Patterns ↗</a> · <a href="https://academy.ftmo.com/en/courses/technical-analysis-of-financial-markets/chart-patterns-trading/harmonic-patterns" target="_blank" rel="noreferrer">FTMO · Harmonic Patterns ↗</a> · <a href="https://www.capital.com/en-int/learn/technical-analysis/harmonic-pattern" target="_blank" rel="noreferrer">Capital.com · Fibonacci Ratios ↗</a></div>
       </section>
 
-      <section class="section-block sector-section" id="knowledge" data-sector-section>
+      <section class="section-block" id="knowledge">
         <div class="section-heading"><div><div class="section-kicker">07 / FINANCIAL LITERACY</div><h2>Kennzahlen <span class="heading-muted">& Begriffe</span></h2></div><div class="section-hint">Kurze Erklärung: Was sagt die Kennzahl aus?</div></div>
         <div class="knowledge-search"><span>⌕</span><input id="knowledge-search" type="search" placeholder="Kennzahl suchen, z. B. KGV, ROIC, Sharpe …" aria-label="Kennzahl suchen"></div>
         <div id="knowledge-grid" class="knowledge-grid"></div><div id="knowledge-empty" class="empty-state hidden">Keine passende Kennzahl gefunden.</div>
       </section>
     </main>
 
-    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.7.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
+    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
   </div>
-  <script src="core.js?v=4.7.0"></script><script src="app.js?v=4.7.0"></script>
+  <script src="core.js?v=4.8.0"></script><script src="app.js?v=4.8.0"></script>
 </body>
 </html>

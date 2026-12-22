@@ -1,5 +1,0 @@
-record_type;date;snapshot_date;isin;symbol;name;transaction_type;quantity;price_per_unit;gross_amount;fees;taxes;cash_flow;currency;fx_rate_to_eur;realized_pnl;current_price;market_value;cost_basis_total;notes
-TRANSACTION;2025-01-02;;IE0000000001;EXAMPLE;Beispiel ETF;BUY;10;50;500;1;0;-501;EUR;1;;; ; ;Künstliche Beispieldaten
-TRANSACTION;2026-03-02;;IE0000000001;EXAMPLE;Beispiel ETF;SELL;2;55;110;1;0;109;EUR;1;8.8;;; ;Broker-P/L aus Beispieldaten
-TRANSACTION;2026-04-02;;IE0000000001;EXAMPLE;Beispiel ETF;DIVIDEND;; ;2;0;0;2;EUR;1;;;;;Beispieldaten
-POSITION;;2026-12-20;IE0000000001;EXAMPLE;Beispiel ETF;;8;;; ; ; ;EUR;1;;60;480;400.8;Künstliche Kurs-/Snapshotdaten, nicht echt
