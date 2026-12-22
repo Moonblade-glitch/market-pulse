@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
-  <title>Market Pulse 4.6 · Finance Toolkit</title>
-  <link rel="stylesheet" href="styles.css?v=4.6.0">
+  <title>Market Pulse 4.7 · Finance Toolkit</title>
+  <link rel="stylesheet" href="styles.css?v=4.7.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#top" data-overview aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.6</sup></span></a>
+      <a class="brand" href="#top" data-overview aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.7</sup></span></a>
       <nav class="top-nav" aria-label="Bereich auswählen">
         <a href="#top" data-overview aria-current="page">Übersicht</a>
         <a href="#portfolio" data-sector="portfolio">Portfolio</a><a href="#wealth" data-sector="wealth">Vermögen</a><a href="#fx" data-sector="fx">EUR / USD</a><a href="#macro" data-sector="macro">Makro</a><a href="#intermarket" data-sector="intermarket">Intermarket</a><a href="#cheatsheets" data-sector="cheatsheets">Cheat Sheets</a><a href="#knowledge" data-sector="knowledge">Kennzahlen</a>
@@ -79,24 +79,32 @@
               </div>
               <p class="panel-intro">Broker-Exporte sehen unterschiedlich aus. Eine KI übersetzt deshalb deine Originaldatei einmalig in unser festes Importformat. Market Pulse verarbeitet danach nur die standardisierte Datei und berechnet die Ergebnisse selbst.</p>
               <div class="broker-ai-steps">
-                <div><strong>1. Original-CSV exportieren</strong><span>Exportiere beim Broker deinen vollständigen Transaktionsverlauf – möglichst inklusive Stückzahlen, Ausführungskursen und aktuellem Depotbestand.</span></div>
-                <div><strong>2. Mit einer KI umwandeln</strong><span>Öffne einen KI-Chat, hänge die Original-CSV an und klicke hier auf „Prompt kopieren“.</span></div>
-                <div><strong>3. Ergebnis hier importieren</strong><span>Lade die erzeugte <code>marketpulse_import_v1.csv</code> herunter und importiere sie unten.</span></div>
+                <div><strong>1. Original-CSV exportieren</strong><span>Exportiere möglichst den vollständigen Transaktionsverlauf und – falls separat verfügbar – den aktuellen Depotbestand. Wichtig sind Stückzahlen, Kauf-/Verkaufskurse und aktuelle Kurse/Marktwerte.</span></div>
+                <div><strong>2. Mit einer KI umwandeln</strong><span>Öffne einen KI-Chat, hänge deine CSV-Datei(en) an und klicke auf „Prompt kopieren“.</span></div>
+                <div><strong>3. Ergebnis hier importieren</strong><span>Lade die erzeugte <code>marketpulse_import_v2.csv</code> herunter und importiere sie unten.</span></div>
               </div>
               <div class="csv-privacy-alert broker-ai-external-warning" role="note" aria-label="Datenschutzhinweis zur KI-Aufbereitung">
                 <div class="csv-privacy-heading"><span aria-hidden="true">⚠️</span> DATENSCHUTZ BEIM KI-SCHRITT</div>
                 <p><strong>Beim Aufbereiten wird die Original-CSV an den von dir gewählten KI-Anbieter übertragen.</strong> Prüfe dessen Datenschutzbedingungen und entferne vorher Namen, Depotnummern, IBANs, Anschriften, Steuer-IDs und andere persönliche Angaben. Lade die Datei nur bei einem Anbieter hoch, dem du vertraust.</p>
               </div>
               <div class="broker-ai-prompt-box">
-                <div class="panel-heading"><div><div class="panel-kicker">COPY & PASTE</div><h4>Kurzer KI-Prompt</h4></div><button class="button button-secondary" id="marketpulse-ai-copy" type="button">Prompt kopieren</button></div>
-                <textarea id="marketpulse-ai-prompt" rows="7" readonly spellcheck="false">Wandle die angehängte Broker-CSV vollständig in eine UTF-8-CSV namens marketpulse_import_v1.csv um. Semikolon als Trennzeichen. Verwende exakt diese Kopfzeile:
+                <div class="panel-heading"><div><div class="panel-kicker">COPY & PASTE</div><h4>Broker-CSV vorbereiten</h4></div><button class="button button-secondary" id="marketpulse-ai-copy" type="button">Prompt kopieren</button></div>
+                <textarea id="marketpulse-ai-prompt" rows="15" readonly spellcheck="false">Analysiere die angehängte(n) Broker-CSV(s) vollständig und erstelle eine herunterladbare UTF-8-Datei namens marketpulse_import_v2.csv. Sie ist für den automatischen Depotimport in Market Pulse bestimmt.
+
+Verwende exakt diese Kopfzeile (Semikolon getrennt):
 record_type;date;snapshot_date;isin;symbol;name;transaction_type;quantity;price_per_unit;gross_amount;fees;taxes;cash_flow;currency;fx_rate_to_eur;realized_pnl;current_price;market_value;cost_basis_total;notes
 
-Eine TRANSACTION-Zeile je Buchung; zusätzlich eine POSITION-Zeile je aktuell gehaltener Position, falls ein aktueller Depotbestand in der Quelldatei enthalten ist. Nichts auslassen, zusammenfassen, schätzen oder erfinden. Fehlende Werte leer lassen; unbekannte Buchungsarten als OTHER kennzeichnen. Geschlossene Positionen bleiben als Verkäufe enthalten.
+Erzeuge:
+1) Eine TRANSACTION-Zeile für JEDE tatsächliche Buchung. Nichts auslassen oder doppelt übernehmen. Käufe/Verkäufe mit Stückzahl, Ausführungskurs, Betrag, Gebühren, Steuer, Währung und explizitem Gewinn/Verlust übernehmen. Überträge, Dividenden, Zinsen, Gebühren und Steuern korrekt zuordnen.
+2) Eine POSITION-Zeile für JEDE aktuell offene Position, sofern sie sicher identifizierbar ist. quantity nur aus einem aktuellen Depotauszug übernehmen; wenn kein Snapshot existiert, leer lassen, damit Market Pulse den Bestand aus den TRANSACTION-Zeilen ableitet. cost_basis_total nur aus einem expliziten Broker-Bestandsfeld übernehmen; sonst leer lassen, damit Market Pulse FIFO aus der vollständigen Transaktionshistorie berechnet.
 
-Buchungsarten: BUY, SELL, DIVIDEND, FEE, TAX, INTEREST, TRANSFER_IN, TRANSFER_OUT oder OTHER. quantity positiv; cash_flow positiv für Eingänge und negativ für Ausgänge. Datum YYYY-MM-DD, Dezimalpunkt, keine Tausendertrennzeichen, Währung als ISO-Code. fx_rate_to_eur = EUR je 1 Einheit Fremdwährung. realized_pnl nur übernehmen, wenn ausdrücklich in der Quelle angegeben. Aktuelle Kurse und Marktwerte niemals schätzen.
+Buchungsarten: BUY, SELL, DIVIDEND, FEE, TAX, INTEREST, TRANSFER_IN, TRANSFER_OUT oder OTHER. quantity immer positiv; bei Verkäufen bestimmt transaction_type die Richtung. In POSITION-Zeilen quantity nur aus einem aktuellen Bestandssnapshot übernehmen; fehlende Werte leer lassen. cash_flow: Eingang positiv, Ausgang negativ. Datum YYYY-MM-DD; Dezimalpunkt ohne Tausendertrennzeichen; currency als ISO-Code; fx_rate_to_eur = EUR je 1 Einheit Fremdwährung. CSV-Felder mit Semikolon, Anführungszeichen oder Zeilenumbruch korrekt in doppelte Anführungszeichen setzen und innere Anführungszeichen verdoppeln.
 
-Gib die vollständige CSV separat zurück. Nenne Originalzeilen, erzeugte Zeilen und fehlende/unklare Daten. Bei unvollständiger Verarbeitung darfst du die Datei nicht als vollständig bezeichnen.</textarea>
+Aktuelle Kurse/Marktwerte: Übernimm sie aus dem Depot-Snapshot. Fehlen sie dort, darfst du bei verfügbarer Websuche den letzten verlässlichen Kurs exakt über ISIN ermitteln. Trage Kursdatum in snapshot_date und Quelle/URL knapp in notes ein. Letzten Kaufkurs niemals als aktuellen Kurs ausgeben. market_value = quantity × current_price in derselben Währung. Fehlt ein verlässlicher Kurs oder Wechselkurs, Feld leer lassen.
+
+ERFINDE NICHTS: Keine Stückzahl aus Geldbeträgen schätzen. Keine Währung annehmen. Fehlende oder unvollständige Historie, unbekannte Kapitalmaßnahmen und nicht sicher zuordenbare Buchungen in notes markieren. Ohne sichere Stückzahl keine POSITION-Zeile mit erfundenem Bestand. realized_pnl nur aus expliziter Brokerangabe übernehmen; sonst leer lassen, damit Market Pulse FIFO prüfen kann.
+
+Gib die vollständige CSV als Datei zurück (nicht nur als Codeblock). Nenne zusätzlich die Zahl der gelesenen Originalzeilen, erzeugten TRANSACTION- und POSITION-Zeilen sowie alle fehlenden Daten. Wenn die Quelldatei z. B. nur eine Steuerübersicht ohne Stückzahlen ist, sage ausdrücklich, dass daraus kein verlässlicher aktueller Bestand berechnet werden kann.</textarea>
                 <p id="marketpulse-ai-copy-status" class="portfolio-footnote" aria-live="polite">Kopiere den Prompt in denselben KI-Chat, an den du die Broker-CSV angehängt hast.</p>
               </div>
               <div class="csv-privacy-alert broker-ai-local-warning" role="note" aria-label="Datenschutzhinweis zum Import in Market Pulse">
@@ -104,13 +112,13 @@ Gib die vollständige CSV separat zurück. Nenne Originalzeilen, erzeugte Zeilen
                 <p><strong>Die aufbereitete CSV wird nicht hochgeladen.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen. Market Pulse sendet weder die Datei noch die daraus berechneten Depotdaten an einen Server oder Drittanbieter.</p>
               </div>
               <div class="csv-import-controls">
-                <label class="csv-file-label" for="broker-history-csv-file">Standardisierte Datei marketpulse_import_v1.csv auswählen</label>
+                <label class="csv-file-label" for="broker-history-csv-file">Standardisierte Datei marketpulse_import_v2.csv auswählen</label>
                 <input id="broker-history-csv-file" type="file" accept=".csv,text/csv" aria-describedby="broker-history-file-help">
                 <div id="broker-history-progress" class="csv-import-progress hidden" aria-live="polite">
                   <div class="csv-import-progress-track"><progress id="broker-history-progress-bar" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></progress></div>
                   <span id="broker-history-progress-label">CSV wird vorbereitet …</span>
                 </div>
-                <p class="csv-help" id="broker-history-file-help">Market Pulse erkennt das feste Importformat automatisch – keine Spaltenzuordnung. Maximal 50 MB und 100.000 Datenzeilen. Die Original-CSV wird nicht benötigt, sobald die standardisierte Datei erstellt wurde.</p>
+                <p class="csv-help" id="broker-history-file-help">Market Pulse erkennt das feste Importformat automatisch – keine Spaltenzuordnung. Maximal 50 MB und 100.000 Datenzeilen. Die standardisierte Datei enthält Transaktionen und – wenn zuverlässig ermittelbar – einen aktuellen Bestand je Position.</p>
               </div>
               <div id="broker-history-message" class="csv-import-message" role="status" aria-live="polite"></div>
               <div id="broker-history-save-status" class="portfolio-footnote">Noch keine standardisierte Depotdatei importiert.</div>
@@ -126,12 +134,34 @@ Gib die vollständige CSV separat zurück. Nenne Originalzeilen, erzeugte Zeilen
               </div>
               <p class="panel-intro broker-history-period">Datenzeitraum: <span id="broker-history-period">—</span></p>
               <p class="portfolio-footnote" id="broker-history-other-info"></p>
+              <div class="broker-history-controls" aria-label="Depotansicht einstellen">
+                <label>Sortieren nach
+                  <select id="broker-history-sort">
+                    <option value="weight">Depotgewichtung</option>
+                    <option value="value">Marktwert</option>
+                    <option value="pnl">Gewinn / Verlust €</option>
+                    <option value="pnlPct">Rendite %</option>
+                    <option value="name">Name A–Z</option>
+                  </select>
+                </label>
+                <label>Positionen anzeigen
+                  <select id="broker-history-filter">
+                    <option value="all">Alle offenen Positionen</option>
+                    <option value="gains">Nur Positionen im Gewinn</option>
+                    <option value="losses">Nur Positionen im Verlust</option>
+                    <option value="priced">Nur mit aktuellem Marktwert</option>
+                    <option value="unpriced">Ohne aktuellen Marktwert</option>
+                  </select>
+                </label>
+                <span class="broker-history-compare-hint">Vergleich: Gewichtung heute vs. Gewichtung auf Einstandsbasis (Break-even).</span>
+              </div>
               <div class="table-scroll">
                 <table class="data-table broker-history-table">
-                  <thead><tr><th>Wertpapier / ISIN</th><th>Bestand</th><th>Aktueller Kurs</th><th>Marktwert</th><th>Gewichtung</th><th>Einstand</th><th>Unrealisiert</th></tr></thead>
-                  <tbody id="broker-history-rows"><tr><td colspan="7" class="empty-table">Noch keine Depotdaten importiert.</td></tr></tbody>
+                  <thead><tr><th>Wertpapier / ISIN</th><th>Bestand</th><th>Aktueller Kurs</th><th>Marktwert</th><th>Gewicht heute</th><th>Gewicht Einstand</th><th>Einstand</th><th>Unrealisiert</th><th>Rendite</th></tr></thead>
+                  <tbody id="broker-history-rows"><tr><td colspan="9" class="empty-table">Noch keine Depotdaten importiert.</td></tr></tbody>
                 </table>
               </div>
+              <p class="portfolio-footnote" id="broker-history-view-status" aria-live="polite">Alle offenen Positionen werden angezeigt.</p>
               <div class="csv-privacy-alert broker-history-limit-note">
                 <div class="csv-privacy-heading">HINWEISE ZUR DATENQUALITÄT</div>
                 <p>Bestände werden aus allen gelieferten Käufen, Verkäufen und Überträgen abgeleitet oder – falls vorhanden – aus dem aktuellsten POSITION-Snapshot übernommen. Aktuelle Depotwerte und Gewichtungen sind nur möglich, wenn Marktwerte bzw. aktuelle Kurse und bei Fremdwährungen ein EUR-Wechselkurs in der Datei vorhanden sind. Das Jahresergebnis umfasst realisierte Verkäufe, Dividenden und Zinsen abzüglich Gebühren; Steuern und nicht realisierte Kursveränderungen des Jahres sind nicht enthalten. Fehlende Daten werden als nicht verfügbar markiert, nicht geschätzt.</p>
@@ -269,8 +299,8 @@ Gib die vollständige CSV separat zurück. Nenne Originalzeilen, erzeugte Zeilen
       </section>
     </main>
 
-    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.6.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
+    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.7.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
   </div>
-  <script src="core.js?v=4.6.0"></script><script src="app.js?v=4.6.0"></script>
+  <script src="core.js?v=4.7.0"></script><script src="app.js?v=4.7.0"></script>
 </body>
 </html>

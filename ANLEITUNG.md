@@ -1,12 +1,12 @@
-# Market Pulse 4.6.0 – GitHub-Reset und Neueinrichtung
+# Market Pulse 4.7.0 – GitHub-Reset und Neueinrichtung
 
-Diese Anleitung setzt das alte Repository vollständig zurück und veröffentlicht Market Pulse 4.6.0 in einem frisch angelegten Repository.
+Diese Anleitung setzt das alte Repository vollständig zurück und veröffentlicht Market Pulse 4.7.0 in einem frisch angelegten Repository.
 
 **Vorgesehenes GitHub-Konto:** `moonblade-glitch`  
 **Repository-Name:** `market-pulse`  
 **Neue Repository-Adresse:** https://github.com/moonblade-glitch/market-pulse  
 **GitHub-Pages-Adresse:** https://moonblade-glitch.github.io/market-pulse/  
-**Paket:** `Market-Pulse-v4.6.0-Komplettpaket.zip`
+**Paket:** `Market-Pulse-v4.7.0-Komplettpaket.zip`
 
 Wenn Owner und Repository-Name gleich bleiben, bleibt auch die übliche GitHub-Pages-Projektadresse gleich: `https://<owner>.github.io/<repositoryname>/`. Während du das alte Repository löschst und das neue veröffentlichst, kann die Website vorübergehend nicht erreichbar sein.
 
@@ -15,7 +15,7 @@ Wenn Owner und Repository-Name gleich bleiben, bleibt auch die übliche GitHub-P
 Das Löschen eines GitHub-Repositorys entfernt das Remote-Projekt und dessen Einstellungen. Issues, Pull Requests, Stars, Actions-Geheimnisse, Pages-Konfigurationen und sonstige Repository-Einstellungen werden nicht in das neue Repository übertragen. GitHub weist darauf hin, dass das Löschen grundsätzlich eine gefährliche Aktion ist; manche gelöschten Repositorys können innerhalb von 90 Tagen wiederhergestellt werden, darauf solltest du dich aber nicht verlassen.
 
 1. Lade das bisherige Repository bei Bedarf als ZIP herunter oder sichere den lokalen Ordner separat.
-2. Bewahre das neue `Market-Pulse-v4.6.0-Komplettpaket.zip` an einem Ort außerhalb des alten Projektordners auf.
+2. Bewahre das neue `Market-Pulse-v4.7.0-Komplettpaket.zip` an einem Ort außerhalb des alten Projektordners auf.
 3. Stelle sicher, dass du im richtigen GitHub-Konto angemeldet bist (`moonblade-glitch`).
 
 ## 1. Altes Repository löschen
@@ -59,9 +59,9 @@ Wichtig: Dieser Ordner ist jetzt mit dem neuen Remote-Repository verbunden. Verw
 
 ## 4. Paket entpacken und Projektdateien kopieren
 
-1. Entpacke `Market-Pulse-v4.6.0-Komplettpaket.zip`.
-2. Öffne den inneren Ordner `market-pulse-v4.6.0`.
-3. Markiere den gesamten Inhalt dieses Ordners: `.github`, `scripts`, `site`, `README.md`, `CHANGELOG.md` und `ANLEITUNG.md`.
+1. Entpacke `Market-Pulse-v4.7.0-Komplettpaket.zip`.
+2. Öffne den inneren Ordner `market-pulse-v4.7.0`.
+3. Markiere den gesamten Inhalt dieses Ordners: `.github`, `scripts`, `site`, `README.md`, `CHANGELOG.md`, `IMPORTFORMAT.md`, `marketpulse_import_v2_beispiel.csv` und `ANLEITUNG.md`.
 4. Kopiere den Inhalt in den frisch geklonten lokalen Ordner `market-pulse`.
 5. Wenn Windows fragt, ob `README.md` ersetzt werden soll, bestätige **Datei im Ziel ersetzen**.
 6. Kopiere keinen `.git`-Ordner aus einem anderen Verzeichnis. Das ZIP enthält absichtlich keinen `.git`-Ordner.
@@ -88,6 +88,8 @@ market-pulse/
 │   └── app.js
 ├── README.md
 ├── CHANGELOG.md
+├── IMPORTFORMAT.md
+├── marketpulse_import_v2_beispiel.csv
 └── ANLEITUNG.md
 ```
 
@@ -97,7 +99,7 @@ Es dürfen keine alten Dateien wie `update-data.mjs`, alte Daten-JSONs, CNN-/AAI
 
 1. Zurück zu GitHub Desktop wechseln.
 2. Unter **Changes** sollten die neuen Projektdateien angezeigt werden.
-3. Als Summary eintragen: `Launch Market Pulse 4.6.0 Finance Toolkit`.
+3. Als Summary eintragen: `Launch Market Pulse 4.7.0 Finance Toolkit`.
 4. Auf **Commit to main** klicken.
 5. Danach **Push origin** anklicken.
 
@@ -109,7 +111,7 @@ Der Push auf `main` startet automatisch den neuen Deployment-Workflow.
 2. **Settings → Pages** öffnen.
 3. Unter **Build and deployment** bei **Source** die Option **GitHub Actions** auswählen.
 4. Es muss kein Branch und kein `/docs`-Ordner ausgewählt werden. Das Workflow-File veröffentlicht direkt den Ordner `site`.
-5. Unter **Actions** den Workflow **Market Pulse 4.6 - Deploy Finance Toolkit** öffnen.
+5. Unter **Actions** den Workflow **Market Pulse 4.7 - Deploy Finance Toolkit** öffnen.
 6. Den durch den Push gestarteten Lauf prüfen. Falls noch kein Lauf gestartet wurde, **Run workflow** auf Branch `main` auswählen.
 7. Beide Jobs müssen erfolgreich sein: `build-and-upload` und `deploy`.
 
@@ -160,8 +162,8 @@ Dieser vorhandene Import ist vollständig lokal. Die Datei enthält idealerweise
 1. Exportiere beim Broker den vollständigen Transaktionsverlauf als CSV.
 2. Entferne vor dem KI-Upload persönliche Angaben wie Name, Depotnummer, IBAN, Anschrift und Steuer-ID.
 3. Öffne einen KI-Dienst, dem du vertraust, hänge die Original-CSV an und klicke in Market Pulse auf **Prompt kopieren**.
-4. Füge den Prompt in denselben KI-Chat ein und lasse `marketpulse_import_v1.csv` erstellen. Prüfe, ob die KI alle Zeilen verarbeitet hat und welche Angaben fehlen.
-5. Lade die erzeugte Datei herunter und wähle sie in Market Pulse unter **Standardisierte Datei marketpulse_import_v1.csv auswählen** aus. Das Format wird automatisch geprüft; eine Spaltenzuordnung ist nicht nötig.
+4. Füge den Prompt in denselben KI-Chat ein und lasse `marketpulse_import_v2.csv` erstellen. Prüfe, ob die KI alle Zeilen verarbeitet hat und welche Angaben fehlen.
+5. Lade die erzeugte Datei herunter und wähle sie in Market Pulse unter **Standardisierte Datei marketpulse_import_v2.csv auswählen** aus. Das Format wird automatisch geprüft; eine Spaltenzuordnung ist nicht nötig.
 
 **Datenschutz:** Der Schritt 3/4 überträgt die Original-Brokerdatei an den externen KI-Anbieter. Das ist keine lokale Browserverarbeitung. Der KI-Anbieter kann die Datei gemäß seinen Bedingungen verarbeiten. Market Pulse selbst lädt die standardisierte Datei dagegen nicht hoch: Sie wird nur im Browser eingelesen. Die Website speichert nach dem Import die aggregierte Depotanalyse lokal; die Original- und Standard-CSV sowie einzelne Transaktionszeilen werden verworfen.
 
@@ -170,9 +172,9 @@ Dieser vorhandene Import ist vollständig lokal. Die Datei enthält idealerweise
 - Aktuelle Marktwerte und Depotgewichtungen werden nur angezeigt, wenn Marktwert oder aktueller Kurs aus dem Snapshot vorliegt. Eine letzte Kauf-/Verkaufsausführung wird nicht als aktueller Kurs verwendet.
 - Das Jahresergebnis umfasst realisierte Verkäufe (Broker-Ergebnis oder FIFO-Berechnung, wenn Stückzahlen und Anschaffungskosten vollständig sind), Dividenden und Zinsen abzüglich Gebühren. Steuern und nicht realisierte Kursbewegungen im laufenden Jahr sind nicht enthalten.
 - Für Fremdwährungen wird `fx_rate_to_eur` benötigt (EUR je eine Einheit Fremdwährung). Fehlt der Kurs, wird der Wert nicht in die EUR-Gesamtsumme eingerechnet.
-- Fehlen Stückzahlen, historische Käufe, aktuelle Snapshot-Werte oder Wechselkurse, zeigt Market Pulse die entsprechende Kennzahl als unvollständig bzw. nicht verfügbar. Werte werden nicht erfunden.
+- Fehlen Stückzahlen, historische Käufe, aktuelle Snapshot-Werte oder Wechselkurse, zeigt Market Pulse die entsprechende Kennzahl als unvollständig bzw. nicht verfügbar. Eine Steuerübersicht ohne Stückzahlen kann realisierte Ergebnisse liefern, aber nicht automatisch den aktuellen Bestand rekonstruieren. Werte werden nicht erfunden.
 
-**Wichtig:** Die KI kann Brokerzeilen falsch zuordnen oder auslassen. Prüfe Zeilenzahl und Datenqualitätsbericht der KI. Der Market-Pulse-Import validiert das Schema und berechnet die Kennzahlen, kann aber die Übertragung aus der Originaldatei nicht unabhängig verifizieren. Die Auswertung ist keine Steuerabrechnung.
+**Wichtig:** Die KI kann Brokerzeilen falsch zuordnen oder auslassen. Prüfe Zeilenzahl und Datenqualitätsbericht der KI. Das genaue Spaltenschema und die Feldbedeutungen stehen in `IMPORTFORMAT.md`. Der Market-Pulse-Import validiert das Schema und berechnet die Kennzahlen, kann aber die Übertragung aus der Originaldatei nicht unabhängig verifizieren. Die Auswertung ist keine Steuerabrechnung.
 
 Zum technischen Testen liegt im Ordner `scripts` ein Test für das feste Schema, FIFO-Verkäufe, Bestands-Snapshots, fehlende Wechselkurse und die lokale Speicherung.
 

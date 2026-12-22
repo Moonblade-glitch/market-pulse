@@ -1,4 +1,4 @@
-# Market Pulse 4.6.0 – Finance & Trading Toolkit
+# Market Pulse 4.7.0 – Finance & Trading Toolkit
 
 Market Pulse ist eine statische, browserbasierte Toolbox für persönliche Finanzplanung und technische Marktanalyse. Sie bündelt sieben Bereiche: Portfolioanalyse, Vermögensplanung, EUR/USD-Rechner, Makro-Szenarien, Intermarket-Zusammenhänge, Elliott-/Harmonic-Cheat-Sheets und ein Kennzahlen-Lexikon.
 
@@ -21,7 +21,7 @@ Live-Website (bei Veröffentlichung unter dem vorgesehenen Repository): https://
 ### 1. Portfolio & Allokation
 - Eigene Positionen manuell mit Name, aktuellem Marktwert und Einstandswert in EUR erfassen. Der Einstandswert ist optional, aber für Gewinn-/Verlust- und Break-even-Vergleiche bei allen Positionen erforderlich.
 - Optional Depotbestände aus CSV importieren: Datei lokal auswählen, Spalten für Name, aktuellen Marktwert, Einstandswert und Zielgewichtung zuordnen und Vorschau kontrollieren; nur ausgewählte Spalten werden übernommen. Der Einstandswert muss zu den aktuell noch gehaltenen Anteilen passen, besonders nach Teilverkäufen.
-- Broker-Transaktionsverläufe über ein einheitliches KI-Importformat einlesen: Ein kurzer Prompt wandelt unterschiedliche Broker-CSVs in `marketpulse_import_v1.csv` um. Market Pulse berechnet daraus offene Stückzahlen, verfügbare Marktwerte und Depotgewichtungen sowie das realisierte Jahresergebnis einschließlich Dividenden, Zinsen und Gebühren. Eine aktuelle POSITION-Zeile ist nötig, wenn aktuelle Marktwerte/Kurse nicht in der Transaktionshistorie enthalten sind.
+- Broker-Transaktionsverläufe über ein einheitliches KI-Importformat einlesen: Ein ausführlicher, aber direkt kopierbarer Prompt wandelt unterschiedliche Broker-CSVs in `marketpulse_import_v2.csv` mit festen `TRANSACTION`- und `POSITION`-Datensätzen um. Die KI soll alle Transaktionen erhalten und pro sicher identifizierbarer offener Position einen aktuellen Snapshot liefern. Stückzahlen und FIFO-Einstand leitet Market Pulse selbst aus vollständigen Transaktionsdaten ab, sofern kein aktueller Broker-Snapshot bzw. Einstandswert vorliegt. Aktuelle Kurse dürfen nur aus einem aktuellen Broker-Snapshot oder – falls die KI Websuche hat – einer eindeutig über ISIN zugeordneten Kursquelle stammen. Market Pulse berechnet Bestände, EUR-Marktwerte, aktuelle und Einstandsgewichtungen, unrealisierte Performance sowie das Jahresergebnis selbst.
 - Optionales Zielgewicht je Position hinterlegen.
 - Aktuelle Ist-Gewichtung, Gesamtwert, größte Position und Top-3-Konzentration berechnen.
 - Konzentration über die Gewichte der eingetragenen Positionen einordnen.
@@ -80,13 +80,13 @@ Durchsuchbare Kurzbeschreibungen zu Bewertungskennzahlen, Profitabilität, Cashf
 
 - Kein Login, keine Besucher-Konten und keine Nutzerdatenbank.
 - Keine externen Daten-APIs, Kursfeeds, Analyse-/Tracking-Skripte oder automatisierten Provider-Abrufe.
-- **Die Website überträgt keine ausgewählten CSV-Dateien.** Sowohl der Depotbestands-Import als auch der Import von `marketpulse_import_v1.csv` werden mit der Browser-File-API ausschließlich lokal im geöffneten Browser verarbeitet.
+- **Die Website überträgt keine ausgewählten CSV-Dateien.** Sowohl der Depotbestands-Import als auch der Import von `marketpulse_import_v2.csv` werden mit der Browser-File-API ausschließlich lokal im geöffneten Browser verarbeitet.
 - **Wichtiger Unterschied beim optionalen KI-Schritt:** Wer eine originale Broker-Datei in einen externen KI-Chat hochlädt, übermittelt sie an den jeweiligen KI-Anbieter. Vorher Namen, Depotnummern, IBANs, Anschriften, Steuer-IDs und andere persönliche Angaben entfernen und die Datenschutzbedingungen des KI-Anbieters prüfen. Market Pulse selbst stellt keine KI-Verbindung her.
-- Im Portfolio-Bereich zeigt die Website einen kurzen Prompt mit festem Spaltenschema. Der KI-Dienst soll eine Datei `marketpulse_import_v1.csv` mit genau 20 Spalten erzeugen. Market Pulse prüft diese Kopfzeile automatisch; eine manuelle Spaltenzuordnung ist für diesen Import nicht nötig.
+- Im Portfolio-Bereich zeigt die Website einen kopierbaren Prompt mit festem Spaltenschema. Der KI-Dienst soll eine Datei `marketpulse_import_v2.csv` mit genau 20 Spalten erzeugen. Sie enthält eine Zeile je Transaktion (`TRANSACTION`) und eine Zeile je aktuell offener Position (`POSITION`). Market Pulse prüft diese Kopfzeile automatisch; eine manuelle Spaltenzuordnung ist für diesen Import nicht nötig. Das vollständige Feldschema steht in `IMPORTFORMAT.md`; eine rein synthetische Beispieldatei liegt unter `marketpulse_import_v2_beispiel.csv`.
 - Nach erfolgreichem Import werden nur aggregierte Ergebnisse je Wertpapier lokal in IndexedDB gespeichert. Die standardisierte CSV, die Originaldatei und die einzelnen Buchungszeilen werden nicht dauerhaft gespeichert.
 - Die lokal gespeicherten Portfolio- und Analysewerte werden nicht an GitHub Pages oder einen anderen Server gesendet und nicht zwischen Geräten synchronisiert. Personen mit Zugriff auf dasselbe Browser-Profil, Browser-Erweiterungen mit weitreichenden Berechtigungen oder Schadsoftware auf dem Gerät können möglicherweise lokale Daten sehen.
 - Der Import akzeptiert CSV-Dateien bis 50 MB und maximal 100.000 Datenzeilen. Die Verarbeitung erfolgt asynchron mit Fortschrittsanzeige. Die tatsächliche Browser-Speicherkapazität hängt vom Gerät und freien Speicher ab; es gibt keine unbegrenzte Garantie.
-- Bestände werden aus BUY/SELL/TRANSFER-Transaktionen abgeleitet, sofern Stückzahlen und Historie vollständig sind. Aktuelle Depotwerte und Gewichtungen sind nur berechenbar, wenn ein aktueller `POSITION`-Snapshot mit Marktwert oder Kurs vorhanden ist; Fremdwährungen benötigen einen Umrechnungskurs in EUR. Die letzte Transaktionsausführung wird nicht als aktueller Kurs missverstanden.
+- Bestände werden aus BUY/SELL/TRANSFER-Transaktionen abgeleitet, sofern Stückzahlen und Historie vollständig sind; aktuelle `POSITION`-Snapshots haben Vorrang. Aktuelle Depotwerte und Gewichtungen sind nur berechenbar, wenn ein aktueller Snapshot Marktwert oder Kurs enthält; Fremdwährungen benötigen einen EUR-Wechselkurs. Die letzte Transaktionsausführung wird nicht als aktueller Kurs missverstanden. Enthält ein Export beispielsweise nur Steuerbuchungen ohne Stückzahlen, kann daraus kein verlässlicher aktueller Bestand ermittelt werden. Die KI muss diese Grenze melden und darf keine Stückzahlen aus Geldbeträgen schätzen.
 - Das Jahresergebnis umfasst realisierte Verkäufe (aus ausgewiesenen Broker-Ergebnissen oder nachvollziehbarer FIFO-Berechnung), Dividenden und Zinsen abzüglich Gebühren. Steuern und nicht realisierte Kursveränderungen des laufenden Jahres sind nicht enthalten. Die Auswertung ist keine Steuerabrechnung. Unvollständige oder nicht umrechenbare Werte werden als fehlend gekennzeichnet und nicht geschätzt.
 - KI-Ausgaben können fehlerhaft oder unvollständig sein. Prüfe die vom KI-Dienst gemeldete Zeilenzahl und fehlende Daten. Market Pulse prüft das Dateiformat und die Rechenbarkeit, kann aber die Richtigkeit der KI-Übertragung gegenüber der Original-Brokerdatei nicht garantieren.
 
@@ -97,7 +97,7 @@ Die Startseite zeigt sieben Kacheln. Über das feste Bereichsmenü oben oder die
 ## Projektstruktur
 
 ```text
-market-pulse-v4.6.0/
+market-pulse-v4.7.0/
 ├── .github/
 │   └── workflows/
 │       └── deploy-pages.yml   # Prüft und veröffentlicht die statische Website
@@ -115,6 +115,8 @@ market-pulse-v4.6.0/
 │   └── app.js                 # UI, Navigation und lokale Portfolio-Speicherung
 ├── README.md
 ├── CHANGELOG.md
+├── IMPORTFORMAT.md                 # Exaktes v2-Schema und Berechnungsregeln
+├── marketpulse_import_v2_beispiel.csv # Synthetische Beispieldatei
 └── ANLEITUNG.md               # GitHub-Reset und Einrichtung von Grund auf
 ```
 
@@ -129,6 +131,7 @@ node scripts/test-core.cjs
 node scripts/test-csv-import.cjs
 node scripts/test-broker-history-ui.cjs
 node scripts/test-normalized-broker.cjs
+node scripts/test-example-import.cjs
 node scripts/smoke-test.cjs
 ```
 
@@ -144,7 +147,7 @@ Dann `http://localhost:8000` öffnen.
 
 Das Workflow-File `.github/workflows/deploy-pages.yml` veröffentlicht die statische Website:
 - bei jedem Push auf `main`;
-- oder manuell über **Actions → Market Pulse 4.6 - Deploy Finance Toolkit → Run workflow**.
+- oder manuell über **Actions → Market Pulse 4.7 - Deploy Finance Toolkit → Run workflow**.
 
 GitHub Pages muss unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** stehen. Der Workflow führt vor der Veröffentlichung Syntax- und Funktionstests aus. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
 

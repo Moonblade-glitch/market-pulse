@@ -1,0 +1,21 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const Core = require('../site/core.js');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'marketpulse_import_v2_beispiel.csv'), 'utf8');
+const parsed = Core.parseCsvDocument(source);
+const summary = Core.analyzeNormalizedBrokerData(parsed, 2026);
+assert.equal(parsed.headers.length, 20);
+assert.equal(summary.kind, 'normalized-marketpulse-v2');
+assert.equal(summary.transactionCount, 3);
+assert.equal(summary.positionRecordCount, 1);
+assert.equal(summary.openPositionCount, 1);
+assert.equal(summary.assets[0].quantity, 8);
+assert.equal(summary.portfolioValueEur, 480);
+assert.equal(summary.portfolioCostBasisEur, 400.8);
+assert.ok(Math.abs(summary.unrealizedPnlEur - 79.2) < 1e-9);
+assert.equal(summary.yearResultEur, 10.8);
+assert.equal(summary.assets[0].weightPct, 100);
+assert.equal(summary.assets[0].costWeightPct, 100);
+console.log('EXAMPLE IMPORT TEST OK: bundled marketpulse_import_v2.csv example parses into one open holding with current value, FIFO/cost basis, performance and YTD result.');

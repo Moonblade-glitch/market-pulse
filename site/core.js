@@ -350,6 +350,7 @@
         cashFlow: numberOf(cells, 'cash_flow'), fxRate: numberOf(cells, 'fx_rate_to_eur'),
         realizedPnl: numberOf(cells, 'realized_pnl'), currentPrice: numberOf(cells, 'current_price'),
         marketValue: numberOf(cells, 'market_value'), costBasisTotal: numberOf(cells, 'cost_basis_total'),
+        notes: valueOf(cells, 'notes').slice(0, 500)
       };
       const d = record.recordType === 'POSITION' ? (record.snapshotDate || record.date) : record.date;
       if (d) {
@@ -393,6 +394,7 @@
     let marketValueCount = 0;
     let costBasisCount = 0;
     let openPositionCount = 0;
+    let unknownQuantityGroups = 0;
     let portfolioValueEur = 0;
     let portfolioCostBasisEur = 0;
     let unrealizedPnlEur = 0;
@@ -526,7 +528,7 @@
         ? null : currencyToEur(Math.abs(snapshot.costBasisTotal), latestCurrency, latestRate);
       const costBasisEur = snapshotCostEur !== null ? snapshotCostEur : (remainingCostKnown && lots.length ? remainingCostEur : (quantity === 0 ? 0 : null));
       const open = quantity !== null && quantity > 1e-10;
-      if (!open) continue;
+      if (!open) { if (txs.length && quantity === null) unknownQuantityGroups += 1; continue; }
       openPositionCount += 1;
       if (marketValueEur !== null) { portfolioValueEur += marketValueEur; marketValueCount += 1; }
       if (costBasisEur !== null) { portfolioCostBasisEur += costBasisEur; costBasisCount += 1; }
@@ -536,9 +538,11 @@
         key: group.key, isin: group.isin, symbol: group.symbol, name: group.name || group.symbol || group.isin,
         currency: latestCurrency, quantity, currentPrice, marketValue: marketValueNative,
         marketValueEur, weightPct: null, costBasisEur, averageCostEur: costBasisEur !== null && quantity > 0 ? costBasisEur / quantity : null,
-        unrealizedPnlEur: unrealized, buyCount, sellCount, realizedPnlYtdEur: assetRealizedPnlYtd,
+        unrealizedPnlEur: unrealized, unrealizedPnlPct: unrealized !== null && costBasisEur > 0 ? (unrealized / costBasisEur) * 100 : null,
+        costWeightPct: null, buyCount, sellCount, realizedPnlYtdEur: assetRealizedPnlYtd,
         realizedPnlMissing: assetRealizedPnlMissing, hasSnapshot: Boolean(snapshot),
-        lastSnapshotDate: snapshot ? (snapshot.snapshotDate || snapshot.date || '') : ''
+        lastSnapshotDate: snapshot ? (snapshot.snapshotDate || snapshot.date || '') : '',
+        notes: snapshot?.notes || ''
       });
     }
 
@@ -563,11 +567,15 @@
     }
 
     assets.sort((a, b) => (b.marketValueEur ?? -1) - (a.marketValueEur ?? -1));
+    const completeCostBasis = openPositionCount > 0 && costBasisCount === openPositionCount;
     for (const asset of assets) {
       asset.weightPct = portfolioValueEur > 0 && asset.marketValueEur !== null
         ? asset.marketValueEur / portfolioValueEur * 100 : null;
+      asset.costWeightPct = completeCostBasis && portfolioCostBasisEur > 0 && asset.costBasisEur !== null
+        ? asset.costBasisEur / portfolioCostBasisEur * 100 : null;
     }
     if (unmappedRows) warnings.push(`${unmappedRows} Datensätze ohne ISIN, Symbol und Wertpapiername wurden nicht zugeordnet.`);
+    if (unknownQuantityGroups) warnings.push(`Für ${unknownQuantityGroups} Wertpapiergruppe(n) fehlen Stückzahlen oder ein aktueller Positions-Snapshot. Daraus wird kein Bestand geschätzt.`);
     if (unknownTypes) warnings.push(`${unknownTypes} Datensätze mit unbekanntem record_type wurden ignoriert.`);
     if (otherTransactionTypes) warnings.push(`${otherTransactionTypes} als OTHER gekennzeichnete Buchungen wurden nicht in das Jahresergebnis eingerechnet.`);
     if (marketValueCount < openPositionCount) warnings.push(`Für ${openPositionCount - marketValueCount} offene Position(en) fehlt ein aktueller Marktwert oder bei Fremdwährungen der EUR-Wechselkurs. Die Depotgewichtung bezieht sich nur auf bewertbare Positionen.`);
@@ -577,8 +585,8 @@
     const hasYearData = yearKnownRows > 0;
     const yearResultPartial = yearQuality.realizedPnlMissing > 0 || yearQuality.unconvertedRows > 0;
     return {
-      kind: 'normalized-marketpulse-v1',
-      formatVersion: 'marketpulse_import_v1',
+      kind: 'normalized-marketpulse-v2',
+      formatVersion: 'marketpulse_import_v2',
       importedRows: parsed.rows.length,
       transactionCount,
       positionRecordCount,
@@ -586,6 +594,7 @@
       portfolioValueEur: marketValueCount ? portfolioValueEur : null,
       marketValueCount,
       openPositionCount,
+      unknownQuantityGroups,
       portfolioCostBasisEur: costBasisCount ? portfolioCostBasisEur : null,
       costBasisCount,
       unrealizedPnlEur: unrealizedCount ? unrealizedPnlEur : null,

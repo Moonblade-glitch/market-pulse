@@ -1,7 +1,19 @@
-# Changelog – Market Pulse 4.6.0
+# Changelog – Market Pulse 4.7.0
+
+## 4.7.0
+- KI-Importprompt überarbeitet: erzeugt `marketpulse_import_v2.csv` mit allen Transaktionszeilen und einem aktuellen `POSITION`-Snapshot pro sicher ermittelbarer offener Position.
+- Prompt verlangt vollständige Datenübernahme, Stückzahl-/FIFO-Ableitung nur bei vollständiger Historie und aktuelle Kurse nur aus Depot-Snapshot oder eindeutig recherchierter Kursquelle mit Datum/Quelle in `notes`.
+- Klare Regeln: keine Stückzahlen aus Geldbeträgen schätzen, keine Währung annehmen, keine letzten Transaktionskurse als aktuelle Kurse ausgeben und fehlende Daten ausdrücklich melden.
+- Rückwärtskompatibilität für bereits lokal gespeicherte `marketpulse_import_v1`-Analysen erhalten.
+- Depotbericht um aktuelle Gewichtung, Einstandsgewichtung und Rendite je Position ergänzt; unvollständige Einstandsdaten deaktivieren die Einstandsgewichtung für das Gesamtdepot.
+- Einfache Vergleichsoptionen ergänzt: Sortierung nach Gewichtung, Marktwert, Gewinn/Verlust, Rendite oder Name sowie Filter nach Gewinn-, Verlust- und bewerteten/unbewerteten Positionen.
+- Aktuelle Kursquelle und Hinweise aus dem POSITION-Datensatz werden je Position angezeigt.
+- `IMPORTFORMAT.md` und eine synthetische `marketpulse_import_v2_beispiel.csv` ergänzen die feste Importdefinition; ein End-to-End-Test prüft die Beispiel-Datei.
+- README, ANLEITUNG, Workflow, Footer und Cache-Busting auf 4.7.0 aktualisiert.
+
 
 ## 4.6.0
-- Broker-Transaktionsimport auf ein einheitliches KI-normalisiertes CSV-Format `marketpulse_import_v1.csv` umgestellt; der Nutzer erhält direkt im Portfolio-Bereich einen kurzen Prompt mit Kopierknopf und drei einfachen Schritten.
+- Broker-Transaktionsimport erstmals auf ein einheitliches KI-normalisiertes CSV-Format `marketpulse_import_v1.csv` umgestellt; der Nutzer erhält direkt im Portfolio-Bereich einen kurzen Prompt mit Kopierknopf und drei einfachen Schritten.
 - Keine manuelle Spaltenzuordnung mehr für den standardisierten Broker-Import; feste 20-spaltige Kopfzeile wird automatisch validiert.
 - Datenschutzhinweis differenziert: Das Hochladen der Original-Brokerdatei in einen externen KI-Dienst überträgt sie an diesen Anbieter; die danach erzeugte Standard-CSV wird von Market Pulse ausschließlich lokal verarbeitet.
 - Offene Stückzahlen können aus BUY/SELL/TRANSFER-Transaktionen abgeleitet werden; aktuelle POSITION-Snapshots werden für aktuelle Kurse/Marktwerte bevorzugt.
@@ -9,7 +21,7 @@
 - Jahresergebnis umfasst realisierte Verkäufe (explizite Broker-P&L-Werte oder FIFO-Berechnung bei ausreichenden Daten), Dividenden und Zinsen abzüglich Gebühren; Steuern und nicht realisierte YTD-Kursbewegungen sind ausdrücklich nicht enthalten.
 - Nach dem Import werden nur aggregierte Ergebnisse lokal gespeichert; Original- und standardisierte CSV sowie Einzelzeilen werden verworfen.
 - Neuer Test für normalisiertes Schema, FIFO-Realisierung, Snapshot-Bestände, EUR-Umrechnung, fehlende Daten und UI-/Prompt-Kopierfunktion ergänzt.
-- README, ANLEITUNG, Workflow, Footer und Cache-Busting auf 4.6.0 aktualisiert.
+- README, ANLEITUNG, Workflow, Footer und Cache-Busting auf 4.7.0 aktualisiert.
 
 ## 4.5.0
 - Separaten lokalen Import für Broker-Transaktionshistorien ergänzt; Spalten für Datum, Transaktionstyp, ISIN, Wertpapiername, Buchungsbetrag, realisiertes Ergebnis und Netto-Buchung werden automatisch erkannt und können manuell zugeordnet werden.
