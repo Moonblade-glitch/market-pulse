@@ -14,6 +14,12 @@
   let positionRows = loadPortfolio();
   let positionCounter = 0;
   let csvParsed = null;
+  let portfolioDbPromise = null;
+  let portfolioSaveTimer = null;
+  let portfolioPage = 0;
+  const PORTFOLIO_PAGE_SIZE = 100;
+  const CSV_MAX_BYTES = Core.CSV_MAX_BYTES || 50 * 1024 * 1024;
+  const CSV_MAX_DATA_ROWS = Core.CSV_MAX_DATA_ROWS || 100000;
   const SECTORS = ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge'];
 
   function escapeHtml(value) {
@@ -27,46 +33,166 @@
   }
   function setText(id, value) { const node = $(id); if (node) node.textContent = value; }
   function signed(value, formatter = (n) => NUM2.format(n)) { return `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatter(Math.abs(value))}`; }
+  function normalizePortfolioRows(rows) {
+    if (!Array.isArray(rows)) return [];
+    return rows.filter((row) => row && typeof row === 'object').map((row, i) => ({
+      id: String(row.id || `saved-${i}`),
+      name: String(row.name || ''),
+      currentValue: Math.max(0, Number(row.currentValue) || 0),
+      costBasis: row.costBasis === '' || row.costBasis === null || row.costBasis === undefined ? '' : Math.max(0, Number(row.costBasis) || 0),
+      targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0)
+    }));
+  }
   function loadPortfolio() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter((row) => row && typeof row === 'object').map((row, i) => ({
-        id: String(row.id || `saved-${i}`),
-        name: String(row.name || ''),
-        currentValue: Math.max(0, Number(row.currentValue) || 0),
-        costBasis: row.costBasis === '' || row.costBasis === null || row.costBasis === undefined ? '' : Math.max(0, Number(row.costBasis) || 0),
-        targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0)
-      }));
+      return normalizePortfolioRows(JSON.parse(raw));
     } catch { return []; }
   }
-  function savePortfolio() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(positionRows));
-      setText('portfolio-save-status', 'Gespeichert in diesem Browser · nicht an einen Server übertragen.');
-    } catch {
-      setText('portfolio-save-status', 'Lokale Speicherung ist in diesem Browser deaktiviert. Die Berechnung funktioniert bis zum Neuladen trotzdem.');
+  function getPortfolioDatabase() {
+    if (!window.indexedDB) return Promise.resolve(null);
+    if (portfolioDbPromise) return portfolioDbPromise;
+    portfolioDbPromise = new Promise((resolve, reject) => {
+      const request = window.indexedDB.open('marketPulsePortfolioDB', 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('portfolioState')) db.createObjectStore('portfolioState', { keyPath: 'key' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('IndexedDB konnte nicht geöffnet werden.'));
+      request.onblocked = () => reject(new Error('Die lokale Datenbank ist durch einen anderen Tab blockiert.'));
+    });
+    return portfolioDbPromise;
+  }
+  function readPortfolioFromDatabase(db) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('portfolioState', 'readonly');
+      const request = transaction.objectStore('portfolioState').get('positions');
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('Portfolio konnte nicht aus IndexedDB gelesen werden.'));
+    });
+  }
+  function writePortfolioToDatabase(db, rows) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('portfolioState', 'readwrite');
+      transaction.objectStore('portfolioState').put({ key: 'positions', rows, updatedAt: new Date().toISOString() });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Portfolio konnte nicht in IndexedDB gespeichert werden.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Speichern des Portfolios wurde abgebrochen.'));
+    });
+  }
+  async function initializePortfolioStorage() {
+    const db = await getPortfolioDatabase();
+    if (!db) {
+      setText('portfolio-save-status', 'Lokale Speicherung in diesem Browser · keine Serverübertragung.');
+      return;
     }
+    const record = await readPortfolioFromDatabase(db);
+    if (record && Array.isArray(record.rows)) {
+      positionRows = normalizePortfolioRows(record.rows);
+      setText('portfolio-save-status', `Lokal in diesem Browser gespeichert · IndexedDB · ${positionRows.length.toLocaleString('de-DE')} Positionen.`);
+    } else if (positionRows.length) {
+      // Migrate holdings from the previous localStorage-based releases without losing existing data.
+      await writePortfolioToDatabase(db, positionRows);
+      setText('portfolio-save-status', 'Bestehendes Portfolio wurde in den größeren lokalen Browserspeicher übernommen.');
+    } else {
+      setText('portfolio-save-status', 'Lokale Speicherung in diesem Browser · IndexedDB · keine Serverübertragung.');
+    }
+  }
+  async function persistPortfolioNow() {
+    const snapshot = positionRows.map(row => ({ ...row }));
+    const serialized = JSON.stringify(snapshot);
+    try {
+      const db = await getPortfolioDatabase();
+      if (db) {
+        await writePortfolioToDatabase(db, snapshot);
+        // Keep a small compatibility mirror for older releases; large portfolios live in IndexedDB only.
+        try {
+          if (serialized.length <= 750000) localStorage.setItem(STORAGE_KEY, serialized);
+          else localStorage.removeItem(STORAGE_KEY);
+        } catch { /* IndexedDB remains the primary store if the compatibility mirror exceeds quota. */ }
+        setText('portfolio-save-status', `Lokal in diesem Browser gespeichert · IndexedDB · ${snapshot.length.toLocaleString('de-DE')} Positionen.`);
+        return;
+      }
+      if (serialized.length > 2500000) throw new Error('Dieser Browser unterstützt IndexedDB nicht und das Portfolio ist zu groß für localStorage. Bitte einen aktuellen Browser verwenden.');
+      localStorage.setItem(STORAGE_KEY, serialized);
+      setText('portfolio-save-status', 'Gespeichert in diesem Browser · nicht an einen Server übertragen.');
+    } catch (error) {
+      // If IndexedDB is unavailable or quota is exhausted, retain a small-portfolio localStorage fallback.
+      try {
+        if (serialized.length <= 2500000) {
+          localStorage.setItem(STORAGE_KEY, serialized);
+          setText('portfolio-save-status', 'IndexedDB nicht verfügbar · kleines Portfolio ersatzweise lokal in diesem Browser gespeichert.');
+          return;
+        }
+      } catch { /* Continue to the clear storage warning below. */ }
+      setText('portfolio-save-status', `Lokales Speichern fehlgeschlagen: ${error.message || 'Speicherlimit erreicht'}. Die aktuellen Änderungen liegen vorerst nur im geöffneten Tab.`);
+    }
+  }
+  function savePortfolio() {
+    if (!window.indexedDB) {
+      try {
+        const serialized = JSON.stringify(positionRows);
+        if (serialized.length > 2500000) throw new Error('Portfolio zu groß für localStorage.');
+        localStorage.setItem(STORAGE_KEY, serialized);
+        setText('portfolio-save-status', 'Gespeichert in diesem Browser · nicht an einen Server übertragen.');
+      } catch {
+        setText('portfolio-save-status', 'Lokales Speichern nicht möglich. Verwende einen aktuellen Browser mit IndexedDB-Unterstützung.');
+      }
+      return;
+    }
+    setText('portfolio-save-status', 'Änderungen werden lokal gespeichert …');
+    if (portfolioSaveTimer) clearTimeout(portfolioSaveTimer);
+    portfolioSaveTimer = setTimeout(() => {
+      portfolioSaveTimer = null;
+      persistPortfolioNow();
+    }, 350);
+  }
+  async function clearStoredPortfolio() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* local storage may be disabled */ }
+    try {
+      const db = await getPortfolioDatabase();
+      if (!db) return;
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction('portfolioState', 'readwrite');
+        transaction.objectStore('portfolioState').delete('positions');
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } catch { /* UI already confirms the local reset; no server action is involved. */ }
   }
   function newPosition() {
     positionCounter += 1;
     return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentValue: 0, costBasis: '', targetPct: '' };
   }
+  function updatePortfolioPager(prefix, totalCount) {
+    const pageCount = Math.max(1, Math.ceil(totalCount / PORTFOLIO_PAGE_SIZE));
+    setText(`${prefix}-page-status`, totalCount ? `Seite ${portfolioPage + 1} von ${pageCount} · ${totalCount.toLocaleString('de-DE')} Positionen` : 'Keine Positionen');
+    const previous = $(`${prefix}-page-prev`);
+    const next = $(`${prefix}-page-next`);
+    if (previous) previous.disabled = portfolioPage <= 0;
+    if (next) next.disabled = portfolioPage >= pageCount - 1;
+  }
   function renderPortfolioRows() {
     const body = $('portfolio-rows');
     if (!positionRows.length) {
+      portfolioPage = 0;
       body.innerHTML = '<tr><td colspan="5" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr>';
+      updatePortfolioPager('portfolio', 0);
       return;
     }
-    body.innerHTML = positionRows.map((row) => `<tr data-row-id="${escapeHtml(row.id)}">
+    const pageCount = Math.max(1, Math.ceil(positionRows.length / PORTFOLIO_PAGE_SIZE));
+    portfolioPage = Math.min(portfolioPage, pageCount - 1);
+    const pageRows = positionRows.slice(portfolioPage * PORTFOLIO_PAGE_SIZE, (portfolioPage + 1) * PORTFOLIO_PAGE_SIZE);
+    body.innerHTML = pageRows.map((row) => `<tr data-row-id="${escapeHtml(row.id)}">
       <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="z. B. MSCI World ETF" aria-label="Name der Position"></td>
       <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="currentValue" value="${escapeHtml(row.currentValue)}" aria-label="Aktueller Wert in Euro"></td>
       <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="costBasis" value="${escapeHtml(row.costBasis)}" placeholder="Optional" aria-label="Einstandswert in Euro"></td>
       <td><input class="position-input position-number" type="number" min="0" max="100" step="0.1" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Optional" aria-label="Zielgewichtung in Prozent"></td>
       <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen" title="Position entfernen">×</button></td>
     </tr>`).join('');
+    updatePortfolioPager('portfolio', positionRows.length);
   }
   function renderPortfolio() {
     const result = Core.calculatePortfolio(positionRows);
@@ -86,14 +212,17 @@
     const invested = result.positions.filter((row) => row.currentValue > 0).sort((a, b) => b.currentValue - a.currentValue);
     const total = invested.reduce((sum, row) => sum + row.currentValue, 0);
     if (total > 0) {
+      const visible = invested.slice(0, 20);
+      const otherPct = invested.slice(20).reduce((sum, row) => sum + row.currentPct, 0);
+      const chartRows = otherPct > 0 ? [...visible, { name: `Weitere Positionen (${invested.length - visible.length})`, currentPct: otherPct }] : visible;
       let cursor = 0;
-      const slices = invested.map((row) => {
+      const slices = chartRows.map((row, index) => {
         const start = cursor;
         cursor += row.currentPct;
-        return `${COLORS[invested.indexOf(row) % COLORS.length]} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`;
+        return `${COLORS[index % COLORS.length]} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`;
       });
       $('portfolio-donut').style.background = `conic-gradient(${slices.join(',')})`;
-      $('portfolio-legend').innerHTML = invested.map((row, index) => `<div class="legend-item"><i style="background:${COLORS[index % COLORS.length]}"></i><span title="${escapeHtml(row.name)}">${escapeHtml(row.name.length > 18 ? `${row.name.slice(0, 17)}…` : row.name)}</span><b>${NUM2.format(row.currentPct)}%</b></div>`).join('');
+      $('portfolio-legend').innerHTML = chartRows.map((row, index) => `<div class="legend-item"><i style="background:${COLORS[index % COLORS.length]}"></i><span title="${escapeHtml(row.name)}">${escapeHtml(row.name.length > 24 ? `${row.name.slice(0, 23)}…` : row.name)}</span><b>${NUM2.format(row.currentPct)}%</b></div>`).join('');
     } else {
       $('portfolio-donut').style.background = 'conic-gradient(#2c3850 0 100%)';
       $('portfolio-legend').innerHTML = '<span class="legend-empty">Positionen hinzufügen, um die Verteilung zu sehen.</span>';
@@ -144,8 +273,10 @@
     const targetRows = result.positions;
     if (!targetRows.length) {
       targetBody.innerHTML = '<tr><td colspan="8" class="empty-table">Noch kein Zielportfolio definiert.</td></tr>';
+      updatePortfolioPager('target', 0);
     } else {
-      targetBody.innerHTML = targetRows.map((row) => {
+      const pageRows = targetRows.slice(portfolioPage * PORTFOLIO_PAGE_SIZE, (portfolioPage + 1) * PORTFOLIO_PAGE_SIZE);
+      targetBody.innerHTML = pageRows.map((row) => {
         const target = row.targetPct === null ? null : row.targetPct;
         const currentDeviation = row.currentDeviationPct;
         const breakEvenDeviation = row.breakEvenDeviationPct;
@@ -164,6 +295,7 @@
           <td class="${deltaClass(currentGap)}">${moneyText(currentGap)}</td>
           <td class="${deltaClass(breakEvenGap)}">${moneyText(breakEvenGap)}</td></tr>`;
       }).join('');
+      updatePortfolioPager('target', targetRows.length);
     }
   }
 
@@ -227,7 +359,7 @@
       }
       mapped.push({ name, currentValue: Math.round(currentValue * 100) / 100, costBasis, targetPct });
     }
-    return mapped.slice(0, 500);
+    return mapped;
   }
 
   function renderCsvPreview() {
@@ -252,7 +384,40 @@
     $('csv-target-column').innerHTML = '';
     $('csv-cost-column').innerHTML = '';
     $('csv-import-button').disabled = true;
+    const progress = $('csv-import-progress');
+    if (progress) progress.classList.add('hidden');
+    const progressBar = $('csv-import-progress-bar');
+    if (progressBar) progressBar.value = 0;
+    setText('csv-import-progress-label', '');
     $('csv-preview-rows').innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Vorschau.</td></tr>';
+  }
+
+  function updateCsvProgress(percent, label) {
+    const progress = $('csv-import-progress');
+    const bar = $('csv-import-progress-bar');
+    if (progress) progress.classList.remove('hidden');
+    if (bar) {
+      bar.value = percent;
+      bar.setAttribute('aria-valuenow', String(percent));
+    }
+    setText('csv-import-progress-label', `${label} · ${percent} %`);
+  }
+
+  function readLocalFileAsText(file, onProgress) {
+    return new Promise((resolve, reject) => {
+      if (typeof FileReader === 'undefined') {
+        file.text().then(resolve, reject);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onprogress = event => {
+        if (event.lengthComputable) onProgress(Math.min(25, Math.round(event.loaded / event.total * 25)));
+      };
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('Die lokale CSV-Datei konnte nicht gelesen werden.'));
+      reader.onabort = () => reject(new Error('Das Lesen der CSV-Datei wurde abgebrochen.'));
+      reader.readAsText(file, 'UTF-8');
+    });
   }
 
   async function handleCsvFile(fileInput) {
@@ -260,8 +425,8 @@
     if (!file) return;
     setText('csv-import-message', '');
     clearCsvImport();
-    if (file.size > 5 * 1024 * 1024) {
-      setText('csv-import-message', 'Die Datei ist größer als 5 MB. Bitte exportiere einen kleineren Depotbestand.');
+    if (file.size > CSV_MAX_BYTES) {
+      setText('csv-import-message', `Die Datei ist größer als ${Math.round(CSV_MAX_BYTES / (1024 * 1024))} MB. Bitte wähle eine kleinere CSV-Datei.`);
       fileInput.value = '';
       return;
     }
@@ -271,9 +436,14 @@
       return;
     }
     try {
-      // File.text() reads the user-selected file locally in this tab. No upload or request is made.
-      let localText = await file.text();
-      csvParsed = Core.parseCsvDocument(localText, { maxBytes: 5 * 1024 * 1024, maxDataRows: 500 });
+      updateCsvProgress(0, 'CSV-Datei wird lokal gelesen');
+      let localText = await readLocalFileAsText(file, percent => updateCsvProgress(percent, 'CSV-Datei wird lokal gelesen'));
+      updateCsvProgress(25, 'Datei gelesen · CSV wird analysiert');
+      csvParsed = await Core.parseCsvDocumentAsync(localText, {
+        maxBytes: CSV_MAX_BYTES,
+        maxDataRows: CSV_MAX_DATA_ROWS,
+        chunkSize: 196608
+      }, percent => updateCsvProgress(25 + Math.round(percent * 0.75), 'CSV-Daten werden analysiert'));
       localText = '';
       fillCsvSelect('csv-name-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'name'), true, 'Spalte auswählen');
       fillCsvSelect('csv-value-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'value'), true, 'Spalte auswählen');
@@ -281,12 +451,16 @@
       fillCsvSelect('csv-target-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'target'), true);
       $('csv-import-workspace').classList.remove('hidden');
       renderCsvPreview();
-      setText('csv-import-message', 'Die Datei wurde lokal eingelesen. Sie bleibt nur für diesen Importvorgang im Arbeitsspeicher des geöffneten Tabs.');
+      updateCsvProgress(100, `${csvParsed.rows.length.toLocaleString('de-DE')} Datenzeilen gelesen`);
+      setText('csv-import-message', 'Die Datei wurde lokal eingelesen. Der Import bleibt bis zur Übernahme oder zum Abbruch im Arbeitsspeicher dieses Tabs.');
     } catch (error) {
       csvParsed = null;
-      setText('csv-import-message', error && error.message ? error.message : 'Die CSV-Datei konnte nicht verarbeitet werden.');
+      const message = error && error.message ? error.message : 'Die CSV-Datei konnte nicht verarbeitet werden.';
+      setText('csv-import-message', message);
+      const progress = $('csv-import-progress');
+      if (progress) progress.classList.add('hidden');
     } finally {
-      // Clear the file picker reference after reading; the parsed columns remain in memory until import/cancel.
+      // Clear the file picker reference after reading; parsed rows remain only in memory until import/cancel.
       fileInput.value = '';
     }
   }
@@ -451,15 +625,26 @@
   function bindEvents() {
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
+      portfolioPage = Math.floor((positionRows.length - 1) / PORTFOLIO_PAGE_SIZE);
       savePortfolio(); renderPortfolioRows(); renderPortfolio();
       const inputs = $('portfolio-rows').querySelectorAll('input[data-field="name"]');
       if (inputs.length) inputs[inputs.length - 1].focus();
+    });
+    [['portfolio-page-prev', -1], ['portfolio-page-next', 1], ['target-page-prev', -1], ['target-page-next', 1]].forEach(([id, direction]) => {
+      const button = $(id);
+      if (button) button.addEventListener('click', () => {
+        const pageCount = Math.max(1, Math.ceil(positionRows.length / PORTFOLIO_PAGE_SIZE));
+        portfolioPage = Math.max(0, Math.min(pageCount - 1, portfolioPage + direction));
+        renderPortfolioRows();
+        renderPortfolio();
+      });
     });
     $('clear-portfolio').addEventListener('click', () => {
       if (!positionRows.length) return;
       if (!window.confirm('Alle lokal gespeicherten Portfolio-Positionen löschen?')) return;
       positionRows = [];
-      try { localStorage.removeItem(STORAGE_KEY); } catch { /* local storage may be disabled */ }
+      portfolioPage = 0;
+      clearStoredPortfolio();
       renderPortfolioRows(); renderPortfolio();
       setText('portfolio-save-status', 'Lokales Portfolio wurde zurückgesetzt.');
     });
@@ -510,7 +695,7 @@
     }
   }
 
-  function init() {
+  function finishInit() {
     renderPortfolioRows();
     renderPortfolio();
     renderCompound();
@@ -519,8 +704,24 @@
     renderKnowledge();
     bindEvents();
     activateSectorFromHash();
-    if (typeof window.addEventListener === 'function') window.addEventListener('hashchange', activateSectorFromHash);
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('hashchange', activateSectorFromHash);
+      window.addEventListener('pagehide', () => {
+        if (portfolioSaveTimer) {
+          clearTimeout(portfolioSaveTimer);
+          portfolioSaveTimer = null;
+          persistPortfolioNow();
+        }
+      });
+    }
   }
 
-  init();
+  if (window.indexedDB) {
+    initializePortfolioStorage().then(finishInit).catch(error => {
+      setText('portfolio-save-status', `IndexedDB nicht verfügbar: ${error.message || 'Lokaler Speicherfehler'}. Kleine Portfolios können weiterhin lokal gespeichert werden.`);
+      finishInit();
+    });
+  } else {
+    finishInit();
+  }
 })();

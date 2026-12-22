@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
-  <title>Market Pulse 4.2 · Finance Toolkit</title>
-  <link rel="stylesheet" href="styles.css?v=4.3.0">
+  <title>Market Pulse 4.4 · Finance Toolkit</title>
+  <link rel="stylesheet" href="styles.css?v=4.4.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -47,12 +47,16 @@
               <div class="csv-privacy-alert" role="note" aria-label="Datenschutzhinweis zum CSV-Import">
                 <div class="csv-privacy-heading"><span aria-hidden="true">🛡</span> WICHTIGER DATENSCHUTZHINWEIS</div>
                 <p><strong>DEINE CSV-DATEI WIRD NICHT HOCHGELADEN.</strong> Sie wird ausschließlich lokal in deinem Browser eingelesen und verarbeitet. Die Datei wird weder an unseren Server noch an GitHub oder einen Drittanbieter übertragen. Es wird keine externe API verwendet.</p>
-                <p>Nur die von dir ausgewählten Spalten (Positionsname, aktueller Marktwert, optionaler Einstandswert und optionale Zielgewichtung) werden in die Portfolio-Tabelle übernommen. Für die Spaltenzuordnung liegt der eingelesene Dateiinhalt vorübergehend im Arbeitsspeicher des geöffneten Tabs; beim Import oder Abbruch wird dieser Importzustand verworfen. Nach dem Import speichert Market Pulse nur die ausgewählten Positionsdaten wie manuell eingegebene Werte lokal im Browserprofil. Die Originaldatei wird nicht gespeichert.</p>
+                <p>Nur die von dir ausgewählten Spalten (Positionsname, aktueller Marktwert, optionaler Einstandswert und optionale Zielgewichtung) werden in die Portfolio-Tabelle übernommen. Für die Spaltenzuordnung liegt der eingelesene Dateiinhalt vorübergehend im Arbeitsspeicher des geöffneten Tabs; beim Import oder Abbruch wird dieser Importzustand verworfen. Nach dem Import speichert Market Pulse nur die ausgewählten Positionsdaten wie manuell eingegebene Werte lokal im Browserprofil (bei großen Beständen in IndexedDB, bei kleinen Beständen zusätzlich in localStorage). Die Originaldatei wird nicht gespeichert.</p>
               </div>
               <div class="csv-import-controls">
                 <label class="csv-file-label" for="portfolio-csv-file">CSV-Datei mit aktuellen Depotpositionen auswählen</label>
                 <input id="portfolio-csv-file" type="file" accept=".csv,text/csv" aria-describedby="csv-file-help">
-                <p class="csv-help" id="csv-file-help">Geeignet ist ein CSV-Export mit einer Zeile pro Position und Spalten für aktuellen Marktwert sowie optional Einstandswert. Reine Transaktionslisten mit Kauf-/Verkaufsbuchungen sind kein aktueller Depotbestand. Maximal 5 MB und 500 Positionen.</p>
+                <div id="csv-import-progress" class="csv-import-progress hidden" aria-live="polite">
+                  <div class="csv-import-progress-track"><progress id="csv-import-progress-bar" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></progress></div>
+                  <span id="csv-import-progress-label">CSV wird vorbereitet …</span>
+                </div>
+                <p class="csv-help" id="csv-file-help">Geeignet ist ein CSV-Export mit einer Zeile pro aktuell gehaltener Position und Spalten für aktuellen Marktwert sowie optional Einstandswert. Reine Transaktionslisten mit einzelnen Käufen/Verkäufen werden nicht automatisch zu Beständen zusammengeführt. Maximale Dateigröße: 50 MB · maximal 100.000 Datenzeilen. Bei sehr großen Dateien dauert die lokale Verarbeitung länger; die Positionslisten werden seitenweise angezeigt.</p>
               </div>
               <div id="csv-import-workspace" class="csv-import-workspace hidden">
                 <div class="csv-mapping-grid">
@@ -68,6 +72,7 @@
               <div id="csv-import-message" class="csv-import-message" role="status" aria-live="polite"></div>
             </div>
             <div class="table-scroll"><table class="data-table" aria-label="Portfolio-Positionen"><thead><tr><th>Position / ETF</th><th>Aktueller Wert (€)</th><th>Einstandswert (€)</th><th>Zielgewichtung (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="5" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr></tbody></table></div>
+            <div class="table-pagination" aria-label="Portfolio-Seitensteuerung"><button class="button button-quiet" id="portfolio-page-prev" type="button" disabled>← Zurück</button><span id="portfolio-page-status">Keine Positionen</span><button class="button button-quiet" id="portfolio-page-next" type="button" disabled>Weiter →</button></div>
             <div class="portfolio-footnote" id="portfolio-save-status">Deine Eingaben werden lokal in diesem Browser gespeichert. Sie werden nicht übertragen.</div>
             <div class="portfolio-investment-summary" id="portfolio-investment-summary">Trage neben dem aktuellen Marktwert auch den Einstandswert ein, um Gewinn/Verlust und Break-even-Gewichtung zu sehen.</div>
           </article>
@@ -88,6 +93,7 @@
           <div id="target-status" class="target-status">Hinterlege Zielgewichtungen für deine Positionen. Die Summe sollte 100&nbsp;% ergeben.</div>
           <div id="breakeven-status" class="target-status">Für den Break-even-Vergleich müssen Einstandswerte für alle Positionen eingetragen werden.</div>
           <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Position</th><th>Ist heute</th><th>Bei Break-even</th><th>Ziel</th><th>Abw. heute</th><th>Abw. Break-even</th><th>Kauf / Verkauf heute</th><th>Kauf / Verkauf bei Break-even</th></tr></thead><tbody id="target-rows"><tr><td colspan="8" class="empty-table">Noch kein Zielportfolio definiert.</td></tr></tbody></table></div>
+          <div class="table-pagination" aria-label="Rebalancing-Seitensteuerung"><button class="button button-quiet" id="target-page-prev" type="button" disabled>← Zurück</button><span id="target-page-status">Keine Positionen</span><button class="button button-quiet" id="target-page-next" type="button" disabled>Weiter →</button></div>
           <p class="panel-footnote">„Ist heute“ verwendet die aktuellen Marktwerte. „Bei Break-even“ nimmt an, dass jede Position wieder genau ihren eingegebenen Einstandswert erreicht. Die Zielgewichtung wird jeweils auf das aktuelle Gesamtvermögen beziehungsweise die Summe der Einstandswerte angewendet. Positive Kauf-/Verkaufsbeträge bedeuten rechnerischen Zukauf, negative Werte einen Abbau. Das Break-even-Szenario ist eine Vergleichsrechnung, keine Kursprognose. Steuern, Gebühren, Ausschüttungen und weitere Ein-/Auszahlungen außerhalb der eingetragenen Einstandswerte werden nicht automatisch berücksichtigt.</p>
         </article>
       </section>
@@ -196,8 +202,8 @@
       </section>
     </main>
 
-    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.3.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
+    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge · Version 4.4.0</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
   </div>
-  <script src="core.js?v=4.3.0"></script><script src="app.js?v=4.3.0"></script>
+  <script src="core.js?v=4.4.0"></script><script src="app.js?v=4.4.0"></script>
 </body>
 </html>

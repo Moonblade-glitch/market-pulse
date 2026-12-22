@@ -24,11 +24,17 @@ assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missi
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
 assert.ok(html.includes('DEINE CSV-DATEI WIRD NICHT HOCHGELADEN.'), 'The prominent local-only CSV privacy notice is missing.');
 assert.ok(html.includes('id="portfolio-csv-file"'), 'The portfolio CSV file picker is missing.');
+assert.ok(html.includes('50 MB') && html.includes('100.000 Datenzeilen'), 'The CSV size and row limits should be documented in the UI.');
+assert.ok(html.includes('id="csv-import-progress-bar"'), 'CSV processing progress UI is missing.');
+assert.ok(html.includes('id="portfolio-page-next"') && html.includes('id="target-page-next"'), 'Large portfolio tables must be paginated.');
 assert.ok(html.includes('id="csv-name-column"') && html.includes('id="csv-value-column"') && html.includes('id="csv-cost-column"'), 'CSV column mapping controls are missing.');
 assert.ok(html.includes('Bei Break-even') && html.includes('Kauf / Verkauf bei Break-even'), 'The portfolio break-even comparison table is missing.');
 assert.ok(html.includes('data-sector="portfolio"') && html.includes('data-sector="knowledge"'), 'The sector menu is missing.');
 assert.ok(html.includes('aria-label="Bereich auswählen"'), 'The sector navigation menu is not labelled.');
 assert.ok(app.includes('file.text()'), 'CSV must be read with the browser File API.');
+assert.ok(app.includes('window.indexedDB') && app.includes('marketPulsePortfolioDB'), 'IndexedDB must be the primary local store for larger portfolios.');
+assert.ok(app.includes('Core.parseCsvDocumentAsync') && app.includes('updateCsvProgress'), 'CSV parsing must be asynchronous and show progress.');
+assert.ok(!app.includes('mapped.slice(0, 500)'), 'CSV import must not silently truncate positions at 500.');
 assert.ok(!/fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/i.test(app + coreSource), 'The client code must not transmit selected files or request external data.');
 assert.ok(html.includes('lokal in diesem Browser'), 'Local-only portfolio storage note missing.');
 

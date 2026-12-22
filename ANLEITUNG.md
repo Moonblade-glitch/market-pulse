@@ -1,12 +1,12 @@
-# Market Pulse 4.3.0 – GitHub-Reset und Neueinrichtung
+# Market Pulse 4.4.0 – GitHub-Reset und Neueinrichtung
 
-Diese Anleitung setzt das alte Repository vollständig zurück und veröffentlicht Market Pulse 4.3.0 in einem frisch angelegten Repository.
+Diese Anleitung setzt das alte Repository vollständig zurück und veröffentlicht Market Pulse 4.4.0 in einem frisch angelegten Repository.
 
 **Vorgesehenes GitHub-Konto:** `moonblade-glitch`  
 **Repository-Name:** `market-pulse`  
 **Neue Repository-Adresse:** https://github.com/moonblade-glitch/market-pulse  
 **GitHub-Pages-Adresse:** https://moonblade-glitch.github.io/market-pulse/  
-**Paket:** `Market-Pulse-v4.3.0-Komplettpaket.zip`
+**Paket:** `Market-Pulse-v4.4.0-Komplettpaket.zip`
 
 Wenn Owner und Repository-Name gleich bleiben, bleibt auch die übliche GitHub-Pages-Projektadresse gleich: `https://<owner>.github.io/<repositoryname>/`. Während du das alte Repository löschst und das neue veröffentlichst, kann die Website vorübergehend nicht erreichbar sein.
 
@@ -15,7 +15,7 @@ Wenn Owner und Repository-Name gleich bleiben, bleibt auch die übliche GitHub-P
 Das Löschen eines GitHub-Repositorys entfernt das Remote-Projekt und dessen Einstellungen. Issues, Pull Requests, Stars, Actions-Geheimnisse, Pages-Konfigurationen und sonstige Repository-Einstellungen werden nicht in das neue Repository übertragen. GitHub weist darauf hin, dass das Löschen grundsätzlich eine gefährliche Aktion ist; manche gelöschten Repositorys können innerhalb von 90 Tagen wiederhergestellt werden, darauf solltest du dich aber nicht verlassen.
 
 1. Lade das bisherige Repository bei Bedarf als ZIP herunter oder sichere den lokalen Ordner separat.
-2. Bewahre das neue `Market-Pulse-v4.3.0-Komplettpaket.zip` an einem Ort außerhalb des alten Projektordners auf.
+2. Bewahre das neue `Market-Pulse-v4.4.0-Komplettpaket.zip` an einem Ort außerhalb des alten Projektordners auf.
 3. Stelle sicher, dass du im richtigen GitHub-Konto angemeldet bist (`moonblade-glitch`).
 
 ## 1. Altes Repository löschen
@@ -59,8 +59,8 @@ Wichtig: Dieser Ordner ist jetzt mit dem neuen Remote-Repository verbunden. Verw
 
 ## 4. Paket entpacken und Projektdateien kopieren
 
-1. Entpacke `Market-Pulse-v4.3.0-Komplettpaket.zip`.
-2. Öffne den inneren Ordner `market-pulse-v4.3.0`.
+1. Entpacke `Market-Pulse-v4.4.0-Komplettpaket.zip`.
+2. Öffne den inneren Ordner `market-pulse-v4.4.0`.
 3. Markiere den gesamten Inhalt dieses Ordners: `.github`, `scripts`, `site`, `README.md`, `CHANGELOG.md` und `ANLEITUNG.md`.
 4. Kopiere den Inhalt in den frisch geklonten lokalen Ordner `market-pulse`.
 5. Wenn Windows fragt, ob `README.md` ersetzt werden soll, bestätige **Datei im Ziel ersetzen**.
@@ -95,7 +95,7 @@ Es dürfen keine alten Dateien wie `update-data.mjs`, alte Daten-JSONs, CNN-/AAI
 
 1. Zurück zu GitHub Desktop wechseln.
 2. Unter **Changes** sollten die neuen Projektdateien angezeigt werden.
-3. Als Summary eintragen: `Launch Market Pulse 4.3.0 Finance Toolkit`.
+3. Als Summary eintragen: `Launch Market Pulse 4.4.0 Finance Toolkit`.
 4. Auf **Commit to main** klicken.
 5. Danach **Push origin** anklicken.
 
@@ -107,7 +107,7 @@ Der Push auf `main` startet automatisch den neuen Deployment-Workflow.
 2. **Settings → Pages** öffnen.
 3. Unter **Build and deployment** bei **Source** die Option **GitHub Actions** auswählen.
 4. Es muss kein Branch und kein `/docs`-Ordner ausgewählt werden. Das Workflow-File veröffentlicht direkt den Ordner `site`.
-5. Unter **Actions** den Workflow **Market Pulse 4.3 - Deploy Static Toolkit** öffnen.
+5. Unter **Actions** den Workflow **Market Pulse 4.4 - Deploy Static Toolkit** öffnen.
 6. Den durch den Push gestarteten Lauf prüfen. Falls noch kein Lauf gestartet wurde, **Run workflow** auf Branch `main` auswählen.
 7. Beide Jobs müssen erfolgreich sein: `build-and-upload` und `deploy`.
 
@@ -163,13 +163,13 @@ Beispiel Bond ETF;765,44;800,00;30
 4. Bestätigen, dass die zwei Beispielpositionen in der Portfolio-Tabelle stehen.
 5. Mit **Import abbrechen** testen, dass ein abgebrochener Import keine Positionen hinzufügt.
 
-Der Import akzeptiert CSV-Bestandsübersichten bis 5 MB und 500 Datenzeilen. Eine Transaktionshistorie mit einzelnen Käufen/Verkäufen ist kein aktueller Depotbestand und wird nicht automatisch in Positionen umgerechnet. Bei Import werden nur die ausgewählten Spalten übernommen; die Originaldatei wird nicht gespeichert. Der Dateiinhalt liegt nur während der Spaltenzuordnung vorübergehend im Arbeitsspeicher und wird beim Import oder Abbruch verworfen. Nach Bestätigung liegen die übernommenen Positionen wie manuell eingegebene Werte im lokalen Browser-Speicher.
+Der Import akzeptiert CSV-Dateien bis 50 MB und 100.000 Datenzeilen. Der Parser arbeitet asynchron in Abschnitten und zeigt den Fortschritt an. Beide Portfolio-Tabellen zeigen 100 Zeilen pro Seite. Größere Portfolios werden lokal in IndexedDB gespeichert; die tatsächliche Kapazität hängt vom verfügbaren Browser-Speicher ab. Eine Transaktionshistorie mit einzelnen Käufen/Verkäufen ist kein aktueller Depotbestand und wird nicht automatisch in Positionen umgerechnet. Importiere nur Positionen, die noch im Depot gehalten werden; geschlossene Positionen gehören nicht in die Bestandsübersicht. Bei Import werden nur die ausgewählten Spalten übernommen; die Originaldatei wird nicht gespeichert. Der Dateiinhalt liegt nur während der Spaltenzuordnung vorübergehend im Arbeitsspeicher und wird beim Import oder Abbruch verworfen. Nach Bestätigung liegen die übernommenen Positionen wie manuell eingegebene Werte im lokalen Browser-Speicher.
 
 Wichtig: Die lokale Verarbeitung schützt nicht vor Schadsoftware, Browser-Erweiterungen mit weitreichenden Berechtigungen oder anderen Personen, die dasselbe Browserprofil verwenden.
 
 ## Lokale Portfolio-Speicherung nach dem Reset
 
-Die Portfolio-Positionen liegen ausschließlich im `localStorage` des jeweiligen Browsers. Der Speicher-Schlüssel bleibt über diese Version hinweg absichtlich stabil. Wenn du das neue Repository unter demselben Owner und Namen veröffentlichst und dieselbe Website-Adresse verwendest, bleiben die Daten im selben Browser-Profil normalerweise erhalten. Sie werden nicht mit GitHub synchronisiert.
+Die Portfolio-Positionen liegen ausschließlich lokal im Browser, vorrangig in `IndexedDB` und bei kleinen Portfolios zusätzlich in `localStorage`. Der Speicher-Schlüssel bleibt über diese Version hinweg absichtlich stabil. Wenn du das neue Repository unter demselben Owner und Namen veröffentlichst und dieselbe Website-Adresse verwendest, bleiben die Daten im selben Browser-Profil normalerweise erhalten. Sie werden nicht mit GitHub synchronisiert.
 
 Wenn du auch diese lokalen Portfolioangaben entfernen möchtest, öffne die Website und verwende im Portfolio-Bereich **Zurücksetzen**. Das Löschen des GitHub-Repositorys löscht nicht automatisch den lokalen Browser-Speicher.
 

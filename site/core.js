@@ -12,11 +12,16 @@
   }
 
 
-  // Parse a CSV entirely in memory. This helper has no network, storage, or DOM access.
-  function parseCsvDocument(content, { maxBytes = 5 * 1024 * 1024, maxDataRows = 500 } = {}) {
+  const CSV_MAX_BYTES = 50 * 1024 * 1024;
+  const CSV_MAX_DATA_ROWS = 100000;
+
+  function prepareCsvDocument(content, { maxBytes = CSV_MAX_BYTES, maxDataRows = CSV_MAX_DATA_ROWS } = {}) {
     if (typeof content !== 'string') throw new TypeError('Die CSV-Datei konnte nicht als Text gelesen werden.');
-    if (content.length > maxBytes) throw new RangeError('Die CSV-Datei ist größer als 5 MB.');
-    let text = content.replace(/^\uFEFF/, '');
+    const text = content.replace(/^\uFEFF/, '');
+    const byteLength = typeof TextEncoder !== 'undefined'
+      ? new TextEncoder().encode(text).byteLength
+      : text.length * 2;
+    if (byteLength > maxBytes) throw new RangeError(`Die CSV-Datei ist größer als ${Math.round(maxBytes / (1024 * 1024))} MB.`);
     if (text.includes('\u0000')) throw new Error('Die Datei scheint nicht als UTF-8-Text gespeichert zu sein. Bitte als CSV UTF-8 exportieren.');
     if (!text.trim()) throw new Error('Die CSV-Datei ist leer.');
 
@@ -37,11 +42,21 @@
       .sort((a, b) => b.count - a.count)[0];
     if (!delimiter || delimiter.count < 1) throw new Error('Kein CSV-Spaltentrenner gefunden. Erwartet werden Semikolon, Komma oder Tabulator.');
 
-    const rows = [];
-    let row = [];
-    let field = '';
-    let quoted = false;
-    for (let i = 0; i < text.length; i += 1) {
+    return {
+      text,
+      delimiter: delimiter.value,
+      maxDataRows,
+      rows: [],
+      row: [],
+      field: '',
+      quoted: false
+    };
+  }
+
+  function consumeCsvRange(state, start, end) {
+    const { text, delimiter, maxDataRows } = state;
+    let { row, field, quoted } = state;
+    for (let i = start; i < end; i += 1) {
       const char = text[i];
       if (quoted) {
         if (char === '"' && text[i + 1] === '"') { field += '"'; i += 1; }
@@ -49,27 +64,60 @@
         else field += char;
       } else if (char === '"' && field.length === 0) {
         quoted = true;
-      } else if (char === delimiter.value) {
+      } else if (char === delimiter) {
         row.push(field.trim()); field = '';
       } else if (char === '\n' || char === '\r') {
         if (char === '\r' && text[i + 1] === '\n') i += 1;
         row.push(field.trim()); field = '';
-        if (row.some(cell => cell !== '')) rows.push(row);
+        if (row.some(cell => cell !== '')) state.rows.push(row);
         row = [];
-        if (rows.length > maxDataRows + 1) throw new RangeError(`Die CSV-Datei enthält mehr als ${maxDataRows} Datenzeilen.`);
+        if (state.rows.length > maxDataRows + 1) throw new RangeError(`Die CSV-Datei enthält mehr als ${maxDataRows.toLocaleString('de-DE')} Datenzeilen.`);
       } else {
         field += char;
       }
     }
-    if (quoted) throw new Error('Die CSV-Datei enthält ein nicht geschlossenes Anführungszeichen.');
-    row.push(field.trim());
-    if (row.some(cell => cell !== '')) rows.push(row);
-    if (rows.length < 2) throw new Error('Die CSV-Datei benötigt eine Kopfzeile und mindestens eine Datenzeile.');
-    const headers = rows.shift().map((header, index) => header || `Spalte ${index + 1}`);
+    state.row = row;
+    state.field = field;
+    state.quoted = quoted;
+  }
+
+  function finalizeCsvDocument(state) {
+    if (state.quoted) throw new Error('Die CSV-Datei enthält ein nicht geschlossenes Anführungszeichen.');
+    state.row.push(state.field.trim());
+    if (state.row.some(cell => cell !== '')) state.rows.push(state.row);
+    if (state.rows.length < 2) throw new Error('Die CSV-Datei benötigt eine Kopfzeile und mindestens eine Datenzeile.');
+    const headers = state.rows.shift().map((header, index) => header || `Spalte ${index + 1}`);
     if (headers.length < 2) throw new Error('Die CSV-Datei enthält weniger als zwei Spalten.');
-    if (rows.length > maxDataRows) throw new RangeError(`Die CSV-Datei enthält mehr als ${maxDataRows} Datenzeilen.`);
-    const normalizedRows = rows.map(values => headers.map((_, index) => values[index] ?? ''));
-    return { delimiter: delimiter.value, headers, rows: normalizedRows };
+    const dataRows = state.rows;
+    if (dataRows.length > state.maxDataRows) throw new RangeError(`Die CSV-Datei enthält mehr als ${state.maxDataRows.toLocaleString('de-DE')} Datenzeilen.`);
+    const normalizedRows = dataRows.map(values => headers.map((_, index) => values[index] ?? ''));
+    return { delimiter: state.delimiter, headers, rows: normalizedRows };
+  }
+
+  function parseCsvDocument(content, options = {}) {
+    const state = prepareCsvDocument(content, options);
+    consumeCsvRange(state, 0, state.text.length);
+    return finalizeCsvDocument(state);
+  }
+
+  async function parseCsvDocumentAsync(content, options = {}, onProgress = () => {}) {
+    const state = prepareCsvDocument(content, options);
+    const textLength = state.text.length;
+    const chunkSize = Math.max(32768, Math.min(262144, Number(options.chunkSize) || 196608));
+    onProgress(0);
+    for (let start = 0; start < textLength;) {
+      let end = Math.min(textLength, start + chunkSize);
+      // Keep CRLF and escaped/closing quote pairs together when they straddle a chunk boundary.
+      if (end < textLength && (state.text[end - 1] === '\r' || state.text[end - 1] === '\"')) end += 1;
+      consumeCsvRange(state, start, end);
+      onProgress(Math.min(99, Math.round(end / textLength * 100)));
+      start = end;
+      // Yield to the browser between chunks so the progress indicator and page remain responsive.
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    const parsed = finalizeCsvDocument(state);
+    onProgress(100);
+    return parsed;
   }
 
   function parseLocalizedNumber(value) {
@@ -228,5 +276,5 @@
     }));
   }
 
-  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseLocalizedNumber };
+  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseCsvDocumentAsync, parseLocalizedNumber, CSV_MAX_BYTES, CSV_MAX_DATA_ROWS };
 });

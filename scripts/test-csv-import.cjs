@@ -67,11 +67,15 @@ class FakeElement {
       setItem: (key, value) => localStore.set(key, value),
       removeItem: key => localStore.delete(key)
     },
-    Intl, Math, Number, String, Array, Object, JSON, Date, Set, console, Promise
+    Intl, Math, Number, String, Array, Object, JSON, Date, Set, console, Promise, setTimeout, clearTimeout
   };
   vm.runInNewContext(app, context, { timeout: 5000 });
 
   const fileInput = elements.get('portfolio-csv-file');
+  fileInput.files = [{ name: 'zu-gross.csv', size: 50 * 1024 * 1024 + 1, type: 'text/csv', text: async () => 'A;B\n1;2' }];
+  await fileInput.listeners.change({ target: fileInput });
+  assert.ok(elements.get('csv-import-message').textContent.includes('50 MB'), 'Files larger than 50 MB should be rejected with a clear message.');
+
   fileInput.files = [{
     name: 'beispiel-depot.csv', size: 120, type: 'text/csv',
     text: async () => '\uFEFFWertpapier;Marktwert EUR;Einstandswert EUR;Zielgewichtung\r\n"World ETF; Acc";1.234,56;1.500,00;70\r\nBond ETF;765,44;800,00;30'
@@ -85,6 +89,7 @@ class FakeElement {
   assert.equal(elements.get('csv-import-button').disabled, false, 'Valid rows should enable import.');
   assert.ok(elements.get('csv-preview-rows').innerHTML.includes('1.234,56'), 'The preview should format German decimal values.');
   assert.ok(elements.get('csv-preview-rows').innerHTML.includes('1.500,00'), 'The preview should include acquisition costs.');
+  assert.equal(elements.get('csv-import-progress-bar').value, 100, 'The CSV progress indicator should reach 100% after parsing.');
   elements.get('csv-import-button').listeners.click();
   const saved = JSON.parse(localStore.get('marketPulsePortfolioV4'));
   assert.equal(saved.length, 2, 'Only the two mapped positions should be saved.');
@@ -95,5 +100,15 @@ class FakeElement {
   assert.equal(saved[1].currentValue, 765.44);
   assert.equal(saved[1].costBasis, 800);
   assert.equal(elements.get('portfolio-rows').innerHTML.includes('World ETF; Acc'), true);
-  console.log('CSV UI TEST OK: selected file parsed locally, name/market value/acquisition cost/target columns mapped, preview rendered, only mapped holdings stored locally.');
+
+  const manyLines = ['Wertpapier;Marktwert EUR;Einstandswert EUR;Zielgewichtung'];
+  for (let i = 0; i < 600; i += 1) manyLines.push(`Test ETF ${i + 1};${i + 10},00;${i + 12},00;`);
+  fileInput.files = [{ name: 'broker-bestand.csv', size: manyLines.join('\r\n').length, type: 'text/csv', text: async () => manyLines.join('\r\n') }];
+  await fileInput.listeners.change({ target: fileInput });
+  assert.equal(elements.get('csv-import-button').disabled, false, 'A CSV with more than 500 valid positions should be accepted.');
+  elements.get('csv-import-button').listeners.click();
+  const expandedSaved = JSON.parse(localStore.get('marketPulsePortfolioV4'));
+  assert.equal(expandedSaved.length, 602, 'All 600 imported positions should be kept; no hidden 500-row truncation.');
+  assert.equal(elements.get('portfolio-page-status').textContent.includes('602 Positionen'), true, 'Large portfolios should use the position pager.');
+  console.log('CSV UI TEST OK: local file selection, mapped columns, >500 positions, paged portfolio display, and local-only storage.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

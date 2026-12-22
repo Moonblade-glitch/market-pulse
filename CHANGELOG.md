@@ -1,4 +1,15 @@
-# Changelog – Market Pulse 4.3.0
+# Changelog – Market Pulse 4.4.0
+
+## 4.4.0
+- CSV-Importgrenze von 5 MB / 500 Zeilen auf 50 MB / 100.000 Datenzeilen erhöht.
+- CSV-Parser um asynchrone Verarbeitung in Abschnitten mit Fortschrittsanzeige erweitert, damit größere Dateien die Oberfläche weniger stark blockieren.
+- Die CSV-Zuordnung übernimmt alle passenden Datenzeilen; die frühere stille Begrenzung auf 500 importierte Positionen wurde entfernt.
+- Portfolio- und Rebalancing-Tabellen zeigen 100 Positionen je Seite statt tausende Eingabe- und Vergleichszeilen gleichzeitig in den DOM zu schreiben.
+- Allokationsdiagramm und Legende zeigen die 20 größten Positionen und fassen alle weiteren Positionen zusammen.
+- Größere Portfolio-Bestände werden lokal in IndexedDB gespeichert; vorhandene localStorage-Portfolios aus früheren 4.x-Versionen werden bei der ersten Nutzung migriert.
+- Kleine Bestände werden zusätzlich mit dem bisherigen localStorage-Schlüssel gespiegelt; bei sehr großen Beständen wird diese Kopie entfernt, um das localStorage-Quota-Limit zu vermeiden.
+- Fortschritts- und Speicherhinweise, README und ANLEITUNG aktualisiert.
+- Tests für 100.000 CSV-Datenzeilen, asynchrone Fortschrittsmeldungen, das Ende der 500-Positionen-Begrenzung und Tabellen-Paginierung ergänzt.
 
 ## 4.3.0
 - Portfolio um optionalen Einstandswert pro Position erweitert.
@@ -10,7 +21,7 @@
 - CSV-Import um optionale Einstandswert-Spalte erweitert, inklusive automatischer Spaltenerkennung und lokaler Vorschau.
 - Cheat-Sheet-, Harmonic- und Kennzahlen-Erklärtexte sowie Tabellenhinweise vergrößert und mit höherer Zeilenhöhe lesbarer gemacht.
 - Tests um das 3,33%-zu-5%-Break-even-Beispiel, unrealisierten Verlust, Rebalancing bei Break-even, unvollständige Einstandsdaten und CSV-Einstandswertimport erweitert.
-- README, ANLEITUNG, Cache-Busting und GitHub-Workflow auf 4.3.0 aktualisiert.
+- README, ANLEITUNG, Cache-Busting und GitHub-Workflow auf 4.4.0 aktualisiert.
 
 ## 4.2.0
 - CSV-Import für Bestandsübersichten im Portfolio ergänzt.

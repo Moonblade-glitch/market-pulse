@@ -75,6 +75,27 @@ assert.equal(Core.parseLocalizedNumber('1,234.56 USD'), 1234.56);
 assert.equal(Core.parseLocalizedNumber('(123,45)'), -123.45);
 assert.equal(Core.parseLocalizedNumber('—'), null);
 assert.throws(() => Core.parseCsvDocument('Wertpapier;Marktwert'), /mindestens eine Datenzeile/);
-assert.throws(() => Core.parseCsvDocument('A;B\n1;2', { maxBytes: 2 }), /größer als 5 MB/);
+assert.throws(() => Core.parseCsvDocument('A;B\n1;2', { maxBytes: 2 }), error => error instanceof RangeError && /größer als/.test(error.message));
+assert.equal(Core.CSV_MAX_BYTES, 50 * 1024 * 1024);
+assert.equal(Core.CSV_MAX_DATA_ROWS, 100000);
+
+(async () => {
+  const largeCsv = 'Wertpapier;Marktwert EUR\n' + Array.from({ length: 100000 }, (_, i) => `ETF ${i + 1};${i + 1},00`).join('\n');
+  const progressValues = [];
+  const largeParsed = await Core.parseCsvDocumentAsync(largeCsv, {}, value => progressValues.push(value));
+  assert.equal(largeParsed.rows.length, 100000, 'The async parser must accept 100,000 data rows.');
+  assert.equal(largeParsed.rows[99999][0], 'ETF 100000');
+  assert.equal(progressValues[0], 0);
+  assert.equal(progressValues[progressValues.length - 1], 100);
+  const boundaryPrefix = 'Name;Value\n';
+  const boundaryXCount = 32768 - 1 - (boundaryPrefix.length + 1);
+  const boundaryName = `${'x'.repeat(boundaryXCount)}\"x`;
+  const boundaryCsv = `${boundaryPrefix}\"${'x'.repeat(boundaryXCount)}\"\"x\";1\nShort;2`;
+  const boundaryParsed = await Core.parseCsvDocumentAsync(boundaryCsv, { chunkSize: 32768 });
+  assert.equal(boundaryParsed.rows[0][0], boundaryName, 'Quoted escaped quotes across a parser chunk boundary must remain intact.');
+  const tooManyRows = 'A;B\n' + Array.from({ length: 100001 }, (_, i) => `R${i};${i}`).join('\n');
+  await assert.rejects(() => Core.parseCsvDocumentAsync(tooManyRows), /mehr als 100\.000 Datenzeilen/);
+  console.log('ASYNC CSV SCALE TEST OK: 50 MB / 100,000-row defaults, yielding parser, progress callbacks, and row safety limit.');
+})().catch(error => { console.error(error); process.exitCode = 1; });
 
 console.log('CORE TEST OK: current/break-even portfolio weighting, rebalancing, P&L, compound interest, EUR/USD, macro, and local CSV parser/number formats.');

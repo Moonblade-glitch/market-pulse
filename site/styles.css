@@ -78,7 +78,7 @@ body.js-ready.sector-open .feature-grid{display:none}
 @media(max-width:420px){.top-nav a{font-size:10px;padding:7px 8px}.brand{font-size:14px}.feature-title{font-size:13px}.feature-copy{font-size:10px}}
 
 
-/* 4.3.0: acquisition-cost / break-even portfolio comparison and larger long-form reading text */
+/* 4.4.0: acquisition-cost / break-even portfolio comparison and larger long-form reading text */
 .portfolio-investment-summary{margin-top:11px;padding:13px 15px;border:1px solid rgba(79,224,161,.2);border-radius:9px;background:rgba(79,224,161,.055);color:#c3d6d5;font-size:13px;line-height:1.75}
 #breakeven-status{margin-top:10px}
 .target-table{min-width:1120px}
@@ -110,3 +110,16 @@ body.js-ready.sector-open .feature-grid{display:none}
   .cheat-card small,.mini-info p,.cheat-note,.harmonic-overview p,.reference-links{font-size:12px;line-height:1.75}
   .portfolio-investment-summary{font-size:12px;line-height:1.7}
 }
+
+
+/* 4.4.0: large local CSV imports, progress feedback and paged portfolio tables */
+.csv-import-progress{display:grid;grid-template-columns:minmax(160px,1fr) auto;align-items:center;gap:12px;padding:9px 11px;border:1px solid rgba(79,224,161,.22);border-radius:8px;background:rgba(79,224,161,.06);color:#b4e8d0;font-size:12px}
+.csv-import-progress-track{width:100%;min-width:100px}
+.csv-import-progress progress{display:block;width:100%;height:10px;overflow:hidden;border:0;border-radius:20px;accent-color:#4fe0a1}
+.csv-import-progress progress::-webkit-progress-bar{background:rgba(165,180,210,.16);border-radius:20px}
+.csv-import-progress progress::-webkit-progress-value{background:#4fe0a1;border-radius:20px}
+.csv-import-progress progress::-moz-progress-bar{background:#4fe0a1;border-radius:20px}
+.table-pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding:11px 4px 2px;color:#aab7cf;font-size:12px}
+.table-pagination .button{padding:7px 12px;font-size:12px}
+.table-pagination .button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:560px){.csv-import-progress{grid-template-columns:1fr}.table-pagination{gap:7px;flex-wrap:wrap}.table-pagination .button{padding:7px 9px}}
