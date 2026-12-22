@@ -1,0 +1,296 @@
+(() => {
+  'use strict';
+
+  const Core = window.MarketPulseCore;
+  if (!Core) throw new Error('MarketPulseCore wurde nicht geladen.');
+  const $ = (id) => document.getElementById(id);
+  // Intentionally keep this stable across 4.x releases: a same-origin GitHub repo reset should not erase the user's browser-local portfolio.
+  const STORAGE_KEY = 'marketPulsePortfolioV4';
+  const COLORS = ['#9b83ff', '#4fe0a1', '#49d7ed', '#ffb15c', '#ff73b7', '#69aaff', '#d2a6ff', '#8dcf8b', '#e58a76', '#a8b7d5'];
+  const EUR = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const EUR2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const USD2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const NUM2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let positionRows = loadPortfolio();
+  let positionCounter = 0;
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  }
+  function numberValue(id, fallback = 0) {
+    const element = $(id);
+    if (!element) return fallback;
+    const parsed = Number(String(element.value).replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+  function setText(id, value) { const node = $(id); if (node) node.textContent = value; }
+  function signed(value, formatter = (n) => NUM2.format(n)) { return `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatter(Math.abs(value))}`; }
+  function loadPortfolio() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((row) => row && typeof row === 'object').map((row, i) => ({
+        id: String(row.id || `saved-${i}`),
+        name: String(row.name || ''),
+        currentValue: Math.max(0, Number(row.currentValue) || 0),
+        targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0)
+      }));
+    } catch { return []; }
+  }
+  function savePortfolio() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(positionRows));
+      setText('portfolio-save-status', 'Gespeichert in diesem Browser · nicht an einen Server übertragen.');
+    } catch {
+      setText('portfolio-save-status', 'Lokale Speicherung ist in diesem Browser deaktiviert. Die Berechnung funktioniert bis zum Neuladen trotzdem.');
+    }
+  }
+  function newPosition() {
+    positionCounter += 1;
+    return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentValue: 0, targetPct: '' };
+  }
+  function renderPortfolioRows() {
+    const body = $('portfolio-rows');
+    if (!positionRows.length) {
+      body.innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr>';
+      return;
+    }
+    body.innerHTML = positionRows.map((row) => `<tr data-row-id="${escapeHtml(row.id)}">
+      <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="z. B. MSCI World ETF" aria-label="Name der Position"></td>
+      <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="currentValue" value="${escapeHtml(row.currentValue)}" aria-label="Aktueller Wert in Euro"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.1" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Optional" aria-label="Zielgewichtung in Prozent"></td>
+      <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen" title="Position entfernen">×</button></td>
+    </tr>`).join('');
+  }
+  function renderPortfolio() {
+    const result = Core.calculatePortfolio(positionRows);
+    setText('portfolio-total', EUR.format(result.total));
+    setText('portfolio-count', String(result.count));
+    setText('donut-total', EUR.format(result.total));
+    if (result.top && result.top.currentValue > 0) {
+      setText('portfolio-top', result.top.name.length > 18 ? `${result.top.name.slice(0, 17)}…` : result.top.name);
+      setText('portfolio-top-weight', `${NUM2.format(result.top.currentPct)} % des Portfolios`);
+    } else {
+      setText('portfolio-top', '—');
+      setText('portfolio-top-weight', 'Noch keine Allokation');
+    }
+    setText('portfolio-top3', result.total > 0 ? `${NUM2.format(result.top3Pct)} %` : '—');
+    setText('portfolio-concentration', result.total > 0 ? (result.hhi >= 2500 ? 'Hohe Konzentration' : result.hhi >= 1500 ? 'Mittlere Konzentration' : 'Breit verteilt') : 'Noch keine Daten');
+
+    const invested = result.positions.filter((row) => row.currentValue > 0).sort((a, b) => b.currentValue - a.currentValue);
+    const total = invested.reduce((sum, row) => sum + row.currentValue, 0);
+    if (total > 0) {
+      let cursor = 0;
+      const slices = invested.map((row) => {
+        const start = cursor;
+        cursor += row.currentPct;
+        return `${COLORS[invested.indexOf(row) % COLORS.length]} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`;
+      });
+      $('portfolio-donut').style.background = `conic-gradient(${slices.join(',')})`;
+      $('portfolio-legend').innerHTML = invested.map((row, index) => `<div class="legend-item"><i style="background:${COLORS[index % COLORS.length]}"></i><span title="${escapeHtml(row.name)}">${escapeHtml(row.name.length > 18 ? `${row.name.slice(0, 17)}…` : row.name)}</span><b>${NUM2.format(row.currentPct)}%</b></div>`).join('');
+    } else {
+      $('portfolio-donut').style.background = 'conic-gradient(#2c3850 0 100%)';
+      $('portfolio-legend').innerHTML = '<span class="legend-empty">Positionen hinzufügen, um die Verteilung zu sehen.</span>';
+    }
+
+    const targetStatus = $('target-status');
+    if (!result.hasTargets) {
+      targetStatus.className = 'target-status';
+      targetStatus.textContent = 'Hinterlege Zielgewichtungen für deine Positionen. Die Summe sollte 100 % ergeben.';
+    } else if (!result.targetsComplete) {
+      targetStatus.className = 'target-status warning';
+      targetStatus.textContent = 'Zielgewichtungen sind noch nicht für alle Positionen hinterlegt. Ergänze die fehlenden Werte.';
+    } else if (!result.targetsValid) {
+      targetStatus.className = 'target-status warning';
+      targetStatus.textContent = `Deine Zielgewichtungen ergeben ${NUM2.format(result.targetSum)} %. Für einen korrekten Rebalancing-Vergleich müssen es 100 % sein.`;
+    } else {
+      targetStatus.className = 'target-status success';
+      targetStatus.textContent = 'Zielgewichtung vollständig: 100 %. Die Wertdifferenzen zeigen, welche Positionen rechnerisch auf- oder abgebaut werden müssten.';
+    }
+
+    const targetBody = $('target-rows');
+    const targetRows = result.positions.filter((row) => row.name || row.currentValue > 0);
+    if (!targetRows.length) {
+      targetBody.innerHTML = '<tr><td colspan="6" class="empty-table">Noch kein Zielportfolio definiert.</td></tr>';
+    } else {
+      targetBody.innerHTML = targetRows.map((row) => {
+        const target = row.targetPct === null ? null : row.targetPct;
+        const deviation = target === null || result.total <= 0 ? null : target - row.currentPct;
+        const gap = result.targetsValid && target !== null ? result.total * target / 100 - row.currentValue : null;
+        const width = deviation === null ? 0 : Math.min(100, Math.abs(deviation) * 2.2);
+        return `<tr><td>${escapeHtml(row.name)}</td><td>${NUM2.format(row.currentPct)} %</td><td>${target === null ? '—' : `${NUM2.format(target)} %`}</td>
+          <td class="${deviation === null ? '' : deviation >= 0 ? 'delta-positive' : 'delta-negative'}">${deviation === null ? '—' : `${signed(deviation)} pp`}</td>
+          <td class="${gap === null ? '' : gap >= 0 ? 'delta-positive' : 'delta-negative'}">${gap === null ? '—' : signed(gap, (n) => EUR2.format(n))}</td>
+          <td><div class="deviation-track" title="Abweichung ${deviation === null ? 'nicht verfügbar' : `${NUM2.format(deviation)} Prozentpunkte`}"><span style="width:${width}%"></span></div></td></tr>`;
+      }).join('');
+    }
+  }
+
+  function drawCompoundChart(series, years) {
+    const container = $('compound-chart');
+    const width = 920, height = 265, left = 76, right = 22, top = 18, bottom = 38;
+    const plotW = width - left - right, plotH = height - top - bottom;
+    const maxValue = Math.max(1, ...series.flatMap((s) => s.result.points.map((p) => p.value)));
+    const y = (value) => top + plotH - (value / maxValue) * plotH;
+    const x = (year) => left + (year / years) * plotW;
+    const grid = Array.from({ length: 5 }, (_, i) => {
+      const value = maxValue * i / 4;
+      const yy = y(value);
+      const label = value >= 1e6 ? `${(value / 1e6).toFixed(1).replace('.', ',')} Mio.` : value >= 1000 ? `${Math.round(value / 1000)} Tsd.` : Math.round(value).toString();
+      return `<line x1="${left}" y1="${yy}" x2="${width - right}" y2="${yy}" stroke="rgba(165,180,210,.13)" stroke-width="1"/><text x="${left - 10}" y="${yy + 4}" text-anchor="end" fill="#8190aa" font-size="10">${label}</text>`;
+    }).join('');
+    const tickYears = [...new Set([0, Math.round(years / 4), Math.round(years / 2), Math.round(years * 3 / 4), years])];
+    const xTicks = tickYears.map((year) => `<line x1="${x(year)}" y1="${top}" x2="${x(year)}" y2="${height - bottom}" stroke="rgba(165,180,210,.07)"/><text x="${x(year)}" y="${height - 13}" text-anchor="middle" fill="#8190aa" font-size="10">${year} J.</text>`).join('');
+    const paths = series.map((item) => {
+      const points = item.result.points.map((point) => `${x(point.year)},${y(point.value)}`).join(' ');
+      return `<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="${item.name === 'Basis' ? 3.2 : 2.2}" stroke-linecap="round" stroke-linejoin="round" ${item.name === 'Basis' ? '' : 'stroke-dasharray="6 5"'}/>`;
+    }).join('');
+    container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Drei Vermögensszenarien über ${years} Jahre">
+      ${grid}${xTicks}${paths}<text x="${left + plotW / 2}" y="${height - 1}" text-anchor="middle" fill="#7887a1" font-size="9">Laufzeit</text></svg>`;
+  }
+
+  function renderCompound() {
+    const start = Math.max(0, numberValue('compound-start', 10000));
+    const monthly = Math.max(0, numberValue('compound-monthly', 250));
+    const annualReturn = Math.max(-50, Math.min(100, numberValue('compound-return', 7)));
+    const years = Math.max(1, Math.min(60, Math.round(numberValue('compound-years', 30))));
+    const inflation = Math.max(0, Math.min(30, numberValue('compound-inflation', 2))) / 100;
+    const scenarioDefs = [
+      { name: 'Defensiv', rate: Math.max(-95, annualReturn - 2), color: '#ffb15c' },
+      { name: 'Basis', rate: annualReturn, color: '#9b83ff' },
+      { name: 'Optimistisch', rate: Math.min(100, annualReturn + 2), color: '#4fe0a1' }
+    ];
+    const series = scenarioDefs.map((item) => ({ ...item, result: Core.simulateCompound({ startCapital: start, monthlyContribution: monthly, annualReturnPct: item.rate, years }) }));
+    const base = series[1].result;
+    const realValue = base.finalValue / Math.pow(1 + inflation, years);
+    setText('compound-final', EUR.format(base.finalValue));
+    setText('compound-real', `Kaufkraft heute bei ${NUM2.format(inflation * 100)} % Inflation: ${EUR.format(realValue)}`);
+    setText('compound-invested', EUR.format(base.invested));
+    setText('compound-gain', EUR.format(base.gain));
+    drawCompoundChart(series, years);
+    $('compound-scenario-summary').innerHTML = series.map((item) => `<div class="scenario-result"><span>${item.name} · ${NUM2.format(item.rate)} % p. a.</span><strong>${EUR.format(item.result.finalValue)}</strong><small>Wertzuwachs ${EUR.format(item.result.gain)}</small></div>`).join('');
+  }
+
+  function renderFx() {
+    const input = {
+      eurAmount: Math.max(0, numberValue('fx-eur', 1000)),
+      buyRate: numberValue('fx-buy', 1.15),
+      sellRate: numberValue('fx-sell', 1.10),
+      feePct: Math.max(0, Math.min(10, numberValue('fx-fee', 0)))
+    };
+    if (input.buyRate <= 0 || input.sellRate <= 0) {
+      setText('fx-explanation', 'Bitte gib für Kauf- und Verkaufskurs jeweils einen Wert größer als 0 ein.');
+      return;
+    }
+    const result = Core.convertEurUsd(input);
+    setText('fx-start-value', EUR2.format(result.eurStart));
+    setText('fx-usd-value', USD2.format(result.usdReceived));
+    setText('fx-end-value', EUR2.format(result.eurReturned));
+    const profit = $('fx-profit');
+    profit.textContent = signed(result.profit, (n) => EUR2.format(n));
+    profit.classList.toggle('negative', result.profit < 0);
+    const pct = $('fx-profit-pct');
+    pct.textContent = signed(result.profitPct, (n) => `${NUM2.format(n)} %`);
+    pct.classList.toggle('negative', result.profitPct < 0);
+    if (input.sellRate < input.buyRate) {
+      setText('fx-explanation', `EUR/USD ist von ${NUM2.format(input.buyRate)} auf ${NUM2.format(input.sellRate)} gefallen (${signed(result.rateMovePct, (n) => `${NUM2.format(n)} %`)}). Der Euro ist schwächer geworden. Dein USD-Guthaben ist beim Rücktausch mehr Euro wert; der reine Währungseffekt beträgt ${signed(result.profitPct, (n) => `${NUM2.format(n)} %`)} nach den eingestellten Gebühren.`);
+    } else if (input.sellRate > input.buyRate) {
+      setText('fx-explanation', `EUR/USD ist von ${NUM2.format(input.buyRate)} auf ${NUM2.format(input.sellRate)} gestiegen (${signed(result.rateMovePct, (n) => `${NUM2.format(n)} %`)}). Der Euro ist stärker geworden. Dein USD-Guthaben ist beim Rücktausch weniger Euro wert.`);
+    } else {
+      setText('fx-explanation', input.feePct > 0 ? `Der Wechselkurs ist unverändert. Der Unterschied entsteht nur durch die eingestellten Gebühren von ${NUM2.format(input.feePct)} % je Umtausch.` : 'Der Wechselkurs ist unverändert. Ohne Gebühren entsteht weder ein Währungsgewinn noch ein Währungsverlust.');
+    }
+  }
+
+  function renderMacro() {
+    const result = Core.macroBias({ rates: $('macro-rates').value, inflation: $('macro-inflation').value, growth: $('macro-growth').value });
+    const symbols = { up: '↑', down: '↓', flat: '↔' };
+    $('macro-results').innerHTML = result.map((item) => `<article class="macro-result"><div class="macro-result-head"><strong>${escapeHtml(item.asset)}</strong><span class="bias ${item.direction}">${symbols[item.direction]} ${item.label}</span></div><p>${escapeHtml(item.notes)}</p></article>`).join('');
+  }
+
+  const knowledge = [
+    ['Bewertung','KGV / P/E','Aktienkurs geteilt durch Gewinn je Aktie. Zeigt, wie viel Anleger für einen Euro Jahresgewinn bezahlen. Nur zusammen mit Wachstum, Bilanz und Branche sinnvoll.'],
+    ['Bewertung','Forward-KGV','Kurs im Verhältnis zum erwarteten Gewinn der nächsten zwölf Monate. Beruht auf Schätzungen und kann bei Gewinnrevisionen schnell kippen.'],
+    ['Bewertung','PEG','KGV geteilt durch erwartete Gewinnwachstumsrate. Soll Bewertung und Wachstum verbinden; die Aussage hängt stark vom Prognosezeitraum und der Wachstumsannahme ab.'],
+    ['Bewertung','KBV / P/B','Marktkapitalisierung im Verhältnis zum bilanziellen Eigenkapital. Besonders bei Banken und kapitalintensiven Unternehmen relevant; immaterielle Werte können den Vergleich verzerren.'],
+    ['Profitabilität','ROE','Eigenkapitalrendite: Jahresüberschuss im Verhältnis zum durchschnittlichen Eigenkapital. Hoher ROE kann auch durch hohe Verschuldung entstehen.'],
+    ['Profitabilität','ROIC','Rendite auf das investierte Kapital. Misst, wie effizient ein Unternehmen das eingesetzte Kapital verzinst. Ein ROIC dauerhaft über den Kapitalkosten kann Wert schaffen.'],
+    ['Profitabilität','EBITDA-Marge','EBITDA geteilt durch Umsatz. Zeigt die operative Ertragskraft vor Zinsen, Steuern und Abschreibungen; Investitionen und Working Capital fehlen.'],
+    ['Bewertung','EV/EBITDA','Unternehmenswert inklusive Nettofinanzschulden im Verhältnis zum EBITDA. Hilft beim Vergleich unterschiedlicher Kapitalstrukturen, ignoriert aber Investitionsbedarf.'],
+    ['Cashflow','Free Cash Flow (FCF)','Operativer Cashflow abzüglich Investitionsausgaben. Zeigt, wie viel Geld nach laufendem Geschäft und Investitionen grundsätzlich übrig bleibt.'],
+    ['Cashflow','FCF-Rendite','Free Cash Flow geteilt durch Marktkapitalisierung. Setzt den frei verfügbaren Cashflow ins Verhältnis zum Börsenwert.'],
+    ['Bilanz','Debt-to-Equity','Verhältnis von Fremdkapital zu Eigenkapital. Hohe Werte können auf größere finanzielle Hebelwirkung und höhere Zins-/Refinanzierungsrisiken hindeuten.'],
+    ['Bilanz','Net Debt / EBITDA','Nettoverschuldung geteilt durch EBITDA. Grobe Kennzahl zur Schuldentragfähigkeit; bei Banken und stark zyklischen Firmen nur eingeschränkt aussagekräftig.'],
+    ['Dividende','Dividendenrendite','Jährliche Dividende je Aktie geteilt durch Aktienkurs. Eine hohe Rendite ist nicht automatisch attraktiv; der Kurs kann wegen erwarteter Probleme gefallen sein.'],
+    ['Dividende','Ausschüttungsquote','Ausgeschüttete Dividende im Verhältnis zum Gewinn oder Cashflow. Zeigt, welcher Anteil ausgeschüttet wird und wie viel im Unternehmen bleibt.'],
+    ['Rendite','CAGR','Annualisierte Wachstumsrate über einen Zeitraum. Glättet den Weg zwischen Anfangs- und Endwert und zeigt nicht die zwischenzeitliche Volatilität.'],
+    ['Risiko','Volatilität','Statistische Schwankungsbreite von Renditen, oft als annualisierte Standardabweichung. Sie misst Schwankung, nicht die Richtung oder das maximale Verlustrisiko.'],
+    ['Risiko','Maximum Drawdown','Größter prozentualer Rückgang von einem zwischenzeitlichen Hoch bis zum folgenden Tief. Zeigt die tiefste historische Verlustphase einer Zeitreihe.'],
+    ['Risiko','Sharpe Ratio','Überschussrendite gegenüber dem risikofreien Zins geteilt durch Volatilität. Höher bedeutet mehr Rendite je Einheit Schwankung – abhängig vom Zeitraum und Vergleich.'],
+    ['Makro','Nominalzins','Vertraglicher oder ausgewiesener Zins ohne Abzug der Inflation. Die reale Kaufkraftentwicklung kann deutlich davon abweichen.'],
+    ['Makro','Realzins / Realrendite','Nominalzins abzüglich Inflation beziehungsweise Inflationserwartung. Näherungsweise zeigt er, wie sich die Kaufkraft eines verzinsten Betrags entwickelt.'],
+    ['Makro','Yield Curve / Zinskurve','Stellt Renditen von Anleihen gleicher Bonität über verschiedene Laufzeiten dar. Eine inverse Kurve wird häufig als Rezessionswarnsignal beobachtet, ist aber keine sichere Prognose.'],
+    ['Makro','Credit Spread','Renditeaufschlag eines Unternehmens- oder Hochzinsanleihe-Segments gegenüber einer vergleichbaren Staatsanleihe. Steigende Spreads signalisieren oft höhere wahrgenommene Kreditrisiken.'],
+    ['Fonds','TER','Laufende Gesamtkostenquote eines Fonds pro Jahr. Sie deckt nicht sämtliche Handelskosten oder die tatsächliche Tracking Difference ab.'],
+    ['Fonds','Tracking Difference','Abweichung der Fondsrendite von der Rendite des Vergleichsindex über einen Zeitraum. Enthält die Wirkung von Kosten, Steuern, Replikation und Wertpapierleihe.']
+  ];
+
+  function renderKnowledge(filter = '') {
+    const query = filter.trim().toLocaleLowerCase('de-DE');
+    const items = knowledge.filter((item) => item.join(' ').toLocaleLowerCase('de-DE').includes(query));
+    $('knowledge-grid').innerHTML = items.map(([group, title, description]) => `<article class="knowledge-card"><span class="knowledge-group">${escapeHtml(group.toUpperCase())}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(description)}</p></article>`).join('');
+    $('knowledge-empty').classList.toggle('hidden', items.length > 0);
+  }
+
+  function bindEvents() {
+    $('add-position').addEventListener('click', () => {
+      positionRows.push(newPosition());
+      savePortfolio(); renderPortfolioRows(); renderPortfolio();
+      const inputs = $('portfolio-rows').querySelectorAll('input[data-field="name"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    });
+    $('clear-portfolio').addEventListener('click', () => {
+      if (!positionRows.length) return;
+      if (!window.confirm('Alle lokal gespeicherten Portfolio-Positionen löschen?')) return;
+      positionRows = [];
+      try { localStorage.removeItem(STORAGE_KEY); } catch { /* local storage may be disabled */ }
+      renderPortfolioRows(); renderPortfolio();
+      setText('portfolio-save-status', 'Lokales Portfolio wurde zurückgesetzt.');
+    });
+    $('portfolio-rows').addEventListener('input', (event) => {
+      const input = event.target.closest('input[data-field]');
+      if (!input) return;
+      const row = positionRows.find((item) => item.id === input.closest('tr')?.dataset.rowId);
+      if (!row) return;
+      const field = input.dataset.field;
+      if (field === 'name') row.name = input.value;
+      if (field === 'currentValue') row.currentValue = Math.max(0, Number(input.value) || 0);
+      if (field === 'targetPct') row.targetPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
+      savePortfolio(); renderPortfolio();
+    });
+    $('portfolio-rows').addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-remove]');
+      if (!button) return;
+      positionRows = positionRows.filter((row) => row.id !== button.dataset.remove);
+      savePortfolio(); renderPortfolioRows(); renderPortfolio();
+    });
+
+    ['compound-start', 'compound-monthly', 'compound-return', 'compound-years', 'compound-inflation'].forEach((id) => $(id).addEventListener('input', renderCompound));
+    ['fx-eur', 'fx-buy', 'fx-sell', 'fx-fee'].forEach((id) => $(id).addEventListener('input', renderFx));
+    ['macro-rates', 'macro-inflation', 'macro-growth'].forEach((id) => $(id).addEventListener('change', renderMacro));
+    $('knowledge-search').addEventListener('input', (event) => renderKnowledge(event.target.value));
+  }
+
+  function init() {
+    renderPortfolioRows();
+    renderPortfolio();
+    renderCompound();
+    renderFx();
+    renderMacro();
+    renderKnowledge();
+    bindEvents();
+  }
+
+  init();
+})();

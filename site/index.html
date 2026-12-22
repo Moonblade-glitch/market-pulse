@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b16">
+  <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
+  <title>Market Pulse 4.1 · Finance Toolkit</title>
+  <link rel="stylesheet" href="styles.css?v=4.1.0">
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.1</sup></span></a>
+      <nav class="top-nav" aria-label="Hauptnavigation">
+        <a href="#portfolio">Portfolio</a><a href="#wealth">Zinseszins</a><a href="#fx">EUR / USD</a><a href="#macro">Makro</a><a href="#intermarket">Beziehungen</a><a href="#cheatsheets">Cheat Sheets</a><a href="#knowledge">Kennzahlen</a>
+      </nav>
+      <div class="top-actions"><span class="local-state"><i></i> LOKALE BERECHNUNGEN</span></div>
+    </header>
+
+    <main id="top">
+      <section class="hero"><div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL FINANCE TOOLKIT <span class="eyebrow-dot"></span> NO DATA FEEDS</div>
+        <h1>Think. Calculate. <span class="title-period">Invest.</span></h1>
+        <p class="hero-copy">Deine Investment-Werkzeuge an einem Ort. Eigene Annahmen, nachvollziehbare Berechnungen und kein externer Marktdatenfeed.</p>
+      </div><div class="hero-meta"><div class="meta-label">SYSTEMSTATUS</div><div class="meta-value">Alle Tools einsatzbereit</div><div class="meta-note">Keine Anmeldung · Keine APIs · Kein CSV-Upload</div></div></section>
+
+      <section class="feature-grid" aria-label="Werkzeugübersicht">
+        <a class="feature-card feature-purple" href="#portfolio"><span class="feature-icon">◒</span><span class="feature-title">Portfolio</span><span class="feature-copy">Allokation & Rebalancing</span></a>
+        <a class="feature-card feature-green" href="#wealth"><span class="feature-icon">↗</span><span class="feature-title">Vermögensaufbau</span><span class="feature-copy">Zinseszins & Szenarien</span></a>
+        <a class="feature-card feature-orange" href="#fx"><span class="feature-icon">€ ↔ $</span><span class="feature-title">Währungsrechner</span><span class="feature-copy">EUR/USD-Auswirkung</span></a>
+        <a class="feature-card feature-cyan" href="#macro"><span class="feature-icon">⌁</span><span class="feature-title">Makro-Simulator</span><span class="feature-copy">Was-wäre-wenn-Szenarien</span></a>
+        <a class="feature-card feature-teal" href="#intermarket"><span class="feature-icon">⇄</span><span class="feature-title">Intermarket</span><span class="feature-copy">Dollar, Edelmetalle & Zinsen</span></a>
+        <a class="feature-card feature-pink" href="#cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
+        <a class="feature-card feature-blue" href="#knowledge"><span class="feature-icon">ⓘ</span><span class="feature-title">Kennzahlen</span><span class="feature-copy">Finanz-Lexikon</span></a>
+      </section>
+
+      <section class="section-block" id="portfolio">
+        <div class="section-heading"><div><div class="section-kicker">01 / YOUR ASSETS</div><h2>Portfolio <span class="heading-muted">& allocation</span></h2></div><div class="section-hint">Manuelle Werteingabe · Speicherung nur in diesem Browser</div></div>
+        <div class="portfolio-layout">
+          <article class="panel portfolio-main">
+            <div class="panel-heading"><div><div class="panel-kicker">CURRENT HOLDINGS</div><h3>Deine Positionen</h3></div><div class="button-row"><button class="button button-secondary" id="add-position" type="button">＋ Position</button><button class="button button-quiet" id="clear-portfolio" type="button">Zurücksetzen</button></div></div>
+            <p class="panel-intro">Trage den aktuellen Marktwert jeder Position in Euro ein. Die Zielgewichtung ist optional, sollte für einen vollständigen Soll-Ist-Vergleich aber insgesamt 100&nbsp;% ergeben.</p>
+            <div class="table-scroll"><table class="data-table" aria-label="Portfolio-Positionen"><thead><tr><th>Position / ETF</th><th>Aktueller Wert (€)</th><th>Zielgewichtung (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="4" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr></tbody></table></div>
+            <div class="portfolio-footnote" id="portfolio-save-status">Deine Eingaben werden lokal in diesem Browser gespeichert. Sie werden nicht übertragen.</div>
+          </article>
+          <aside class="portfolio-side">
+            <div class="stat-grid">
+              <article class="stat-card"><span>PORTFOLIOWERT</span><strong id="portfolio-total">0 €</strong><small>Summe aller Positionen</small></article>
+              <article class="stat-card"><span>POSITIONEN</span><strong id="portfolio-count">0</strong><small>Angelegte Assets</small></article>
+              <article class="stat-card"><span>GRÖSSTE POSITION</span><strong id="portfolio-top">—</strong><small id="portfolio-top-weight">Noch keine Allokation</small></article>
+              <article class="stat-card"><span>TOP-3-KONZENTRATION</span><strong id="portfolio-top3">—</strong><small id="portfolio-concentration">Noch keine Daten</small></article>
+            </div>
+            <article class="panel allocation-panel"><div class="panel-heading"><div><div class="panel-kicker">CURRENT ALLOCATION</div><h3>Ist-Verteilung</h3></div></div>
+              <div class="donut-wrap"><div id="portfolio-donut" class="donut"><div><strong id="donut-total">0 €</strong><span>Gesamtwert</span></div></div></div>
+              <div id="portfolio-legend" class="allocation-legend"><span class="legend-empty">Positionen hinzufügen, um die Verteilung zu sehen.</span></div>
+            </article>
+          </aside>
+        </div>
+        <article class="panel target-panel"><div class="panel-heading"><div><div class="panel-kicker">TARGET VS. ACTUAL</div><h3>Abweichung vom Zielportfolio</h3></div><span class="tiny-tag">REBALANCING-ÜBERSICHT</span></div>
+          <div id="target-status" class="target-status">Hinterlege Zielgewichtungen für deine Positionen. Die Summe sollte 100&nbsp;% ergeben.</div>
+          <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Position</th><th>Ist</th><th>Ziel</th><th>Abweichung</th><th>Wertdifferenz</th><th>Visual</th></tr></thead><tbody id="target-rows"><tr><td colspan="6" class="empty-table">Noch kein Zielportfolio definiert.</td></tr></tbody></table></div>
+          <p class="panel-footnote">Wertdifferenz = Zielwert minus aktueller Wert auf Basis des heutigen Gesamtportfolios. Positive Werte bedeuten rechnerischen Zukauf, negative Werte rechnerischen Abbau. Steuern, Gebühren und Kursbewegungen sind nicht berücksichtigt.</p>
+        </article>
+      </section>
+
+      <section class="section-block" id="wealth">
+        <div class="section-heading"><div><div class="section-kicker">02 / COMPOUNDING</div><h2>Zinseszins <span class="heading-muted">& Vermögensaufbau</span></h2></div><div class="section-hint">Monatliche Einzahlung · jährliche Renditeannahme</div></div>
+        <div class="calculator-layout">
+          <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">YOUR ASSUMPTIONS</div><h3>Ausgangswerte</h3></div></div>
+            <div class="form-grid">
+              <label class="field"><span>Startkapital (€)</span><input id="compound-start" type="number" min="0" step="100" value="10000"></label>
+              <label class="field"><span>Monatliche Sparrate (€)</span><input id="compound-monthly" type="number" min="0" step="25" value="250"></label>
+              <label class="field"><span>Rendite p. a. (%)</span><input id="compound-return" type="number" min="-50" max="100" step="0.1" value="7"></label>
+              <label class="field"><span>Laufzeit (Jahre)</span><input id="compound-years" type="number" min="1" max="60" step="1" value="30"></label>
+              <label class="field"><span>Inflation p. a. (%)</span><input id="compound-inflation" type="number" min="0" max="30" step="0.1" value="2"></label>
+            </div>
+            <div class="assumption-note">Annahme: Die Sparrate wird jeweils am Monatsende eingezahlt. Die jährliche Rendite wird in eine äquivalente monatliche Verzinsung umgerechnet. Steuern, Gebühren und schwankende Jahresrenditen sind nicht berücksichtigt.</div>
+          </article>
+          <div class="result-stack"><article class="result-card result-primary"><span>VERMÖGEN AM LAUFZEITENDE</span><strong id="compound-final">—</strong><small id="compound-real">Inflationsbereinigt: —</small></article>
+            <div class="result-mini-grid"><article class="stat-card"><span>EINGEZAHLT</span><strong id="compound-invested">—</strong><small>Startkapital + Sparraten</small></article><article class="stat-card"><span>WERTZUWACHS</span><strong id="compound-gain">—</strong><small>Nominaler Gewinn</small></article></div>
+          </div>
+        </div>
+        <article class="panel chart-panel"><div class="panel-heading"><div><div class="panel-kicker">SCENARIO PROJECTION</div><h3>Vermögensentwicklung</h3></div><div class="chart-legend"><span><i class="legend-low"></i>Defensiv</span><span><i class="legend-base"></i>Basis</span><span><i class="legend-high"></i>Optimistisch</span></div></div>
+          <div id="compound-chart" class="svg-chart" role="img" aria-label="Diagramm der Vermögensentwicklung in drei Renditeszenarien"></div><div class="scenario-summary" id="compound-scenario-summary"></div>
+        </article>
+      </section>
+
+      <section class="section-block" id="fx">
+        <div class="section-heading"><div><div class="section-kicker">03 / CURRENCY EFFECT</div><h2>EUR / USD <span class="heading-muted">Währungsrechner</span></h2></div><div class="section-hint">Verstehe, wie der Wechselkurs deinen Euro-Wert verändert</div></div>
+        <div class="fx-layout">
+          <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">BUY USD · SELL USD</div><h3>Dein Wechselkurs-Szenario</h3></div></div>
+            <div class="form-grid">
+              <label class="field"><span>Startbetrag (EUR)</span><input id="fx-eur" type="number" min="0" step="100" value="1000"></label>
+              <label class="field"><span>Kaufkurs EUR/USD</span><input id="fx-buy" type="number" min="0.01" step="0.0001" value="1.15"></label>
+              <label class="field"><span>Verkaufskurs EUR/USD</span><input id="fx-sell" type="number" min="0.01" step="0.0001" value="1.10"></label>
+              <label class="field"><span>Gebühr je Umtausch (%)</span><input id="fx-fee" type="number" min="0" max="10" step="0.01" value="0"></label>
+            </div>
+            <div class="assumption-note">EUR/USD gibt an, wie viele US-Dollar du für einen Euro bekommst. Fällt EUR/USD, wird der Euro schwächer und der US-Dollar stärker. Gebühren werden bei beiden Umtauschvorgängen abgezogen.</div>
+          </article>
+          <article class="panel fx-result-panel"><div class="fx-flow"><div><span>DU STARTEST MIT</span><strong id="fx-start-value">1.000,00 €</strong></div><span class="flow-arrow">→</span><div><span>DU ERHÄLTST</span><strong id="fx-usd-value">1.150,00 $</strong></div><span class="flow-arrow">→</span><div><span>ZURÜCK IN EUR</span><strong id="fx-end-value">1.045,45 €</strong></div></div>
+            <div class="fx-profit-row"><div><span id="fx-profit-label">Währungsgewinn / -verlust</span><strong id="fx-profit">+45,45 €</strong></div><div class="fx-percent" id="fx-profit-pct">+4,55 %</div></div>
+            <div class="fx-explanation" id="fx-explanation">Der Euro ist von 1,15 auf 1,10 USD gefallen. Deine gehaltenen US-Dollar sind beim Rücktausch in Euro mehr wert.</div>
+          </article>
+        </div>
+        <div class="info-strip"><strong>Merksatz:</strong> Kaufst du US-Anlagen bei EUR/USD 1,15 und verkaufst sie später bei 1,10, ist das – bei unverändertem USD-Anlagewert – ein positiver Währungseffekt für dich in Euro. Der Euro ist schwächer geworden, dein Dollar-Guthaben kauft mehr Euro.</div>
+      </section>
+
+      <section class="section-block" id="macro">
+        <div class="section-heading"><div><div class="section-kicker">04 / MACRO FRAMEWORK</div><h2>Makro-Szenario <span class="heading-muted">Simulator</span></h2></div><div class="section-hint">Wirkungsketten aus eigenen Annahmen – keine Live-Marktsignale</div></div>
+        <article class="panel macro-simulator"><div class="form-grid macro-controls">
+          <label class="field"><span>Zinsentwicklung</span><select id="macro-rates"><option value="fall">Sinkende Zinsen</option><option value="stable" selected>Stabile Zinsen</option><option value="rise">Steigende Zinsen</option></select></label>
+          <label class="field"><span>Inflation</span><select id="macro-inflation"><option value="fall">Sinkende Inflation</option><option value="stable" selected>Stabile Inflation</option><option value="rise">Steigende Inflation</option></select></label>
+          <label class="field"><span>Wirtschaftswachstum</span><select id="macro-growth"><option value="strong">Starkes Wachstum</option><option value="stable" selected>Stagnation / Trend</option><option value="weak">Schwaches Wachstum</option></select></label>
+        </div>
+          <div class="macro-output-heading"><div><div class="panel-kicker">MODELLED DIRECTIONAL BIAS</div><h3>Mögliche Wirkung auf Anlageklassen</h3></div><span class="tiny-tag">QUALITATIVES MODELL</span></div>
+          <div id="macro-results" class="macro-results"></div>
+          <p class="panel-footnote">Das Modell übersetzt vereinfachte ökonomische Zusammenhänge in Richtungstendenzen. Es ist keine Prognose und bildet keine aktuellen Bewertungen, Marktpositionierungen, politischen Schocks oder Wechselwirkungen vollständig ab. „Rückenwind“ bedeutet nur, dass die gewählten Annahmen tendenziell unterstützend wirken können.</p>
+        </article>
+      </section>
+
+      <section class="section-block" id="intermarket">
+        <div class="section-heading"><div><div class="section-kicker">05 / CROSS-ASSET MAP</div><h2>Intermarket <span class="heading-muted">Zusammenhänge</span></h2></div><div class="section-hint">Wenn sich X bewegt, reagiert Y häufig so – aber nicht zwingend</div></div>
+        <div class="relationship-grid">
+          <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">$ ↓</span><span class="relation-arrow">→</span><span class="relation-symbol">Ag / Au ↑</span></div><h3>Schwächerer US-Dollar</h3><p>Gold und Silber erhalten häufig Unterstützung, weil sie in USD notiert sind und für Käufer anderer Währungen günstiger werden können.</p></article>
+          <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">Realzinsen ↓</span><span class="relation-arrow">→</span><span class="relation-symbol">Au ↑</span></div><h3>Sinkende Realrenditen</h3><p>Die Opportunitätskosten zinsloser Anlagen wie Gold sinken häufig. Das kann Edelmetalle stützen.</p></article>
+          <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">Renditen ↑</span><span class="relation-arrow">→</span><span class="relation-symbol">Bonds ↓</span></div><h3>Steigende Anleiherenditen</h3><p>Bestehende Anleihen mit niedrigeren Kupons verlieren tendenziell an Marktwert. Langlaufende Anleihen reagieren meist stärker.</p></article>
+          <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">Wachstum ↑</span><span class="relation-arrow">→</span><span class="relation-symbol">Cu / Oil ↑</span></div><h3>Stärkeres Wachstum</h3><p>Mehr Industrie- und Transportaktivität kann die Nachfrage nach Kupfer, Energie und anderen zyklischen Rohstoffen erhöhen.</p></article>
+          <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">Risk-off</span><span class="relation-arrow">→</span><span class="relation-symbol">USD / Bonds ↑</span></div><h3>Flucht in Sicherheit</h3><p>In Stressphasen können US-Dollar und hochwertige Staatsanleihen profitieren. In Inflations- oder Vertrauenskrisen kann dieses Muster brechen.</p></article>
+          <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">Inflation ↑</span><span class="relation-arrow">→</span><span class="relation-symbol">Commodities ↑</span></div><h3>Inflationsüberraschung</h3><p>Rohstoffe können als Inflationsschutz gesucht werden. Gleichzeitig können steigende Zinserwartungen Aktien und Anleihen belasten.</p></article>
+        </div>
+        <div class="info-strip subtle-strip">Diese Zusammenhänge sind typische historische Wirkungsrichtungen, keine festen Regeln. Ausgangsbewertung, Angebotsschocks, Liquidität und Marktpositionierung können die Reaktion verändern.</div>
+      </section>
+
+      <section class="section-block" id="cheatsheets">
+        <div class="section-heading"><div><div class="section-kicker">06 / TECHNICAL ANALYSIS</div><h2>Cheat Sheets <span class="heading-muted">ABC & Harmonics</span></h2></div><div class="section-hint">Kompakte Übersicht der wichtigsten Korrektur- und Fibonacci-Strukturen</div></div>
+        <div class="cheat-subheading"><div><span class="panel-kicker">ELLIOTT WAVE</span><h3>ABC-Korrekturen</h3></div><span class="tiny-tag">WELLENSTRUKTUR</span></div>
+        <div class="cheat-grid">
+          <article class="cheat-card"><div class="cheat-title"><h4>Zigzag</h4><b>5–3–5</b></div><svg viewBox="0 0 220 86" class="pattern-svg" aria-label="Zigzag A B C"><polyline points="12,12 75,70 130,38 206,80"/><g><text x="12" y="9">Start</text><text x="75" y="82">A</text><text x="130" y="31">B</text><text x="206" y="83">C</text></g></svg><p>A und C sind fünfwellige Bewegungen, B ist korrektiv. B überschreitet den Start von A nicht; C läuft häufig über das Ende von A hinaus.</p><small>Scharfe Korrektur · häufig in Welle 2</small></article>
+          <article class="cheat-card"><div class="cheat-title"><h4>Double / Triple Zigzag</h4><b>W–X–Y / W–X–Y–X–Z</b></div><svg viewBox="0 0 220 86" class="pattern-svg"><polyline points="8,15 48,55 82,35 118,70 154,45 190,77 212,60"/><g><text x="8" y="10">W</text><text x="82" y="29">X</text><text x="118" y="82">Y</text><text x="190" y="39">X</text><text x="212" y="57">Z</text></g></svg><p>Zwei oder drei 5–3–5-Zigzags werden durch eine korrektive X-Welle verbunden. Ein Double Zigzag endet meist mit Y, ein Triple Zigzag mit Z.</p><small>Scharfe, verlängerte Korrektur</small></article>
+          <article class="cheat-card"><div class="cheat-title"><h4>Reguläres Flat</h4><b>3–3–5</b></div><svg viewBox="0 0 220 86" class="pattern-svg"><polyline points="12,30 75,66 136,25 206,62"/><g><text x="12" y="25">Start</text><text x="75" y="79">A</text><text x="136" y="18">B</text><text x="206" y="76">C</text></g></svg><p>A und B bilden Dreier, C einen Fünfer. B läuft meist nahe an den Start von A zurück; C endet ungefähr am oder leicht hinter dem A-Ende.</p><small>Seitwärtskorrektur · häufig in Welle 4</small></article>
+          <article class="cheat-card"><div class="cheat-title"><h4>Expanded Flat</h4><b>3–3–5</b></div><svg viewBox="0 0 220 86" class="pattern-svg"><polyline points="12,34 65,67 133,8 205,78"/><g><text x="12" y="28">Start</text><text x="65" y="80">A</text><text x="133" y="10">B</text><text x="205" y="83">C</text></g></svg><p>B überschreitet den Start von A. C läuft über das Ende von A hinaus und beendet die ausgedehnte Korrektur.</p><small>Überdehntes Flat · verbreitete Flat-Variante</small></article>
+          <article class="cheat-card"><div class="cheat-title"><h4>Running Flat</h4><b>3–3–5</b></div><svg viewBox="0 0 220 86" class="pattern-svg"><polyline points="12,30 70,68 138,7 205,48"/><g><text x="12" y="25">Start</text><text x="70" y="81">A</text><text x="138" y="9">B</text><text x="205" y="44">C</text></g></svg><p>B überschreitet den Start von A, C schafft es aber nicht bis über das Ende von A. Diese Variante ist selten und setzt einen starken übergeordneten Trend voraus.</p><small>Seltene Sonderform</small></article>
+          <article class="cheat-card"><div class="cheat-title"><h4>Dreieck</h4><b>3–3–3–3–3</b></div><svg viewBox="0 0 220 86" class="pattern-svg"><polyline points="12,14 60,68 104,28 150,56 205,42"/><g><text x="12" y="11">A</text><text x="60" y="81">B</text><text x="104" y="23">C</text><text x="150" y="70">D</text><text x="205" y="38">E</text></g></svg><p>Fünf überlappende Dreierbewegungen A–E. Meist kontrahierend, seltener expandierend oder als Barrier Triangle. Kein gewöhnliches ABC-Flat.</p><small>Häufig vor der letzten Trendbewegung</small></article>
+          <article class="cheat-card"><div class="cheat-title"><h4>Double / Triple Three</h4><b>W–X–Y / W–X–Y–X–Z</b></div><svg viewBox="0 0 220 86" class="pattern-svg"><polyline points="10,20 48,63 80,36 112,59 145,31 178,57 210,41"/><g><text x="10" y="14">W</text><text x="80" y="30">X</text><text x="112" y="72">Y</text><text x="178" y="25">X</text><text x="210" y="36">Z</text></g></svg><p>Mehrere korrektive Muster werden durch X-Wellen verbunden. W, Y und ggf. Z können Zigzags, Flats oder Dreiecke sein.</p><small>Komplexe Seitwärtskorrektur</small></article>
+        </div>
+        <div class="cheat-note">Merke: Korrekturen sind im Elliott-Wave-Modell korrektiv aufgebaut und können aus einfachen oder kombinierten Mustern bestehen. Wellenlabels werden erst mit zunehmender Struktur klar; die Skizzen sind schematisch, nicht maßstabsgetreu.</div>
+
+        <div class="cheat-subheading harmonic-heading"><div><span class="panel-kicker">FIBONACCI GEOMETRY</span><h3>Harmonic Patterns</h3></div><span class="tiny-tag">X–A–B–C–D</span></div>
+        <div class="harmonic-overview"><svg viewBox="0 0 620 120" role="img" aria-label="Schematischer bullischer Harmonic-Verlauf X A B C D"><polyline points="38,92 174,18 295,68 424,42 570,100"/><g><circle cx="38" cy="92" r="4"/><circle cx="174" cy="18" r="4"/><circle cx="295" cy="68" r="4"/><circle cx="424" cy="42" r="4"/><circle cx="570" cy="100" r="4"/><text x="30" y="111">X</text><text x="168" y="12">A</text><text x="289" y="84">B</text><text x="418" y="35">C</text><text x="564" y="117">D</text></g></svg><p><strong>Grundform:</strong> XA ist die erste Impulsstrecke, AB korrigiert, BC setzt die Gegenbewegung fort und CD läuft in die mögliche Reversal Zone (PRZ). Die Fibonacci-Verhältnisse von B, C und D unterscheiden die einzelnen Pattern. Bearishe Formationen sind gespiegelt.</p></div>
+        <div class="ratio-table-wrap"><table class="data-table ratio-table"><thead><tr><th>Pattern</th><th>B / XA</th><th>C / AB</th><th>CD / BC</th><th>D / XA</th><th>Charakter</th></tr></thead><tbody>
+          <tr><td><strong>Gartley</strong></td><td>0,618</td><td>0,382–0,886</td><td>1,272–1,618</td><td>0,786 Retracement</td><td>Innerhalb XA</td></tr>
+          <tr><td><strong>Bat</strong></td><td>0,382–0,500</td><td>0,382–0,886</td><td>1,618–2,618</td><td>0,886 Retracement</td><td>Tiefes Retracement</td></tr>
+          <tr><td><strong>Butterfly</strong></td><td>0,786</td><td>0,382–0,886</td><td>1,618–2,618</td><td>1,272–1,618 Extension</td><td>Über X hinaus</td></tr>
+          <tr><td><strong>Crab</strong></td><td>0,382–0,618</td><td>0,382–0,886</td><td>2,618–3,618</td><td>1,618 Extension</td><td>Starke Extension</td></tr>
+          <tr><td><strong>Deep Crab</strong></td><td>0,886</td><td>0,382–0,886</td><td>2,000–3,618</td><td>1,618 Extension</td><td>Sehr tiefes B</td></tr>
+          <tr><td><strong>Cypher</strong></td><td>0,382–0,618</td><td>1,272–1,414 XA</td><td>—</td><td>0,786 XC</td><td>C außerhalb XA</td></tr>
+        </tbody></table></div>
+        <div class="harmonic-explain-grid"><article class="mini-info"><strong>PRZ = Potential Reversal Zone</strong><p>Zone um Punkt D, in der mehrere Fibonacci-Projektionen zusammentreffen. Sie ist ein Beobachtungsbereich, keine bestätigte Umkehr.</p></article><article class="mini-info"><strong>Bullish vs. Bearish</strong><p>Die geometrischen Verhältnisse sind gleich. Das Muster wird an einem Tief bullisch bzw. an einem Hoch bärisch gespiegelt.</p></article><article class="mini-info"><strong>Validierung</strong><p>Entscheidend ist die Kombination der Verhältnisse. Ein einzelnes passendes Fibonacci-Level macht noch kein vollständiges Pattern.</p></article></div>
+        <div class="cheat-note">Die Tabelle zeigt verbreitete Ideal- bzw. Toleranzbereiche. Je nach Harmonic-Schule und Pattern-Definition können einzelne Projektionsbereiche leicht abweichen. Immer die eigene Regeldefinition konsequent verwenden.</div>
+        <div class="reference-links">Vertiefende Referenzen: <a href="https://www.elliottwave.com/waveopedia/corrective-waves/" target="_blank" rel="noreferrer">Elliott Wave International · Corrective Waves ↗</a> · <a href="https://chartschool.stockcharts.com/table-of-contents/market-analysis/elliott-wave-analysis-articles/identifying-elliott-wave-patterns" target="_blank" rel="noreferrer">StockCharts · Elliott Patterns ↗</a> · <a href="https://academy.ftmo.com/en/courses/technical-analysis-of-financial-markets/chart-patterns-trading/harmonic-patterns" target="_blank" rel="noreferrer">FTMO · Harmonic Patterns ↗</a> · <a href="https://www.capital.com/en-int/learn/technical-analysis/harmonic-pattern" target="_blank" rel="noreferrer">Capital.com · Fibonacci Ratios ↗</a></div>
+      </section>
+
+      <section class="section-block" id="knowledge">
+        <div class="section-heading"><div><div class="section-kicker">07 / FINANCIAL LITERACY</div><h2>Kennzahlen <span class="heading-muted">& Begriffe</span></h2></div><div class="section-hint">Kurze Erklärung: Was sagt die Kennzahl aus?</div></div>
+        <div class="knowledge-search"><span>⌕</span><input id="knowledge-search" type="search" placeholder="Kennzahl suchen, z. B. KGV, ROIC, Sharpe …" aria-label="Kennzahl suchen"></div>
+        <div id="knowledge-grid" class="knowledge-grid"></div><div id="knowledge-empty" class="empty-state hidden">Keine passende Kennzahl gefunden.</div>
+      </section>
+    </main>
+
+    <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
+  </div>
+  <script src="core.js?v=4.1.0"></script><script src="app.js?v=4.1.0"></script>
+</body>
+</html>

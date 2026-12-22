@@ -1,0 +1,42 @@
+const assert = require('node:assert/strict');
+const Core = require('../site/core.js');
+
+const portfolio = Core.calculatePortfolio([
+  { id: 'a', name: 'World ETF', currentValue: 700, targetPct: 60 },
+  { id: 'b', name: 'Nasdaq ETF', currentValue: 300, targetPct: 40 }
+]);
+assert.equal(portfolio.total, 1000);
+assert.equal(portfolio.count, 2);
+assert.equal(portfolio.targetsValid, true);
+assert.equal(portfolio.positions[0].currentPct, 70);
+assert.equal(portfolio.positions[0].valueGap, -100);
+assert.equal(portfolio.positions[1].valueGap, 100);
+assert.equal(portfolio.top3Pct, 100);
+
+const invalidTargets = Core.calculatePortfolio([
+  { name: 'A', currentValue: 500, targetPct: 60 },
+  { name: 'B', currentValue: 500, targetPct: 50 }
+]);
+assert.equal(invalidTargets.targetsValid, false);
+assert.equal(invalidTargets.targetSum, 110);
+const zeroValueTargets = Core.calculatePortfolio([
+  { name: 'Cash', currentValue: 0, targetPct: 100 }
+]);
+assert.equal(zeroValueTargets.targetsValid, false);
+
+const noReturn = Core.simulateCompound({ startCapital: 1000, monthlyContribution: 100, annualReturnPct: 0, years: 1 });
+assert.equal(noReturn.finalValue, 2200);
+assert.equal(noReturn.invested, 2200);
+const growth = Core.simulateCompound({ startCapital: 1000, monthlyContribution: 0, annualReturnPct: 10, years: 1 });
+assert.ok(Math.abs(growth.finalValue - 1100) < 1e-8);
+
+const fx = Core.convertEurUsd({ eurAmount: 1000, buyRate: 1.15, sellRate: 1.10, feePct: 0 });
+assert.ok(Math.abs(fx.usdReceived - 1150) < 1e-8);
+assert.ok(Math.abs(fx.eurReturned - 1045.4545454545) < 1e-8);
+assert.ok(Math.abs(fx.profitPct - 4.54545454545) < 1e-8);
+
+const macro = Core.macroBias({ rates: 'fall', inflation: 'fall', growth: 'strong' });
+assert.equal(macro.length, 6);
+assert.ok(macro.some(item => item.asset === 'Silber'));
+
+console.log('CORE TEST OK: portfolio weights/targets, compound interest, EUR/USD conversion, and macro scenario calculations.');
