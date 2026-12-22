@@ -110,32 +110,53 @@
     const clean = (Array.isArray(rows) ? rows : []).map((row, index) => {
       const name = String(row?.name ?? '').trim();
       const currentValue = Math.max(0, finiteNumber(row?.currentValue));
+      const basisRaw = row?.costBasis === '' || row?.costBasis === null || row?.costBasis === undefined
+        ? null : finiteNumber(row.costBasis, null);
+      const costBasis = basisRaw === null ? null : Math.max(0, basisRaw);
       const targetRaw = row?.targetPct === '' || row?.targetPct === null || row?.targetPct === undefined
         ? null : finiteNumber(row.targetPct, null);
       const targetPct = targetRaw === null ? null : Math.max(0, targetRaw);
-      return { id: row?.id ?? String(index), name, currentValue, targetPct };
-    }).filter(row => row.name || row.currentValue > 0 || row.targetPct !== null)
+      return { id: row?.id ?? String(index), name, currentValue, costBasis, targetPct };
+    }).filter(row => row.name || row.currentValue > 0 || row.costBasis !== null || row.targetPct !== null)
       .map(row => ({ ...row, name: row.name || 'Unbenannt' }));
 
     const total = clean.reduce((sum, row) => sum + row.currentValue, 0);
-    const positions = clean.map(row => ({
-      ...row,
-      currentPct: total > 0 ? row.currentValue / total * 100 : 0,
-      targetValue: row.targetPct === null ? null : total * row.targetPct / 100,
-      deviationPct: row.targetPct === null ? null : (total > 0 ? row.targetPct - row.currentValue / total * 100 : null),
-      valueGap: row.targetPct === null || total <= 0 ? null : total * row.targetPct / 100 - row.currentValue
-    }));
+    const costBasisCount = clean.filter(row => row.costBasis !== null).length;
+    const costBasisComplete = clean.length > 0 && costBasisCount === clean.length;
+    const totalCostBasis = costBasisComplete ? clean.reduce((sum, row) => sum + row.costBasis, 0) : null;
+    const breakEvenValid = costBasisComplete && totalCostBasis > 0;
+
+    const positions = clean.map(row => {
+      const currentPct = total > 0 ? row.currentValue / total * 100 : 0;
+      const breakEvenPct = breakEvenValid ? row.costBasis / totalCostBasis * 100 : null;
+      const target = row.targetPct;
+      return {
+        ...row,
+        currentPct,
+        breakEvenPct,
+        currentDeviationPct: target === null ? null : target - currentPct,
+        breakEvenDeviationPct: target === null || breakEvenPct === null ? null : target - breakEvenPct,
+        currentRebalanceValue: target === null || total <= 0 ? null : total * target / 100 - row.currentValue,
+        breakEvenRebalanceValue: target === null || !breakEvenValid ? null : totalCostBasis * target / 100 - row.costBasis
+      };
+    });
     const sorted = [...positions].sort((a, b) => b.currentValue - a.currentValue);
     const top = sorted.find(row => row.currentValue > 0) || null;
     const top3Pct = total > 0 ? sorted.slice(0, 3).reduce((sum, row) => sum + row.currentPct, 0) : 0;
     const hhi = total > 0 ? positions.reduce((sum, row) => sum + Math.pow(row.currentPct, 2), 0) : 0;
-    const active = positions.filter(row => row.name !== 'Unbenannt' || row.currentValue > 0);
-    const hasTargets = active.some(row => row.targetPct !== null);
-    const targetsComplete = active.length > 0 && active.every(row => row.targetPct !== null);
-    const targetSum = active.reduce((sum, row) => sum + (row.targetPct ?? 0), 0);
+    const hasTargets = positions.some(row => row.targetPct !== null);
+    const targetsComplete = positions.length > 0 && positions.every(row => row.targetPct !== null);
+    const targetSum = positions.reduce((sum, row) => sum + (row.targetPct ?? 0), 0);
     const targetsValid = total > 0 && targetsComplete && Math.abs(targetSum - 100) < 0.051;
+    const unrealizedPnl = costBasisComplete ? total - totalCostBasis : null;
+    const unrealizedPnlPct = costBasisComplete && totalCostBasis > 0 ? unrealizedPnl / totalCostBasis * 100 : null;
 
-    return { positions, total, count: positions.length, top, top3Pct, hhi, targetSum, hasTargets, targetsComplete, targetsValid };
+    return {
+      positions, total, count: positions.length, top, top3Pct, hhi,
+      targetSum, hasTargets, targetsComplete, targetsValid,
+      costBasisCount, costBasisComplete, totalCostBasis, breakEvenValid,
+      unrealizedPnl, unrealizedPnlPct
+    };
   }
 
   function simulateCompound({ startCapital = 0, monthlyContribution = 0, annualReturnPct = 0, years = 1 }) {

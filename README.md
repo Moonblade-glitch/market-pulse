@@ -1,4 +1,4 @@
-# Market Pulse 4.2.0 – Finance & Trading Toolkit
+# Market Pulse 4.3.0 – Finance & Trading Toolkit
 
 Market Pulse ist eine statische, browserbasierte Toolbox für persönliche Finanzplanung und technische Marktanalyse. Sie bündelt sieben Bereiche: Portfolioanalyse, Vermögensplanung, EUR/USD-Rechner, Makro-Szenarien, Intermarket-Zusammenhänge, Elliott-/Harmonic-Cheat-Sheets und ein Kennzahlen-Lexikon.
 
@@ -19,15 +19,18 @@ Live-Website (bei Veröffentlichung unter dem vorgesehenen Repository): https://
 ## Die sieben Bereiche
 
 ### 1. Portfolio & Allokation
-- Eigene Positionen manuell mit Name und aktuellem Marktwert in EUR erfassen.
-- Optional Depotbestände aus CSV importieren: Datei lokal auswählen, Spalten zuordnen und Vorschau kontrollieren; nur ausgewählte Positionen werden übernommen.
+- Eigene Positionen manuell mit Name, aktuellem Marktwert und Einstandswert in EUR erfassen. Der Einstandswert ist optional, aber für Gewinn-/Verlust- und Break-even-Vergleiche bei allen Positionen erforderlich.
+- Optional Depotbestände aus CSV importieren: Datei lokal auswählen, Spalten für Name, aktuellen Marktwert, Einstandswert und Zielgewichtung zuordnen und Vorschau kontrollieren; nur ausgewählte Spalten werden übernommen. Der Einstandswert muss zu den aktuell noch gehaltenen Anteilen passen, besonders nach Teilverkäufen.
 - Optionales Zielgewicht je Position hinterlegen.
-- Ist-Gewichtung, Gesamtwert, größte Position und Top-3-Konzentration berechnen.
+- Aktuelle Ist-Gewichtung, Gesamtwert, größte Position und Top-3-Konzentration berechnen.
 - Konzentration über die Gewichte der eingetragenen Positionen einordnen.
-- Soll-Ist-Abweichung in Prozentpunkten und rechnerische Kauf-/Verkaufsbeträge anzeigen.
+- Einstandssumme sowie unrealisierte Gewinne/Verluste in Euro und Prozent berechnen.
+- Break-even-Gewichtung ermitteln: Jede Position wird dafür mit ihrem hinterlegten Einstandswert angesetzt.
+- Zielgewichtung gleichzeitig mit aktueller Ist-Gewichtung und Break-even-Gewichtung vergleichen.
+- Soll-Ist-Abweichung in Prozentpunkten und rechnerische Kauf-/Verkaufsbeträge sowohl heute als auch im Break-even-Szenario anzeigen.
 - Ist-Verteilung als Donut-Diagramm darstellen.
 
-Die Berechnung verwendet ausschließlich die eingetragenen Marktwerte. Sie ruft keine aktuellen Kurse ab. Der Top-3-Anteil und der Konzentrationswert beziehen sich nur auf die eingetragenen Positionen; ETF-interne Überschneidungen, Branchen- und Länderexposures werden nicht automatisch durchleuchtet. Rebalancing-Beträge sind mathematische Zielwerte und berücksichtigen keine Steuern, Gebühren oder Kursbewegungen.
+Die aktuelle Ist-Gewichtung verwendet die eingetragenen Marktwerte. Für den Break-even-Vergleich müssen Einstandswerte für alle Positionen eingetragen sein; fehlt ein Einstandswert, werden Break-even-Gewichte und -Rebalancing-Beträge bewusst nicht angezeigt. Das Break-even-Szenario setzt voraus, dass jede Position ihren jeweils eingegebenen Einstandswert erreicht. Es ist eine hypothetische Vergleichsrechnung, keine Kursprognose. Der Einstandswert sollte den Anschaffungskosten der aktuell gehaltenen Stücke entsprechen. Die Rechner rufen keine aktuellen Kurse ab. Der Top-3-Anteil und der Konzentrationswert beziehen sich nur auf die eingetragenen Positionen; ETF-interne Überschneidungen, Branchen- und Länderexposures werden nicht automatisch durchleuchtet. Rebalancing-Beträge sind mathematische Zielwerte und berücksichtigen keine Steuern, Gebühren oder Kursbewegungen.
 
 ### 2. Zinseszins & Vermögensplanung
 - Startkapital, monatliche Sparrate, Rendite, Laufzeit und Inflation eingeben.
@@ -92,7 +95,7 @@ Die Startseite zeigt sieben Kacheln. Über das feste Bereichsmenü oben oder die
 ## Projektstruktur
 
 ```text
-market-pulse-v4.2.0/
+market-pulse-v4.3.0/
 ├── .github/
 │   └── workflows/
 │       └── deploy-pages.yml   # Prüft und veröffentlicht die statische Website
@@ -135,7 +138,7 @@ Dann `http://localhost:8000` öffnen.
 
 Das Workflow-File `.github/workflows/deploy-pages.yml` veröffentlicht die statische Website:
 - bei jedem Push auf `main`;
-- oder manuell über **Actions → Market Pulse 4.2 - Deploy Static Toolkit → Run workflow**.
+- oder manuell über **Actions → Market Pulse 4.3 - Deploy Static Toolkit → Run workflow**.
 
 GitHub Pages muss unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** stehen. Der Workflow führt vor der Veröffentlichung Syntax- und Funktionstests aus. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
 

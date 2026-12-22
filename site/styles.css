@@ -76,3 +76,37 @@ body.js-ready.sector-open .feature-grid{display:none}
 @media(max-width:1180px){.top-nav{gap:4px}.top-nav a{font-size:11px;padding:8px 9px}}
 @media(max-width:760px){.topbar{padding:10px 0 6px}.top-nav{padding:6px 1px 7px}.hero-copy{font-size:14px}.section-heading h2{font-size:23px}.panel{padding:16px}.csv-mapping-grid{grid-template-columns:1fr}.csv-privacy-alert p{font-size:11px}.csv-privacy-alert p strong{font-size:13px}}
 @media(max-width:420px){.top-nav a{font-size:10px;padding:7px 8px}.brand{font-size:14px}.feature-title{font-size:13px}.feature-copy{font-size:10px}}
+
+
+/* 4.3.0: acquisition-cost / break-even portfolio comparison and larger long-form reading text */
+.portfolio-investment-summary{margin-top:11px;padding:13px 15px;border:1px solid rgba(79,224,161,.2);border-radius:9px;background:rgba(79,224,161,.055);color:#c3d6d5;font-size:13px;line-height:1.75}
+#breakeven-status{margin-top:10px}
+.target-table{min-width:1120px}
+.target-table th{white-space:normal;min-width:105px;line-height:1.45}
+.target-table th:first-child,.target-table td:first-child{min-width:150px}
+.target-table td{white-space:nowrap}
+#portfolio-rows .position-input{min-width:122px}
+#portfolio-rows td:first-child .position-input{min-width:185px}
+.csv-mapping-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.csv-preview-table{min-width:620px}
+.csv-preview-table td,.csv-preview-table th{font-size:12px;padding:11px 12px}
+/* Long descriptions in the glossary, patterns and concept cards should remain readable without zooming. */
+.knowledge-card{padding:18px 19px}
+.knowledge-card h3{font-size:17px;line-height:1.4;margin-bottom:9px}
+.knowledge-card p{font-size:14px;line-height:1.8}
+.knowledge-card .knowledge-group{font-size:11px;letter-spacing:.65px}
+.cheat-card p{font-size:14px;line-height:1.8;margin:7px 0 12px}
+.cheat-card small{font-size:12px;line-height:1.65}
+.cheat-note,.reference-links,.harmonic-overview p,.mini-info p{font-size:13px;line-height:1.8}
+.mini-info{padding:15px 16px}
+.mini-info strong{font-size:13px}
+.ratio-table td{font-size:13px;line-height:1.65}
+.ratio-table th,.ratio-table td{padding:13px 15px}
+.relationship-card p,.macro-result p{font-size:13px;line-height:1.8}
+.panel-footnote,.assumption-note,.info-strip{font-size:13px;line-height:1.8}
+@media(max-width:760px){
+  .csv-mapping-grid{grid-template-columns:1fr}
+  .knowledge-card p,.cheat-card p{font-size:13px;line-height:1.75}
+  .cheat-card small,.mini-info p,.cheat-note,.harmonic-overview p,.reference-links{font-size:12px;line-height:1.75}
+  .portfolio-investment-summary{font-size:12px;line-height:1.7}
+}

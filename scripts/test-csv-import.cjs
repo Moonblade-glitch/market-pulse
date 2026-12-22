@@ -74,22 +74,26 @@ class FakeElement {
   const fileInput = elements.get('portfolio-csv-file');
   fileInput.files = [{
     name: 'beispiel-depot.csv', size: 120, type: 'text/csv',
-    text: async () => '\uFEFFWertpapier;Marktwert EUR;Zielgewichtung\r\n"World ETF; Acc";1.234,56;70\r\nBond ETF;765,44;30'
+    text: async () => '\uFEFFWertpapier;Marktwert EUR;Einstandswert EUR;Zielgewichtung\r\n"World ETF; Acc";1.234,56;1.500,00;70\r\nBond ETF;765,44;800,00;30'
   }];
   await fileInput.listeners.change({ target: fileInput });
   assert.equal(fileInput.value, '', 'The file input reference should be cleared after reading.');
   assert.equal(elements.get('csv-name-column').value, '0', 'The name column should be detected.');
   assert.equal(elements.get('csv-value-column').value, '1', 'The market value column should be detected.');
-  assert.equal(elements.get('csv-target-column').value, '2', 'The target weight column should be detected.');
+  assert.equal(elements.get('csv-cost-column').value, '2', 'The acquisition cost column should be detected.');
+  assert.equal(elements.get('csv-target-column').value, '3', 'The target weight column should be detected.');
   assert.equal(elements.get('csv-import-button').disabled, false, 'Valid rows should enable import.');
   assert.ok(elements.get('csv-preview-rows').innerHTML.includes('1.234,56'), 'The preview should format German decimal values.');
+  assert.ok(elements.get('csv-preview-rows').innerHTML.includes('1.500,00'), 'The preview should include acquisition costs.');
   elements.get('csv-import-button').listeners.click();
   const saved = JSON.parse(localStore.get('marketPulsePortfolioV4'));
   assert.equal(saved.length, 2, 'Only the two mapped positions should be saved.');
   assert.equal(saved[0].name, 'World ETF; Acc');
   assert.equal(saved[0].currentValue, 1234.56);
+  assert.equal(saved[0].costBasis, 1500);
   assert.equal(saved[0].targetPct, 70);
   assert.equal(saved[1].currentValue, 765.44);
+  assert.equal(saved[1].costBasis, 800);
   assert.equal(elements.get('portfolio-rows').innerHTML.includes('World ETF; Acc'), true);
-  console.log('CSV UI TEST OK: selected file parsed locally, columns mapped, preview rendered, only mapped holdings stored locally.');
+  console.log('CSV UI TEST OK: selected file parsed locally, name/market value/acquisition cost/target columns mapped, preview rendered, only mapped holdings stored locally.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

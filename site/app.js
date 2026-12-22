@@ -37,6 +37,7 @@
         id: String(row.id || `saved-${i}`),
         name: String(row.name || ''),
         currentValue: Math.max(0, Number(row.currentValue) || 0),
+        costBasis: row.costBasis === '' || row.costBasis === null || row.costBasis === undefined ? '' : Math.max(0, Number(row.costBasis) || 0),
         targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0)
       }));
     } catch { return []; }
@@ -51,17 +52,18 @@
   }
   function newPosition() {
     positionCounter += 1;
-    return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentValue: 0, targetPct: '' };
+    return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentValue: 0, costBasis: '', targetPct: '' };
   }
   function renderPortfolioRows() {
     const body = $('portfolio-rows');
     if (!positionRows.length) {
-      body.innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr>';
       return;
     }
     body.innerHTML = positionRows.map((row) => `<tr data-row-id="${escapeHtml(row.id)}">
       <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="z. B. MSCI World ETF" aria-label="Name der Position"></td>
       <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="currentValue" value="${escapeHtml(row.currentValue)}" aria-label="Aktueller Wert in Euro"></td>
+      <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="costBasis" value="${escapeHtml(row.costBasis)}" placeholder="Optional" aria-label="Einstandswert in Euro"></td>
       <td><input class="position-input position-number" type="number" min="0" max="100" step="0.1" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Optional" aria-label="Zielgewichtung in Prozent"></td>
       <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen" title="Position entfernen">×</button></td>
     </tr>`).join('');
@@ -109,23 +111,58 @@
       targetStatus.textContent = `Deine Zielgewichtungen ergeben ${NUM2.format(result.targetSum)} %. Für einen korrekten Rebalancing-Vergleich müssen es 100 % sein.`;
     } else {
       targetStatus.className = 'target-status success';
-      targetStatus.textContent = 'Zielgewichtung vollständig: 100 %. Die Wertdifferenzen zeigen, welche Positionen rechnerisch auf- oder abgebaut werden müssten.';
+      targetStatus.textContent = 'Zielgewichtung vollständig: 100 %. Die Tabelle vergleicht deine Zielgewichte mit der aktuellen Gewichtung und – sofern Einstandswerte vollständig sind – mit der hypothetischen Gewichtung bei Break-even.';
+    }
+
+    const investmentSummary = $('portfolio-investment-summary');
+    if (!result.count) {
+      investmentSummary.textContent = 'Trage neben dem aktuellen Marktwert auch den Einstandswert ein, um Gewinn/Verlust und Break-even-Gewichtung zu sehen.';
+    } else if (!result.costBasisComplete) {
+      investmentSummary.textContent = `Einstandswerte hinterlegt: ${result.costBasisCount} von ${result.count} Positionen. Ergänze alle Einstandswerte, damit Gesamtgewinn/-verlust und Break-even-Gewichtungen vollständig berechnet werden können.`;
+    } else {
+      const pnlLabel = signed(result.unrealizedPnl, (n) => EUR2.format(n));
+      const pctLabel = result.unrealizedPnlPct === null ? 'nicht berechenbar' : `${signed(result.unrealizedPnlPct)} %`;
+      investmentSummary.textContent = `Einstandssumme: ${EUR2.format(result.totalCostBasis)} · Unrealisierter Gewinn / Verlust: ${pnlLabel} (${pctLabel}). Break-even bedeutet: Jede Position steht wieder auf ihrem eingegebenen Einstandswert.`;
+    }
+
+    const breakEvenStatus = $('breakeven-status');
+    if (!result.count) {
+      breakEvenStatus.className = 'target-status';
+      breakEvenStatus.textContent = 'Lege zunächst Positionen an und trage deren Einstandswerte ein, um den Break-even-Vergleich zu aktivieren.';
+    } else if (!result.costBasisComplete) {
+      breakEvenStatus.className = 'target-status warning';
+      breakEvenStatus.textContent = `Break-even-Vergleich noch nicht vollständig: Einstandswerte für ${result.count - result.costBasisCount} Position${result.count - result.costBasisCount === 1 ? '' : 'en'} fehlen. Ohne vollständige Einstandsdaten wird keine Break-even-Gewichtung vorgetäuscht.`;
+    } else if (!result.breakEvenValid) {
+      breakEvenStatus.className = 'target-status warning';
+      breakEvenStatus.textContent = 'Die Summe der Einstandswerte muss größer als 0 € sein, damit Break-even-Gewichtungen berechnet werden können.';
+    } else {
+      breakEvenStatus.className = 'target-status success';
+      breakEvenStatus.textContent = `Break-even-Szenario vollständig: Gesamt-Einstand ${EUR2.format(result.totalCostBasis)}. Es wird angenommen, dass jede Position genau ihren eigenen Einstandswert erreicht; die Zielgewichtung bleibt unverändert.`;
     }
 
     const targetBody = $('target-rows');
-    const targetRows = result.positions.filter((row) => row.name || row.currentValue > 0);
+    const targetRows = result.positions;
     if (!targetRows.length) {
-      targetBody.innerHTML = '<tr><td colspan="6" class="empty-table">Noch kein Zielportfolio definiert.</td></tr>';
+      targetBody.innerHTML = '<tr><td colspan="8" class="empty-table">Noch kein Zielportfolio definiert.</td></tr>';
     } else {
       targetBody.innerHTML = targetRows.map((row) => {
         const target = row.targetPct === null ? null : row.targetPct;
-        const deviation = target === null || result.total <= 0 ? null : target - row.currentPct;
-        const gap = result.targetsValid && target !== null ? result.total * target / 100 - row.currentValue : null;
-        const width = deviation === null ? 0 : Math.min(100, Math.abs(deviation) * 2.2);
-        return `<tr><td>${escapeHtml(row.name)}</td><td>${NUM2.format(row.currentPct)} %</td><td>${target === null ? '—' : `${NUM2.format(target)} %`}</td>
-          <td class="${deviation === null ? '' : deviation >= 0 ? 'delta-positive' : 'delta-negative'}">${deviation === null ? '—' : `${signed(deviation)} pp`}</td>
-          <td class="${gap === null ? '' : gap >= 0 ? 'delta-positive' : 'delta-negative'}">${gap === null ? '—' : signed(gap, (n) => EUR2.format(n))}</td>
-          <td><div class="deviation-track" title="Abweichung ${deviation === null ? 'nicht verfügbar' : `${NUM2.format(deviation)} Prozentpunkte`}"><span style="width:${width}%"></span></div></td></tr>`;
+        const currentDeviation = row.currentDeviationPct;
+        const breakEvenDeviation = row.breakEvenDeviationPct;
+        const currentGap = result.targetsValid ? row.currentRebalanceValue : null;
+        const breakEvenGap = result.targetsValid && result.breakEvenValid ? row.breakEvenRebalanceValue : null;
+        const width = currentDeviation === null ? 0 : Math.min(100, Math.abs(currentDeviation) * 2.2);
+        const deltaClass = value => value === null ? '' : value >= 0 ? 'delta-positive' : 'delta-negative';
+        const deltaText = value => value === null ? '—' : `${signed(value)} pp`;
+        const moneyText = value => value === null ? '—' : signed(value, (n) => EUR2.format(n));
+        return `<tr><td>${escapeHtml(row.name)}</td>
+          <td>${NUM2.format(row.currentPct)} %</td>
+          <td>${row.breakEvenPct === null ? '—' : `${NUM2.format(row.breakEvenPct)} %`}</td>
+          <td>${target === null ? '—' : `${NUM2.format(target)} %`}</td>
+          <td class="${deltaClass(currentDeviation)}">${deltaText(currentDeviation)}</td>
+          <td class="${deltaClass(breakEvenDeviation)}">${deltaText(breakEvenDeviation)}</td>
+          <td class="${deltaClass(currentGap)}">${moneyText(currentGap)}</td>
+          <td class="${deltaClass(breakEvenGap)}">${moneyText(breakEvenGap)}</td></tr>`;
       }).join('');
     }
   }
@@ -136,6 +173,7 @@
     const patterns = {
       name: ['instrument', 'wertpapier', 'bezeichnung', 'security', 'assetname', 'produktname', 'name', 'symbol', 'ticker'],
       value: ['marktwert', 'marketvalue', 'depotwert', 'kurswert', 'positionswert', 'currentvalue', 'wertineur', 'valueeur', 'marketvalueeur'],
+      cost: ['einstandswert', 'anschaffungskosten', 'kaufwert', 'costbasis', 'costvalue', 'purchasevalue', 'investedamount', 'investedcapital', 'investiert'],
       target: ['zielgewichtung', 'targetweight', 'targetallocation', 'zielanteil', 'targetpct']
     };
     const exactPriority = patterns[kind];
@@ -145,6 +183,8 @@
       index = normalized.findIndex(header => /(marktwert|marketvalue|depotwert|kurswert|positionswert|currentvalue|wertineur|valueeur)/.test(header));
     } else if (kind === 'name') {
       index = normalized.findIndex(header => /(instrument|wertpapier|bezeichnung|security|asset|produkt|name|symbol|ticker)/.test(header));
+    } else if (kind === 'cost') {
+      index = normalized.findIndex(header => /(einstand|anschaffung|kaufwert|costbasis|costvalue|purchasevalue|investedamount|investedcapital|investiert)/.test(header));
     } else if (kind === 'target') {
       index = normalized.findIndex(header => /(zielgewicht|targetweight|targetallocation|zielanteil|targetpct)/.test(header));
     }
@@ -167,6 +207,7 @@
     if (!csvParsed) return [];
     const nameIndex = Number($('csv-name-column').value);
     const valueIndex = Number($('csv-value-column').value);
+    const costIndex = Number($('csv-cost-column').value);
     const targetIndex = Number($('csv-target-column').value);
     if (!Number.isInteger(nameIndex) || nameIndex < 0 || !Number.isInteger(valueIndex) || valueIndex < 0 || nameIndex === valueIndex) return [];
     const mapped = [];
@@ -174,12 +215,17 @@
       const name = String(cells[nameIndex] ?? '').trim().slice(0, 100);
       const currentValue = Core.parseLocalizedNumber(cells[valueIndex]);
       if (!name || currentValue === null || !Number.isFinite(currentValue) || currentValue < 0 || currentValue > 1e12) continue;
+      let costBasis = '';
+      if (Number.isInteger(costIndex) && costIndex >= 0) {
+        const basis = Core.parseLocalizedNumber(cells[costIndex]);
+        if (basis !== null && basis >= 0 && basis <= 1e12) costBasis = Math.round(basis * 100) / 100;
+      }
       let targetPct = '';
       if (Number.isInteger(targetIndex) && targetIndex >= 0) {
         const target = Core.parseLocalizedNumber(cells[targetIndex]);
         if (target !== null && target >= 0 && target <= 100) targetPct = target;
       }
-      mapped.push({ name, currentValue: Math.round(currentValue * 100) / 100, targetPct });
+      mapped.push({ name, currentValue: Math.round(currentValue * 100) / 100, costBasis, targetPct });
     }
     return mapped.slice(0, 500);
   }
@@ -189,11 +235,11 @@
     const mapped = getMappedCsvRows();
     const body = $('csv-preview-rows');
     if (!mapped.length) {
-      body.innerHTML = '<tr><td colspan="3" class="empty-table">Keine passenden Positionen erkannt. Prüfe die Spaltenzuordnung.</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="empty-table">Keine passenden Positionen erkannt. Prüfe die Spaltenzuordnung.</td></tr>';
     } else {
-      body.innerHTML = mapped.slice(0, 6).map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${EUR2.format(row.currentValue)}</td><td>${row.targetPct === '' ? '—' : `${NUM2.format(row.targetPct)} %`}</td></tr>`).join('');
+      body.innerHTML = mapped.slice(0, 6).map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${EUR2.format(row.currentValue)}</td><td>${row.costBasis === '' ? '—' : EUR2.format(row.costBasis)}</td><td>${row.targetPct === '' ? '—' : `${NUM2.format(row.targetPct)} %`}</td></tr>`).join('');
     }
-    setText('csv-preview-status', `${mapped.length} passende Position${mapped.length === 1 ? '' : 'en'} erkannt. Vorschau zeigt maximal sechs Zeilen. Nur diese drei ausgewählten Felder werden übernommen.`);
+    setText('csv-preview-status', `${mapped.length} passende Position${mapped.length === 1 ? '' : 'en'} erkannt. Vorschau zeigt maximal sechs Zeilen. Übernommen werden nur die ausgewählten Spalten für Name, Marktwert, optionalen Einstandswert und Zielgewichtung.`);
     $('csv-import-button').disabled = mapped.length === 0;
   }
 
@@ -204,8 +250,9 @@
     $('csv-name-column').innerHTML = '';
     $('csv-value-column').innerHTML = '';
     $('csv-target-column').innerHTML = '';
+    $('csv-cost-column').innerHTML = '';
     $('csv-import-button').disabled = true;
-    $('csv-preview-rows').innerHTML = '<tr><td colspan="3" class="empty-table">Noch keine Vorschau.</td></tr>';
+    $('csv-preview-rows').innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Vorschau.</td></tr>';
   }
 
   async function handleCsvFile(fileInput) {
@@ -230,6 +277,7 @@
       localText = '';
       fillCsvSelect('csv-name-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'name'), true, 'Spalte auswählen');
       fillCsvSelect('csv-value-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'value'), true, 'Spalte auswählen');
+      fillCsvSelect('csv-cost-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'cost'), true);
       fillCsvSelect('csv-target-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'target'), true);
       $('csv-import-workspace').classList.remove('hidden');
       renderCsvPreview();
@@ -251,6 +299,7 @@
       const item = newPosition();
       item.name = row.name;
       item.currentValue = row.currentValue;
+      item.costBasis = row.costBasis;
       item.targetPct = row.targetPct;
       positionRows.push(item);
     }
@@ -415,7 +464,7 @@
       setText('portfolio-save-status', 'Lokales Portfolio wurde zurückgesetzt.');
     });
     $('portfolio-csv-file').addEventListener('change', async (event) => { await handleCsvFile(event.target); });
-    ['csv-name-column', 'csv-value-column', 'csv-target-column'].forEach(id => $(id).addEventListener('change', renderCsvPreview));
+    ['csv-name-column', 'csv-value-column', 'csv-cost-column', 'csv-target-column'].forEach(id => $(id).addEventListener('change', renderCsvPreview));
     $('csv-import-button').addEventListener('click', importCsvPositions);
     $('csv-cancel-button').addEventListener('click', () => { clearCsvImport(); setText('csv-import-message', 'Import abgebrochen. Es wurden keine CSV-Daten übernommen.'); });
     $('portfolio-rows').addEventListener('input', (event) => {
@@ -426,6 +475,7 @@
       const field = input.dataset.field;
       if (field === 'name') row.name = input.value;
       if (field === 'currentValue') row.currentValue = Math.max(0, Number(input.value) || 0);
+      if (field === 'costBasis') row.costBasis = input.value === '' ? '' : Math.max(0, Number(input.value) || 0);
       if (field === 'targetPct') row.targetPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
       savePortfolio(); renderPortfolio();
     });

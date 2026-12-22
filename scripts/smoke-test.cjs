@@ -11,7 +11,7 @@ assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs.');
 for (const required of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
   assert.ok(html.includes(`id="${required}"`), `Missing section ${required}.`);
 }
-for (const required of ['add-position', 'portfolio-total', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search']) {
+for (const required of ['add-position', 'portfolio-total', 'portfolio-investment-summary', 'breakeven-status', 'csv-cost-column', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search']) {
   assert.ok(html.includes(`id="${required}"`), `Missing UI element ${required}.`);
 }
 assert.ok(!/https?:\/\/[^"']+\.js/i.test(html), 'No remote JavaScript may be loaded.');
@@ -24,7 +24,8 @@ assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missi
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
 assert.ok(html.includes('DEINE CSV-DATEI WIRD NICHT HOCHGELADEN.'), 'The prominent local-only CSV privacy notice is missing.');
 assert.ok(html.includes('id="portfolio-csv-file"'), 'The portfolio CSV file picker is missing.');
-assert.ok(html.includes('id="csv-name-column"') && html.includes('id="csv-value-column"'), 'CSV column mapping controls are missing.');
+assert.ok(html.includes('id="csv-name-column"') && html.includes('id="csv-value-column"') && html.includes('id="csv-cost-column"'), 'CSV column mapping controls are missing.');
+assert.ok(html.includes('Bei Break-even') && html.includes('Kauf / Verkauf bei Break-even'), 'The portfolio break-even comparison table is missing.');
 assert.ok(html.includes('data-sector="portfolio"') && html.includes('data-sector="knowledge"'), 'The sector menu is missing.');
 assert.ok(html.includes('aria-label="Bereich auswählen"'), 'The sector navigation menu is not labelled.');
 assert.ok(app.includes('file.text()'), 'CSV must be read with the browser File API.');
@@ -57,7 +58,10 @@ elements.get('fx-fee').value = '0';
 elements.get('macro-rates').value = 'stable';
 elements.get('macro-inflation').value = 'stable';
 elements.get('macro-growth').value = 'stable';
-const localStore = new Map();
+const localStore = new Map([['marketPulsePortfolioV4', JSON.stringify([
+  { id: 'a', name: 'Position A', currentValue: 600, costBasis: 1000, targetPct: 5 },
+  { id: 'b', name: 'Other holdings', currentValue: 17400, costBasis: 19000, targetPct: 95 }
+])]]);
 const fakeWindow = { MarketPulseCore: require('../site/core.js'), confirm: () => true };
 const context = {
   window: fakeWindow,
@@ -77,4 +81,8 @@ assert.ok(elements.get('fx-end-value').textContent.includes('1.045,45'), 'EUR/US
 assert.ok(elements.get('fx-profit').textContent.includes('45,45'), 'EUR/USD profit did not render.');
 assert.ok(elements.get('macro-results').innerHTML.includes('Silber'), 'Macro simulator did not render all assets.');
 assert.ok(elements.get('knowledge-grid').innerHTML.includes('ROIC'), 'Financial key figures did not render.');
-console.log('SMOKE TEST OK: unique page structure, local-only architecture, local CSV import UI/privacy notice, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');
+assert.ok(elements.get('portfolio-investment-summary').textContent.includes('−2.000,00'), 'Unrealized portfolio loss did not render.');
+assert.ok(elements.get('breakeven-status').textContent.includes('20.000,00'), 'Break-even total did not render.');
+assert.ok(elements.get('target-rows').innerHTML.includes('3,33 %') && elements.get('target-rows').innerHTML.includes('5,00 %'), 'Current and break-even portfolio weights did not render.');
+assert.ok(elements.get('target-rows').innerHTML.includes('+300,00'), 'Current rebalancing gap did not render.');
+console.log('SMOKE TEST OK: unique page structure, local-only architecture, current/break-even portfolio comparison, local CSV import UI/privacy notice, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');

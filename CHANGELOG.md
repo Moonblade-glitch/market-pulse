@@ -1,4 +1,16 @@
-# Changelog – Market Pulse 4.2.0
+# Changelog – Market Pulse 4.3.0
+
+## 4.3.0
+- Portfolio um optionalen Einstandswert pro Position erweitert.
+- Gesamt-Einstandssumme sowie unrealisierte Gewinne/Verluste in Euro und Prozent ergänzt; vorhandene 4.2.0-Portfolios werden ohne Datenverlust übernommen und zeigen Einstandswerte zunächst als leer.
+- Break-even-Gewichtung wird aus dem Verhältnis des Einstandswerts einer Position zur Summe aller Einstandswerte berechnet.
+- Zielportfolio-Vergleich zeigt jetzt gleichzeitig aktuelle Ist-Gewichtung und hypothetische Break-even-Gewichtung.
+- Rebalancing-Abweichung und rechnerische Kauf-/Verkaufsbeträge werden sowohl auf Basis des aktuellen Marktwerts als auch auf Basis des vollständigen Einstands-Szenarios angezeigt.
+- Der Break-even-Vergleich bleibt deaktiviert, solange bei mindestens einer Position der Einstandswert fehlt oder die Einstandssumme null ist; fehlende Werte werden nicht als 0 interpretiert.
+- CSV-Import um optionale Einstandswert-Spalte erweitert, inklusive automatischer Spaltenerkennung und lokaler Vorschau.
+- Cheat-Sheet-, Harmonic- und Kennzahlen-Erklärtexte sowie Tabellenhinweise vergrößert und mit höherer Zeilenhöhe lesbarer gemacht.
+- Tests um das 3,33%-zu-5%-Break-even-Beispiel, unrealisierten Verlust, Rebalancing bei Break-even, unvollständige Einstandsdaten und CSV-Einstandswertimport erweitert.
+- README, ANLEITUNG, Cache-Busting und GitHub-Workflow auf 4.3.0 aktualisiert.
 
 ## 4.2.0
 - CSV-Import für Bestandsübersichten im Portfolio ergänzt.
