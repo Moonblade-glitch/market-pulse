@@ -39,4 +39,18 @@ const macro = Core.macroBias({ rates: 'fall', inflation: 'fall', growth: 'strong
 assert.equal(macro.length, 6);
 assert.ok(macro.some(item => item.asset === 'Silber'));
 
-console.log('CORE TEST OK: portfolio weights/targets, compound interest, EUR/USD conversion, and macro scenario calculations.');
+
+
+const semicolonCsv = Core.parseCsvDocument('\uFEFFWertpapier;Marktwert EUR;Zielgewichtung\r\n"World ETF; Acc";1.234,56;70\r\nNasdaq ETF;2.345,67;30');
+assert.equal(semicolonCsv.delimiter, ';');
+assert.equal(semicolonCsv.headers[0], 'Wertpapier');
+assert.equal(semicolonCsv.rows.length, 2);
+assert.equal(semicolonCsv.rows[0][0], 'World ETF; Acc');
+assert.equal(Core.parseLocalizedNumber('1.234,56 €'), 1234.56);
+assert.equal(Core.parseLocalizedNumber('1,234.56 USD'), 1234.56);
+assert.equal(Core.parseLocalizedNumber('(123,45)'), -123.45);
+assert.equal(Core.parseLocalizedNumber('—'), null);
+assert.throws(() => Core.parseCsvDocument('Wertpapier;Marktwert'), /mindestens eine Datenzeile/);
+assert.throws(() => Core.parseCsvDocument('A;B\n1;2', { maxBytes: 2 }), /größer als 5 MB/);
+
+console.log('CORE TEST OK: portfolio, compound interest, EUR/USD, macro, and local CSV parser/number formats.');

@@ -1,0 +1,95 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'site/index.html'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+
+class FakeElement {
+  constructor(id) {
+    this.id = id; this.textContent = ''; this.innerHTML = ''; this.value = ''; this.disabled = false;
+    this.files = []; this.dataset = {}; this.listeners = {}; this.attributes = {};
+    this.style = { background: '', setProperty() {} };
+    const classes = new Set();
+    this.classList = {
+      add: value => classes.add(value),
+      remove: value => classes.delete(value),
+      toggle: (value, force) => {
+        const shouldAdd = force === undefined ? !classes.has(value) : Boolean(force);
+        if (shouldAdd) classes.add(value); else classes.delete(value);
+        return shouldAdd;
+      },
+      contains: value => classes.has(value)
+    };
+  }
+  addEventListener(type, callback) { this.listeners[type] = callback; }
+  querySelectorAll() { return []; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
+  closest() { return null; }
+}
+
+(async () => {
+  const elements = new Map(ids.map(id => [id, new FakeElement(id)]));
+  elements.get('compound-start').value = '10000';
+  elements.get('compound-monthly').value = '250';
+  elements.get('compound-return').value = '7';
+  elements.get('compound-years').value = '30';
+  elements.get('compound-inflation').value = '2';
+  elements.get('fx-eur').value = '1000';
+  elements.get('fx-buy').value = '1.15';
+  elements.get('fx-sell').value = '1.10';
+  elements.get('fx-fee').value = '0';
+  elements.get('macro-rates').value = 'stable';
+  elements.get('macro-inflation').value = 'stable';
+  elements.get('macro-growth').value = 'stable';
+  const localStore = new Map();
+  const bodyClasses = new Set();
+  const fakeWindow = {
+    MarketPulseCore: require('../site/core.js'),
+    confirm: () => true,
+    location: { hash: '' },
+    addEventListener() {},
+    scrollTo() {}
+  };
+  const document = {
+    body: { classList: { add: value => bodyClasses.add(value), toggle: (value, force) => force ? bodyClasses.add(value) : bodyClasses.delete(value) } },
+    getElementById: id => elements.get(id) || null,
+    querySelectorAll: () => []
+  };
+  const context = {
+    window: fakeWindow,
+    document,
+    localStorage: {
+      getItem: key => localStore.has(key) ? localStore.get(key) : null,
+      setItem: (key, value) => localStore.set(key, value),
+      removeItem: key => localStore.delete(key)
+    },
+    Intl, Math, Number, String, Array, Object, JSON, Date, Set, console, Promise
+  };
+  vm.runInNewContext(app, context, { timeout: 5000 });
+
+  const fileInput = elements.get('portfolio-csv-file');
+  fileInput.files = [{
+    name: 'beispiel-depot.csv', size: 120, type: 'text/csv',
+    text: async () => '\uFEFFWertpapier;Marktwert EUR;Zielgewichtung\r\n"World ETF; Acc";1.234,56;70\r\nBond ETF;765,44;30'
+  }];
+  await fileInput.listeners.change({ target: fileInput });
+  assert.equal(fileInput.value, '', 'The file input reference should be cleared after reading.');
+  assert.equal(elements.get('csv-name-column').value, '0', 'The name column should be detected.');
+  assert.equal(elements.get('csv-value-column').value, '1', 'The market value column should be detected.');
+  assert.equal(elements.get('csv-target-column').value, '2', 'The target weight column should be detected.');
+  assert.equal(elements.get('csv-import-button').disabled, false, 'Valid rows should enable import.');
+  assert.ok(elements.get('csv-preview-rows').innerHTML.includes('1.234,56'), 'The preview should format German decimal values.');
+  elements.get('csv-import-button').listeners.click();
+  const saved = JSON.parse(localStore.get('marketPulsePortfolioV4'));
+  assert.equal(saved.length, 2, 'Only the two mapped positions should be saved.');
+  assert.equal(saved[0].name, 'World ETF; Acc');
+  assert.equal(saved[0].currentValue, 1234.56);
+  assert.equal(saved[0].targetPct, 70);
+  assert.equal(saved[1].currentValue, 765.44);
+  assert.equal(elements.get('portfolio-rows').innerHTML.includes('World ETF; Acc'), true);
+  console.log('CSV UI TEST OK: selected file parsed locally, columns mapped, preview rendered, only mapped holdings stored locally.');
+})().catch(error => { console.error(error); process.exitCode = 1; });

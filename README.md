@@ -1,8 +1,8 @@
-# Market Pulse 4.1.0 – Finance & Trading Toolkit
+# Market Pulse 4.2.0 – Finance & Trading Toolkit
 
 Market Pulse ist eine statische, browserbasierte Toolbox für persönliche Finanzplanung und technische Marktanalyse. Sie bündelt sieben Bereiche: Portfolioanalyse, Vermögensplanung, EUR/USD-Rechner, Makro-Szenarien, Intermarket-Zusammenhänge, Elliott-/Harmonic-Cheat-Sheets und ein Kennzahlen-Lexikon.
 
-**Keine externen Marktdatenfeeds. Keine API-Schlüssel. Kein Login. Kein CSV-Upload.** Die Rechner verwenden die Werte und Szenarien, die Besucher selbst eingeben. Die Website ist für GitHub Pages ausgelegt.
+**Keine externen Marktdatenfeeds. Keine API-Schlüssel. Kein Login. CSV-Import ausschließlich lokal im Browser.** Die Rechner verwenden die Werte und Szenarien, die Besucher selbst eingeben. Die Website ist für GitHub Pages ausgelegt.
 
 Live-Website (bei Veröffentlichung unter dem vorgesehenen Repository): https://moonblade-glitch.github.io/market-pulse/
 
@@ -20,6 +20,7 @@ Live-Website (bei Veröffentlichung unter dem vorgesehenen Repository): https://
 
 ### 1. Portfolio & Allokation
 - Eigene Positionen manuell mit Name und aktuellem Marktwert in EUR erfassen.
+- Optional Depotbestände aus CSV importieren: Datei lokal auswählen, Spalten zuordnen und Vorschau kontrollieren; nur ausgewählte Positionen werden übernommen.
 - Optionales Zielgewicht je Position hinterlegen.
 - Ist-Gewichtung, Gesamtwert, größte Position und Top-3-Konzentration berechnen.
 - Konzentration über die Gewichte der eingetragenen Positionen einordnen.
@@ -71,33 +72,40 @@ Die Muster- und Fibonacci-Verhältnisse sind verbreitete Lehr-/Definitionskonven
 ### 7. Kennzahlen-Lexikon
 Durchsuchbare Kurzbeschreibungen zu Bewertungskennzahlen, Profitabilität, Cashflow, Bilanz, Dividenden, Rendite, Risiko, Makro und Fonds – unter anderem KGV, Forward-KGV, PEG, KBV, ROE, ROIC, EV/EBITDA, FCF, CAGR, Volatilität, Maximum Drawdown, Sharpe Ratio, Realzinsen, Zinskurve, Credit Spread, TER und Tracking Difference.
 
-## Datenschutz und Datenabhängigkeiten
+## Datenschutz und CSV-Sicherheit
 
 - Kein Login, keine Besucher-Konten und keine Nutzerdatenbank.
-- Keine externen Daten-APIs, Kursfeeds oder automatisierten Provider-Abrufe.
-- Keine externen JavaScript-CDNs oder Analyse-/Tracking-Skripte.
-- Kein CSV-Upload und keine Dateiübertragung.
-- Portfolio-Eingaben werden lokal im Browser-Profil über `localStorage` gespeichert. Sie werden nicht an GitHub Pages oder einen anderen Server gesendet und nicht zwischen Geräten synchronisiert.
-- Das Portfolio bleibt im selben Browser-Profil auch nach einem Website-Deployment erhalten. Ein anderer Browser oder ein anderes Gerät hat einen eigenen, zunächst leeren Speicher.
-- Personen mit Zugriff auf dasselbe Browser-Profil können die gespeicherten Portfolioangaben möglicherweise sehen. Über „Zurücksetzen“ lassen sich diese Eingaben löschen.
-- GitHub Pages ist der öffentliche Host. Die Bereitstellung selbst ist nicht mit einem privaten oder geschützten Speicher gleichzusetzen.
+- Keine externen Daten-APIs, Kursfeeds, Analyse-/Tracking-Skripte oder automatisierten Provider-Abrufe.
+- **CSV-Dateien werden nicht hochgeladen.** Die ausgewählte Datei wird mit der Browser-File-API ausschließlich im geöffneten Browser-Tab gelesen und verarbeitet. Der Code enthält keinen Datei-Upload, keinen `fetch`-Aufruf und keinen externen CSV-Dienst.
+- Der CSV-Import funktioniert ohne externe JavaScript-CDNs oder Bibliotheken. Die Spaltenzuordnung und Vorschau erfolgen lokal.
+- Nur Positionsname, aktueller Marktwert und optional Zielgewichtung werden in die Portfolio-Tabelle übernommen. Der Originaldateiinhalt wird nicht gespeichert; die geparsten Daten werden nach Import oder Abbruch aus dem Importzustand entfernt.
+- **Nach Bestätigung des Imports** werden die ausgewählten Positionswerte wie manuelle Eingaben lokal im Browser-Profil über `localStorage` gespeichert. Sie werden nicht an GitHub Pages oder einen anderen Server gesendet und nicht zwischen Geräten synchronisiert.
+- Für die Spaltenzuordnung liegt der Dateiinhalt bis zum Import oder Abbruch vorübergehend im Arbeitsspeicher des geöffneten Tabs. Danach wird der Importzustand verworfen. Das ist keine Serverübertragung.
+- Personen mit Zugriff auf dasselbe Browser-Profil, Browser-Erweiterungen mit weitreichenden Berechtigungen oder Schadsoftware auf dem Gerät können möglicherweise lokale Daten sehen. Der lokale Import schützt nicht vor einem kompromittierten Endgerät oder einem geteilten Browserprofil.
+- GitHub Pages ist der öffentliche Host der Website-Dateien. Die Website ist öffentlich; die vom Besucher ausgewählte CSV-Datei wird dadurch nicht öffentlich.
+- Der Import ist auf CSV-Dateien bis 5 MB und maximal 500 Datenzeilen begrenzt. Geeignet sind Bestandsübersichten mit einer Position pro Zeile. Transaktionslisten können nicht zuverlässig in einen aktuellen Depotbestand umgerechnet werden.
+
+## Navigation und Bedienung
+
+Die Startseite zeigt sieben Kacheln. Über das feste Bereichsmenü oben oder die Kacheln wechselst du jeweils in einen einzelnen Sektor. So bleibt die Seite übersichtlich, statt alle Werkzeuge endlos untereinander darzustellen. Die Schriftgrößen von Formularen, Tabellen und Beschreibungen wurden für bessere Lesbarkeit angehoben.
 
 ## Projektstruktur
 
 ```text
-market-pulse-v4.1.0/
+market-pulse-v4.2.0/
 ├── .github/
 │   └── workflows/
 │       └── deploy-pages.yml   # Prüft und veröffentlicht die statische Website
 ├── scripts/
 │   ├── smoke-test.cjs         # UI-/Struktur- und Offline-Prüfung
-│   └── test-core.cjs          # Tests der Berechnungsfunktionen
+│   ├── test-core.cjs          # Tests der Berechnungsfunktionen
+│   └── test-csv-import.cjs    # Integrationstest des lokalen CSV-Imports
 ├── site/
 │   ├── .nojekyll
 │   ├── index.html             # Alle sieben Website-Bereiche
 │   ├── styles.css
-│   ├── core.js                # Reine Berechnungsfunktionen
-│   └── app.js                 # UI und lokale Portfolio-Speicherung
+│   ├── core.js                # Berechnungen und CSV-Parser ohne Netzwerkzugriff
+│   └── app.js                 # UI, Navigation und lokale Portfolio-Speicherung
 ├── README.md
 ├── CHANGELOG.md
 └── ANLEITUNG.md               # GitHub-Reset und Einrichtung von Grund auf
@@ -111,6 +119,7 @@ Node.js wird nur für die optionalen Tests benötigt. Die Website selbst benöti
 node --check site/core.js
 node --check site/app.js
 node scripts/test-core.cjs
+node scripts/test-csv-import.cjs
 node scripts/smoke-test.cjs
 ```
 
@@ -126,7 +135,7 @@ Dann `http://localhost:8000` öffnen.
 
 Das Workflow-File `.github/workflows/deploy-pages.yml` veröffentlicht die statische Website:
 - bei jedem Push auf `main`;
-- oder manuell über **Actions → Market Pulse 4.1 - Deploy Static Toolkit → Run workflow**.
+- oder manuell über **Actions → Market Pulse 4.2 - Deploy Static Toolkit → Run workflow**.
 
 GitHub Pages muss unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** stehen. Der Workflow führt vor der Veröffentlichung Syntax- und Funktionstests aus. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
 

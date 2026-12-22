@@ -22,7 +22,13 @@ for (const required of ['#portfolio', '#wealth', '#fx', '#macro', '#intermarket'
 assert.ok(html.includes('Harmonic Patterns'), 'Harmonic cheat sheet is missing.');
 assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missing.');
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
-assert.ok(html.includes('Kein CSV-Upload'), 'CSV upload should remain out of the product.');
+assert.ok(html.includes('DEINE CSV-DATEI WIRD NICHT HOCHGELADEN.'), 'The prominent local-only CSV privacy notice is missing.');
+assert.ok(html.includes('id="portfolio-csv-file"'), 'The portfolio CSV file picker is missing.');
+assert.ok(html.includes('id="csv-name-column"') && html.includes('id="csv-value-column"'), 'CSV column mapping controls are missing.');
+assert.ok(html.includes('data-sector="portfolio"') && html.includes('data-sector="knowledge"'), 'The sector menu is missing.');
+assert.ok(html.includes('aria-label="Bereich auswählen"'), 'The sector navigation menu is not labelled.');
+assert.ok(app.includes('file.text()'), 'CSV must be read with the browser File API.');
+assert.ok(!/fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource/i.test(app + coreSource), 'The client code must not transmit selected files or request external data.');
 assert.ok(html.includes('lokal in diesem Browser'), 'Local-only portfolio storage note missing.');
 
 class FakeElement {
@@ -71,4 +77,4 @@ assert.ok(elements.get('fx-end-value').textContent.includes('1.045,45'), 'EUR/US
 assert.ok(elements.get('fx-profit').textContent.includes('45,45'), 'EUR/USD profit did not render.');
 assert.ok(elements.get('macro-results').innerHTML.includes('Silber'), 'Macro simulator did not render all assets.');
 assert.ok(elements.get('knowledge-grid').innerHTML.includes('ROIC'), 'Financial key figures did not render.');
-console.log('SMOKE TEST OK: unique page structure, local-only architecture, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');
+console.log('SMOKE TEST OK: unique page structure, local-only architecture, local CSV import UI/privacy notice, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');

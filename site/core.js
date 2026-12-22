@@ -11,6 +11,101 @@
     return Number.isFinite(number) ? number : fallback;
   }
 
+
+  // Parse a CSV entirely in memory. This helper has no network, storage, or DOM access.
+  function parseCsvDocument(content, { maxBytes = 5 * 1024 * 1024, maxDataRows = 500 } = {}) {
+    if (typeof content !== 'string') throw new TypeError('Die CSV-Datei konnte nicht als Text gelesen werden.');
+    if (content.length > maxBytes) throw new RangeError('Die CSV-Datei ist größer als 5 MB.');
+    let text = content.replace(/^\uFEFF/, '');
+    if (text.includes('\u0000')) throw new Error('Die Datei scheint nicht als UTF-8-Text gespeichert zu sein. Bitte als CSV UTF-8 exportieren.');
+    if (!text.trim()) throw new Error('Die CSV-Datei ist leer.');
+
+    const candidates = [';', ',', '\t'];
+    function countDelimiters(line, delimiter) {
+      let count = 0;
+      let quoted = false;
+      for (let i = 0; i < line.length; i += 1) {
+        if (line[i] === '"') {
+          if (quoted && line[i + 1] === '"') i += 1;
+          else quoted = !quoted;
+        } else if (!quoted && line[i] === delimiter) count += 1;
+      }
+      return count;
+    }
+    const firstLine = text.split(/\r?\n/, 1)[0];
+    const delimiter = candidates.map(value => ({ value, count: countDelimiters(firstLine, value) }))
+      .sort((a, b) => b.count - a.count)[0];
+    if (!delimiter || delimiter.count < 1) throw new Error('Kein CSV-Spaltentrenner gefunden. Erwartet werden Semikolon, Komma oder Tabulator.');
+
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i += 1) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"' && text[i + 1] === '"') { field += '"'; i += 1; }
+        else if (char === '"') quoted = false;
+        else field += char;
+      } else if (char === '"' && field.length === 0) {
+        quoted = true;
+      } else if (char === delimiter.value) {
+        row.push(field.trim()); field = '';
+      } else if (char === '\n' || char === '\r') {
+        if (char === '\r' && text[i + 1] === '\n') i += 1;
+        row.push(field.trim()); field = '';
+        if (row.some(cell => cell !== '')) rows.push(row);
+        row = [];
+        if (rows.length > maxDataRows + 1) throw new RangeError(`Die CSV-Datei enthält mehr als ${maxDataRows} Datenzeilen.`);
+      } else {
+        field += char;
+      }
+    }
+    if (quoted) throw new Error('Die CSV-Datei enthält ein nicht geschlossenes Anführungszeichen.');
+    row.push(field.trim());
+    if (row.some(cell => cell !== '')) rows.push(row);
+    if (rows.length < 2) throw new Error('Die CSV-Datei benötigt eine Kopfzeile und mindestens eine Datenzeile.');
+    const headers = rows.shift().map((header, index) => header || `Spalte ${index + 1}`);
+    if (headers.length < 2) throw new Error('Die CSV-Datei enthält weniger als zwei Spalten.');
+    if (rows.length > maxDataRows) throw new RangeError(`Die CSV-Datei enthält mehr als ${maxDataRows} Datenzeilen.`);
+    const normalizedRows = rows.map(values => headers.map((_, index) => values[index] ?? ''));
+    return { delimiter: delimiter.value, headers, rows: normalizedRows };
+  }
+
+  function parseLocalizedNumber(value) {
+    let text = String(value ?? '').trim();
+    if (!text) return null;
+    const negativeByParentheses = /^\(.*\)$/.test(text);
+    text = text.replace(/[()\s\u00a0\u202f'’]/g, '').replace(/[^0-9,\.\-+]/g, '');
+    if (!text || !/[0-9]/.test(text)) return null;
+    const sign = negativeByParentheses || text.startsWith('-') ? -1 : 1;
+    text = text.replace(/[+\-]/g, '');
+    const comma = text.lastIndexOf(',');
+    const dot = text.lastIndexOf('.');
+    let decimalSeparator = null;
+    if (comma >= 0 && dot >= 0) {
+      const last = Math.max(comma, dot);
+      const trailing = text.length - last - 1;
+      if (trailing >= 1 && trailing <= 2) decimalSeparator = text[last];
+    } else if (comma >= 0 || dot >= 0) {
+      const sep = comma >= 0 ? ',' : '.';
+      const pieces = text.split(sep);
+      const trailing = pieces[pieces.length - 1].length;
+      if (pieces.length === 2 && trailing >= 1 && trailing <= 2) decimalSeparator = sep;
+      else if (pieces.length > 2 && trailing >= 1 && trailing <= 2) decimalSeparator = sep;
+    }
+    if (decimalSeparator) {
+      const lastIndex = text.lastIndexOf(decimalSeparator);
+      const integerPart = text.slice(0, lastIndex).replace(/[,.]/g, '');
+      const decimalPart = text.slice(lastIndex + 1).replace(/[,.]/g, '');
+      text = `${integerPart}.${decimalPart}`;
+    } else {
+      text = text.replace(/[,.]/g, '');
+    }
+    const number = Number(text);
+    return Number.isFinite(number) ? sign * number : null;
+  }
+
   function calculatePortfolio(rows) {
     const clean = (Array.isArray(rows) ? rows : []).map((row, index) => {
       const name = String(row?.name ?? '').trim();
@@ -112,5 +207,5 @@
     }));
   }
 
-  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias };
+  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias, parseCsvDocument, parseLocalizedNumber };
 });

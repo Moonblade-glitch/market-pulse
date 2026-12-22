@@ -1,4 +1,4 @@
-name: Market Pulse 4.1 - Deploy Static Toolkit
+name: Market Pulse 4.2 - Deploy Static Toolkit
 
 on:
   push:
@@ -28,6 +28,7 @@ jobs:
           node --check site/core.js
           node --check site/app.js
           node scripts/test-core.cjs
+          node scripts/test-csv-import.cjs
           node scripts/smoke-test.cjs
 
       - name: Configure GitHub Pages

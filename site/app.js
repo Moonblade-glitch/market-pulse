@@ -13,6 +13,8 @@
   const NUM2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let positionRows = loadPortfolio();
   let positionCounter = 0;
+  let csvParsed = null;
+  const SECTORS = ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge'];
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -125,6 +127,160 @@
           <td class="${gap === null ? '' : gap >= 0 ? 'delta-positive' : 'delta-negative'}">${gap === null ? '—' : signed(gap, (n) => EUR2.format(n))}</td>
           <td><div class="deviation-track" title="Abweichung ${deviation === null ? 'nicht verfügbar' : `${NUM2.format(deviation)} Prozentpunkte`}"><span style="width:${width}%"></span></div></td></tr>`;
       }).join('');
+    }
+  }
+
+
+  function guessCsvColumn(headers, kind) {
+    const normalized = headers.map(header => header.toLocaleLowerCase('de-DE').replace(/[^a-z0-9äöüß]/g, ''));
+    const patterns = {
+      name: ['instrument', 'wertpapier', 'bezeichnung', 'security', 'assetname', 'produktname', 'name', 'symbol', 'ticker'],
+      value: ['marktwert', 'marketvalue', 'depotwert', 'kurswert', 'positionswert', 'currentvalue', 'wertineur', 'valueeur', 'marketvalueeur'],
+      target: ['zielgewichtung', 'targetweight', 'targetallocation', 'zielanteil', 'targetpct']
+    };
+    const exactPriority = patterns[kind];
+    let index = normalized.findIndex(header => exactPriority.some(pattern => header === pattern));
+    if (index >= 0) return index;
+    if (kind === 'value') {
+      index = normalized.findIndex(header => /(marktwert|marketvalue|depotwert|kurswert|positionswert|currentvalue|wertineur|valueeur)/.test(header));
+    } else if (kind === 'name') {
+      index = normalized.findIndex(header => /(instrument|wertpapier|bezeichnung|security|asset|produkt|name|symbol|ticker)/.test(header));
+    } else if (kind === 'target') {
+      index = normalized.findIndex(header => /(zielgewicht|targetweight|targetallocation|zielanteil|targetpct)/.test(header));
+    }
+    return index;
+  }
+
+  function fillCsvSelect(selectId, headers, selectedIndex, allowNone = false, noneLabel = 'Nicht importieren') {
+    const select = $(selectId);
+    const options = [];
+    if (allowNone) options.push(`<option value="-1">${escapeHtml(noneLabel)}</option>`);
+    headers.forEach((header, index) => {
+      options.push(`<option value="${index}">${escapeHtml(header)}</option>`);
+    });
+    select.innerHTML = options.join('');
+    const fallback = allowNone ? -1 : (headers.length ? 0 : -1);
+    select.value = String(selectedIndex >= 0 ? selectedIndex : fallback);
+  }
+
+  function getMappedCsvRows() {
+    if (!csvParsed) return [];
+    const nameIndex = Number($('csv-name-column').value);
+    const valueIndex = Number($('csv-value-column').value);
+    const targetIndex = Number($('csv-target-column').value);
+    if (!Number.isInteger(nameIndex) || nameIndex < 0 || !Number.isInteger(valueIndex) || valueIndex < 0 || nameIndex === valueIndex) return [];
+    const mapped = [];
+    for (const cells of csvParsed.rows) {
+      const name = String(cells[nameIndex] ?? '').trim().slice(0, 100);
+      const currentValue = Core.parseLocalizedNumber(cells[valueIndex]);
+      if (!name || currentValue === null || !Number.isFinite(currentValue) || currentValue < 0 || currentValue > 1e12) continue;
+      let targetPct = '';
+      if (Number.isInteger(targetIndex) && targetIndex >= 0) {
+        const target = Core.parseLocalizedNumber(cells[targetIndex]);
+        if (target !== null && target >= 0 && target <= 100) targetPct = target;
+      }
+      mapped.push({ name, currentValue: Math.round(currentValue * 100) / 100, targetPct });
+    }
+    return mapped.slice(0, 500);
+  }
+
+  function renderCsvPreview() {
+    if (!csvParsed) return;
+    const mapped = getMappedCsvRows();
+    const body = $('csv-preview-rows');
+    if (!mapped.length) {
+      body.innerHTML = '<tr><td colspan="3" class="empty-table">Keine passenden Positionen erkannt. Prüfe die Spaltenzuordnung.</td></tr>';
+    } else {
+      body.innerHTML = mapped.slice(0, 6).map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${EUR2.format(row.currentValue)}</td><td>${row.targetPct === '' ? '—' : `${NUM2.format(row.targetPct)} %`}</td></tr>`).join('');
+    }
+    setText('csv-preview-status', `${mapped.length} passende Position${mapped.length === 1 ? '' : 'en'} erkannt. Vorschau zeigt maximal sechs Zeilen. Nur diese drei ausgewählten Felder werden übernommen.`);
+    $('csv-import-button').disabled = mapped.length === 0;
+  }
+
+  function clearCsvImport() {
+    csvParsed = null;
+    $('csv-import-workspace').classList.add('hidden');
+    $('portfolio-csv-file').value = '';
+    $('csv-name-column').innerHTML = '';
+    $('csv-value-column').innerHTML = '';
+    $('csv-target-column').innerHTML = '';
+    $('csv-import-button').disabled = true;
+    $('csv-preview-rows').innerHTML = '<tr><td colspan="3" class="empty-table">Noch keine Vorschau.</td></tr>';
+  }
+
+  async function handleCsvFile(fileInput) {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    setText('csv-import-message', '');
+    clearCsvImport();
+    if (file.size > 5 * 1024 * 1024) {
+      setText('csv-import-message', 'Die Datei ist größer als 5 MB. Bitte exportiere einen kleineren Depotbestand.');
+      fileInput.value = '';
+      return;
+    }
+    if (!file.name.toLocaleLowerCase('de-DE').endsWith('.csv') && file.type !== 'text/csv') {
+      setText('csv-import-message', 'Bitte wähle eine CSV-Datei aus.');
+      fileInput.value = '';
+      return;
+    }
+    try {
+      // File.text() reads the user-selected file locally in this tab. No upload or request is made.
+      let localText = await file.text();
+      csvParsed = Core.parseCsvDocument(localText, { maxBytes: 5 * 1024 * 1024, maxDataRows: 500 });
+      localText = '';
+      fillCsvSelect('csv-name-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'name'), true, 'Spalte auswählen');
+      fillCsvSelect('csv-value-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'value'), true, 'Spalte auswählen');
+      fillCsvSelect('csv-target-column', csvParsed.headers, guessCsvColumn(csvParsed.headers, 'target'), true);
+      $('csv-import-workspace').classList.remove('hidden');
+      renderCsvPreview();
+      setText('csv-import-message', 'Die Datei wurde lokal eingelesen. Sie bleibt nur für diesen Importvorgang im Arbeitsspeicher des geöffneten Tabs.');
+    } catch (error) {
+      csvParsed = null;
+      setText('csv-import-message', error && error.message ? error.message : 'Die CSV-Datei konnte nicht verarbeitet werden.');
+    } finally {
+      // Clear the file picker reference after reading; the parsed columns remain in memory until import/cancel.
+      fileInput.value = '';
+    }
+  }
+
+  function importCsvPositions() {
+    const mapped = getMappedCsvRows();
+    if (!mapped.length) return;
+    if (!window.confirm(`${mapped.length} Position${mapped.length === 1 ? '' : 'en'} zum bestehenden Portfolio hinzufügen? Bestehende Positionen bleiben erhalten.`)) return;
+    for (const row of mapped) {
+      const item = newPosition();
+      item.name = row.name;
+      item.currentValue = row.currentValue;
+      item.targetPct = row.targetPct;
+      positionRows.push(item);
+    }
+    savePortfolio();
+    renderPortfolioRows();
+    renderPortfolio();
+    clearCsvImport();
+    setText('csv-import-message', `${mapped.length} Position${mapped.length === 1 ? '' : 'en'} übernommen. Die Originaldatei wurde nicht gespeichert; die ausgewählten Portfolio-Werte liegen jetzt wie manuelle Eingaben lokal in diesem Browser.`);
+  }
+
+  function activateSectorFromHash() {
+    const hash = window.location && typeof window.location.hash === 'string' ? window.location.hash.slice(1) : '';
+    const activeSector = SECTORS.includes(hash) ? hash : null;
+    if (document.body && document.body.classList) { document.body.classList.add('js-ready'); document.body.classList.toggle('sector-open', Boolean(activeSector)); }
+    const featureGrid = $('feature-grid');
+    if (featureGrid) featureGrid.classList.toggle('hidden', Boolean(activeSector));
+    SECTORS.forEach(id => {
+      const section = $(id);
+      if (section) section.classList.toggle('active', id === activeSector);
+    });
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('[data-sector]').forEach(link => {
+        const isCurrent = link.dataset.sector === activeSector;
+        if (isCurrent) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('[data-overview]').forEach(link => {
+        if (!activeSector) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
     }
   }
 
@@ -258,6 +414,10 @@
       renderPortfolioRows(); renderPortfolio();
       setText('portfolio-save-status', 'Lokales Portfolio wurde zurückgesetzt.');
     });
+    $('portfolio-csv-file').addEventListener('change', async (event) => { await handleCsvFile(event.target); });
+    ['csv-name-column', 'csv-value-column', 'csv-target-column'].forEach(id => $(id).addEventListener('change', renderCsvPreview));
+    $('csv-import-button').addEventListener('click', importCsvPositions);
+    $('csv-cancel-button').addEventListener('click', () => { clearCsvImport(); setText('csv-import-message', 'Import abgebrochen. Es wurden keine CSV-Daten übernommen.'); });
     $('portfolio-rows').addEventListener('input', (event) => {
       const input = event.target.closest('input[data-field]');
       if (!input) return;
@@ -280,6 +440,24 @@
     ['fx-eur', 'fx-buy', 'fx-sell', 'fx-fee'].forEach((id) => $(id).addEventListener('input', renderFx));
     ['macro-rates', 'macro-inflation', 'macro-growth'].forEach((id) => $(id).addEventListener('change', renderMacro));
     $('knowledge-search').addEventListener('input', (event) => renderKnowledge(event.target.value));
+
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('a[data-sector]').forEach(link => link.addEventListener('click', event => {
+        event.preventDefault();
+        const sector = link.dataset.sector;
+        if (!SECTORS.includes(sector)) return;
+        window.location.hash = `#${sector}`;
+        activateSectorFromHash();
+        const section = $(sector);
+        if (section && typeof section.scrollIntoView === 'function') section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+      document.querySelectorAll('a[data-overview]').forEach(link => link.addEventListener('click', event => {
+        event.preventDefault();
+        window.location.hash = '#top';
+        activateSectorFromHash();
+        if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+    }
   }
 
   function init() {
@@ -290,6 +468,8 @@
     renderMacro();
     renderKnowledge();
     bindEvents();
+    activateSectorFromHash();
+    if (typeof window.addEventListener === 'function') window.addEventListener('hashchange', activateSectorFromHash);
   }
 
   init();
