@@ -6,15 +6,18 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'site/index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
 const coreSource = fs.readFileSync(path.join(root, 'site/core.js'), 'utf8');
+const authSource = fs.readFileSync(path.join(root, 'site/auth.js'), 'utf8');
+const schema = fs.readFileSync(path.join(root, 'supabase/schema.sql'), 'utf8');
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs.');
-for (const required of ['home-view', 'portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
+for (const required of ['home-view', 'portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge', 'portfolio-planner', 'portfolio-journal', 'portfolio-wiki', 'trade-form', 'wiki-form', 'account-dialog', 'auth-recovery']) {
   assert.ok(html.includes(`id="${required}"`), `Missing section/view ${required}.`);
 }
-for (const required of ['add-position', 'portfolio-total', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search']) {
+for (const required of ['add-position', 'portfolio-total', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search', 'trade-rows', 'journal-winrate', 'strategy-performance-rows', 'auth-signup', 'auth-login', 'auth-update-password', 'wiki-cancel', 'trade-cancel']) {
   assert.ok(html.includes(`id="${required}"`), `Missing UI element ${required}.`);
 }
-assert.ok(!/https?:\/\/[^"']+\.js/i.test(html), 'No remote JavaScript may be loaded.');
+assert.ok(html.includes('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'), 'Supabase JS client CDN must be loaded for optional accounts.');
+assert.ok(!/https?:\/\/(?!cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js)[^"']+\.js/i.test(html), 'Only the Supabase client CDN may be loaded as remote JavaScript.');
 assert.ok(!/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource/i.test(app + coreSource), 'The client code must not request external data.');
 for (const required of ['#portfolio', '#wealth', '#fx', '#macro', '#intermarket', '#cheatsheets', '#knowledge']) {
   assert.ok(html.includes(`href="${required}"`), `Missing navigation shortcut ${required}.`);
@@ -24,9 +27,14 @@ assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missi
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
 assert.ok(html.includes('Baue dein persönliches Wunschdepot'), 'The portfolio purpose explanation is missing.');
 assert.ok(html.includes('geplanten Anlagebetrag'), 'The portfolio should be described as a manual purchase plan.');
-assert.ok(!/type="file"|marketpulse_import|CSV-Upload/i.test(html + app + coreSource), 'No CSV import controls or converter logic may remain.');
+assert.ok(!/marketpulse_import|CSV-Upload/i.test(html + app + coreSource), 'No CSV import controls or converter logic may remain.');
+assert.ok(html.includes('accept="application/json,.json"'), 'Only the workspace JSON backup importer should be present.');
+assert.ok(schema.includes('enable row level security') && schema.includes('auth.uid()'), 'Supabase schema must enforce per-user row-level access.');
+assert.ok(authSource.includes('signUp') && authSource.includes('signInWithPassword') && authSource.includes('updateUser'), 'Supabase registration, login and password recovery must be implemented.');
 assert.ok(html.includes('lokal in diesem Browser'), 'Local-only portfolio storage note missing.');
 assert.ok(app.includes('function activateView'), 'Independent view navigation is missing.');
+assert.ok(app.includes('function renderTrades') && app.includes('function renderWiki'), 'Manual strategy journal and strategy wiki must render.');
+assert.ok(app.includes('function loadCloudWorkspace') && app.includes('user_workspaces'), 'Authenticated cloud workspace sync is missing.');
 
 class FakeClassList {
   constructor(initial = []) { this.values = new Set(initial); }
@@ -83,6 +91,7 @@ const brand = new FakeElement('brand', '#top', ['brand']);
 const localStore = new Map();
 const fakeWindow = {
   MarketPulseCore: require('../site/core.js'),
+  MarketPulseAuth: { configured: false, subscribe: callback => callback(null) },
   confirm: () => true,
   location: { hash: '' },
   history: { pushState: (_state, _title, hash) => { fakeWindow.location.hash = hash; } },
@@ -125,4 +134,4 @@ assert.ok(elements.get('fx-end-value').textContent.includes('1.045,45'), 'EUR/US
 assert.ok(elements.get('fx-profit').textContent.includes('45,45'), 'EUR/USD profit did not render.');
 assert.ok(elements.get('macro-results').innerHTML.includes('Silber'), 'Macro simulator did not render all assets.');
 assert.ok(elements.get('knowledge-grid').innerHTML.includes('ROIC'), 'Financial key figures did not render.');
-console.log('SMOKE TEST OK: unique structure, seven independent tool views, navigation/hash/history behavior, manual wish portfolio, local-only storage, calculators, macro simulator, and glossary.');
+console.log('SMOKE TEST OK: unique structure, seven independent tool views, Investment Lab tabs, manual strategy journal/wiki, account UI scaffolding, Supabase RLS schema, calculators and glossary.');

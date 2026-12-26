@@ -1,114 +1,106 @@
-# Market Pulse 4.9.0 – Update und Veröffentlichung
+# Market Pulse 5.0.0 – Update, Supabase und Veröffentlichung
 
-Diese Version trennt die sieben Werkzeuge in einzeln aufrufbare Ansichten. Die Startübersicht zeigt sieben Kacheln; die obere Navigation wechselt zwischen den Bereichen. Die bestehenden Berechnungen und die lokale Wunschdepot-Speicherung bleiben erhalten.
+Repository: `moonblade-glitch/market-pulse`  
+Website: https://moonblade-glitch.github.io/market-pulse/
 
-**Repository:** `moonblade-glitch/market-pulse`  
-**Website:** https://moonblade-glitch.github.io/market-pulse/  
-**Paket:** `Market-Pulse-v4.9.0-Manuelles-Wunschdepot.zip`
+## 1. Projekt aktualisieren
 
-## Was das Portfolio jetzt ist
+1. GitHub Desktop öffnen und das Repository `market-pulse` auswählen.
+2. Über **Repository → Show in Explorer** den lokalen Ordner öffnen.
+3. Eine vollständige Sicherung des Ordners anlegen.
+4. Prüfen, dass kein Merge-Konflikt offen ist.
+5. `Market-Pulse-v5.0.0-Komplettpaket.zip` entpacken.
+6. Im bisherigen lokalen Projektordner alle alten Projektdateien und Ordner ersetzen, aber den versteckten **`.git`-Ordner unbedingt behalten**.
+7. Den vollständigen Inhalt aus `market-pulse-v5.0.0` kopieren. Der Ordner `supabase` und die Datei `site/config.js` müssen mitkopiert werden.
+8. In GitHub Desktop prüfen, dass die Änderungen angezeigt werden. Committen und `Push origin` ausführen.
+9. Unter Actions kontrollieren, dass `Market Pulse 5.0 - Deploy Investment Lab` erfolgreich durchläuft.
+10. Website mit `STRG + F5` neu laden.
 
-Der Portfolio-Bereich ist eine manuelle Vorlage für zukünftige Käufe. Der Nutzer legt Wertpapiere selbst an, trägt den geplanten Anlagebetrag in Euro ein und definiert die Zielgewichtung. Market Pulse berechnet daraus das geplante Depotvolumen, die geplante Verteilung, Konzentrationswerte und Abweichungen zur Zielgewichtung. Es gibt keinen Broker-Abgleich und keine automatisch aktualisierten Kurse.
+## 2. Konten und Datenbank aktivieren
 
-Die Werte werden ausschließlich im lokalen Browser-Profil gespeichert. Sie werden nicht an GitHub Pages oder einen anderen Server übertragen.
+Die Kontooberfläche und der Datenbankzugriff sind vorbereitet, aber ohne Projekt-URL und Publishable key absichtlich noch nicht aktiv.
 
-## 1. Lokalen Projektordner sichern
+### Supabase-Projekt
 
-1. Öffne GitHub Desktop und wähle das Repository `market-pulse`.
-2. Wähle **Repository → Show in Explorer**.
-3. Erstelle eine Sicherheitskopie des gesamten Ordners außerhalb des Repositorys.
-4. Prüfe, dass keine offenen Merge-Konflikte angezeigt werden.
+1. Unter https://supabase.com/dashboard ein neues Projekt `market-pulse` anlegen.
+2. Eine EU-Region wählen, sofern verfügbar.
+3. Nach der Projekterstellung im Supabase Dashboard den **SQL Editor** öffnen.
+4. Den vollständigen Inhalt der Datei `supabase/schema.sql` einfügen und ausführen.
+5. Unter **Project Settings → API** die **Project URL** und den **Publishable key** kopieren.
 
-## 2. Alte Projektdateien vollständig ersetzen
+### Website konfigurieren
 
-1. Entpacke `Market-Pulse-v4.9.0-Manuelles-Wunschdepot.zip`.
-2. Öffne den inneren Ordner `market-pulse-v4.9.0`.
-3. Lösche im bisherigen lokalen Repository-Ordner alle alten Projektdateien und Ordner, **aber behalte den versteckten `.git`-Ordner**.
-4. Kopiere anschließend den gesamten Inhalt des neuen Ordners in den lokalen Repository-Ordner.
-5. Achte darauf, dass keine alten Import-Skripte, Daten-Dateien oder zusätzlichen Workflows zurückbleiben.
+In `site/config.js` die leeren Werte ersetzen:
 
-Die Struktur muss anschließend ungefähr so aussehen:
-
-```text
-market-pulse/
-├── .git/
-├── .github/workflows/deploy-pages.yml
-├── scripts/
-│   ├── smoke-test.cjs
-│   └── test-core.cjs
-├── site/
-│   ├── .nojekyll
-│   ├── index.html
-│   ├── styles.css
-│   ├── core.js
-│   └── app.js
-├── README.md
-├── CHANGELOG.md
-└── ANLEITUNG.md
+```js
+window.MARKET_PULSE_CONFIG = {
+  supabaseUrl: 'https://DEIN-PROJEKT.supabase.co',
+  supabasePublishableKey: 'sb_publishable_...'
+};
 ```
 
-## 3. Commit und Push
+Nur den Publishable key verwenden. Niemals einen `service_role`- oder Secret-Key in eine Website-Datei kopieren.
 
-1. Öffne GitHub Desktop.
-2. Unter **Changes** sollten die ersetzten und entfernten Dateien sichtbar sein.
-3. Als Summary eintragen: `Restore manual Market Pulse wish portfolio – 4.9.0`.
-4. Klicke **Commit to main**.
-5. Anschließend **Push origin**.
+Danach committen und pushen.
 
-Der Push startet automatisch den Deployment-Workflow.
+### Auth-Redirects einstellen
 
-## 4. GitHub Pages kontrollieren
+In Supabase unter **Authentication → URL Configuration**:
 
-Im Repository unter **Settings → Pages** muss als Source **GitHub Actions** eingestellt sein. Der Workflow `Market Pulse 4.9 - Deploy Individual Tools` prüft JavaScript-Syntax, Berechnungsfunktionen und Seitenstruktur und veröffentlicht anschließend den Inhalt von `site/`. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
+- Site URL: `https://moonblade-glitch.github.io/market-pulse/`
+- Additional Redirect URL: `https://moonblade-glitch.github.io/market-pulse/`
+- Optional lokal: `http://localhost:8000/`
 
-Unter **Actions** muss der neu gestartete Workflow erfolgreich durchlaufen. Danach die Website öffnen:
+E-Mail-Bestätigung eingeschaltet lassen. Vor einer größeren öffentlichen Registrierung sollte ein eigener SMTP-Absender konfiguriert werden, damit Bestätigungs- und Passwort-Reset-Mails zuverlässig zugestellt werden.
 
-https://moonblade-glitch.github.io/market-pulse/
+### Erstes Konto und Admin-Rolle
 
-Falls noch die alte Version angezeigt wird, die Seite mit `STRG + F5` neu laden.
+1. Market Pulse öffnen und auf **Anmelden** klicken.
+2. Dein eigenes Konto zuerst erstellen.
+3. Den Link in der Bestätigungs-E-Mail öffnen.
+4. Danach mit dem Konto anmelden und testen, ob Wunschdepot/Trades/Wiki synchronisiert werden.
+5. Optional deine Rolle im Supabase SQL Editor auf `admin` setzen. Ersetze die E-Mail-Adresse:
 
-## 5. Portfolio kurz testen
+```sql
+update public.profiles
+set role = 'admin'
+where id = (
+  select id from auth.users
+  where lower(email) = lower('DEINE-EMAIL@BEISPIEL.DE')
+);
+```
 
-1. Öffne den Bereich **Portfolio**.
-2. Lies die Erklärung zum Wunschdepot.
-3. Lege zum Beispiel `MSCI World ETF` mit einem geplanten Betrag von `700` EUR und einer Zielgewichtung von `70` % an.
-4. Lege einen zweiten Baustein mit `300` EUR und `30` % Zielgewichtung an.
-5. Prüfe, ob das geplante Depotvolumen 1.000 EUR beträgt und die Zielgewichtungen zusammen 100 % ergeben.
-6. Lade die Seite neu und prüfe, ob die manuell eingegebenen Werte erhalten geblieben sind.
+Die Admin-Rolle ist in der Datenbank vorbereitet, aber eine Admin-Benutzeroberfläche und besondere Admin-Funktionen sind noch nicht Bestandteil von 5.0.0. Normale Registrierungen erhalten automatisch die Rolle `user` und können ihre Rolle nicht selbst ändern.
 
-## 6. Die sieben Bereiche (jetzt einzeln aufrufbar)
+## 3. So funktioniert die Datentrennung
 
-1. **Portfolio:** Manuelles Wunschdepot mit geplanten Beträgen, Zielgewichten, Konzentrationsübersicht und Planabgleich.
-2. **Zinseszins:** Startkapital, Sparrate, Rendite, Laufzeit, Inflation und drei Szenarien.
-3. **EUR/USD:** Währungseffekt zwischen Kauf- und Verkaufskurs berechnen.
-4. **Makro-Simulator:** Modellhafte Wirkungen von Zinsen, Inflation und Wachstum durchspielen.
-5. **Intermarket:** Typische Beziehungen zwischen Dollar, Edelmetallen, Renditen, Anleihen und Rohstoffen.
-6. **Cheat Sheets:** ABC-Korrekturen und Harmonic Patterns kompakt nachschlagen.
-7. **Kennzahlen:** Durchsuchbares Finanz-Lexikon.
+Jeder angemeldete Nutzer hat eine eigene Zeile in `public.user_workspaces`. Die RLS-Policies erlauben Zugriff nur, wenn `user_id` der eigenen `auth.uid()` entspricht. Die Tabellenstruktur speichert:
 
-## Lokale Speicherung
+- `portfolio`: manuelle Wunschdepot-Positionen
+- `strategy_trades`: manuelle Kauf-/Verkaufseinträge
+- `strategy_wiki`: eigene Strategie-Regeln und Notizen
 
-Der Wunschdepot-Plan wird über den bestehenden Schlüssel `marketPulsePortfolioV4` im `localStorage` gespeichert. Der Schlüssel bleibt absichtlich unverändert, damit vorhandene manuelle Eingaben bei derselben Website-Adresse und im selben Browser-Profil möglichst erhalten bleiben. Die vorhandenen Beträge werden ab dieser Version als **geplante Anlagebeträge** interpretiert. Prüfe sie nach dem Update und passe sie bei Bedarf an.
+Nicht angemeldete Besucher verwenden weiterhin lokale Browser-Speicherung. Beim ersten Login können vorhandene lokale Daten in das neue Konto übernommen werden, sofern auf diesem Browser noch kein anderer Konto-Owner gespeichert ist. Beim Logout wird der lokale Workspace-Cache entfernt. So werden nicht versehentlich die Daten des vorherigen Nutzers in ein anderes Konto übertragen.
 
-Die Daten werden nicht zwischen Geräten synchronisiert. Personen mit Zugriff auf dasselbe Browser-Profil können die gespeicherten Angaben möglicherweise sehen. Mit **Zurücksetzen** im Portfolio-Bereich lassen sie sich löschen.
+## 4. Investment Lab testen
 
-## Lokal testen
+1. **Wunschdepot:** Werte und Zielgewichte wie bisher eintragen.
+2. **Strategie-Journal:** Wertpapier, Strategie, Kaufkurs, Kaufdatum und Stückzahl erfassen. Für einen geschlossenen Trade zusätzlich Verkaufsdatum und Verkaufskurs angeben.
+3. **Offene Trades:** Verkaufsdatum und Verkaufskurs leer lassen. Offene Trades werden nicht in Gewinnquote/Performance einbezogen.
+4. **Bearbeiten:** Stift-Schaltfläche in der Trade-Tabelle verwenden, um z. B. einen offenen Trade später zu schließen.
+5. **Strategie-Wiki:** Einstiegs-, Ausstiegs- und Risikoregeln dokumentieren. Der Strategiename gruppiert passende Journal-Trades.
+6. **Backup:** JSON exportieren, bevor ein Gerät gewechselt oder Daten importiert werden.
 
-Mit installiertem Node.js im Projektordner ausführen:
+## 5. Tests
+
+Im Projektordner ausführen:
 
 ```bash
 node --check site/core.js
 node --check site/app.js
+node --check site/auth.js
 node scripts/test-core.cjs
 node scripts/smoke-test.cjs
 ```
 
-Die Website selbst benötigt keine Installation, keinen Build-Schritt, keine externe API und keinen Dateiimport.
-
-
-## Navigation testen
-
-- Beim ersten Öffnen erscheint die Startübersicht mit sieben Werkzeug-Kacheln.
-- Eine Kachel oder ein Eintrag in der oberen Navigation öffnet nur den gewählten Bereich.
-- Der Market-Pulse-Schriftzug oben links bringt dich zur Übersicht zurück.
-- Browser-Zurück/Vorwärts wechselt zwischen den zuletzt geöffneten Ansichten.
+Die Tests prüfen Berechnungen, lokale Darstellung, Strategieauswertung, Formulare, Auth-Grundlage und RLS-Schema. Sie ersetzen keinen abschließenden Live-Test mit einem angelegten Supabase-Projekt und echten Bestätigungs-E-Mails.

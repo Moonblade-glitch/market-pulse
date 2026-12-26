@@ -39,4 +39,23 @@ const macro = Core.macroBias({ rates: 'fall', inflation: 'fall', growth: 'strong
 assert.equal(macro.length, 6);
 assert.ok(macro.some(item => item.asset === 'Silber'));
 
-console.log('CORE TEST OK: portfolio weights/targets, compound interest, EUR/USD conversion, and macro scenario calculations.');
+const tradeCalc = Core.calculateTrade({ buyDate: '2025-01-01', sellDate: '2025-01-11', buyPrice: 100, sellPrice: 120, quantity: 10, fees: 20, currency: 'USD' });
+assert.equal(tradeCalc.closed, true);
+assert.equal(tradeCalc.pnl, 180);
+assert.equal(tradeCalc.holdingDays, 10);
+assert.ok(Math.abs(tradeCalc.returnPct - (180 / 1010 * 100)) < 1e-10);
+const tradeStats = Core.analyzeTrades([
+  { id: 't1', asset: 'A', strategy: 'Trend', currency: 'USD', buyDate: '2025-01-01', sellDate: '2025-01-11', buyPrice: 100, sellPrice: 120, quantity: 10, fees: 20 },
+  { id: 't2', asset: 'B', strategy: 'Trend', currency: 'USD', buyDate: '2025-01-01', sellDate: '2025-01-20', buyPrice: 100, sellPrice: 90, quantity: 10, fees: 0 },
+  { id: 't3', asset: 'C', strategy: 'Breakout', currency: 'EUR', buyDate: '2025-01-01', buyPrice: 50, quantity: 2, fees: 0 }
+]);
+assert.equal(tradeStats.total, 3);
+assert.equal(tradeStats.closed, 2);
+assert.equal(tradeStats.open, 1);
+assert.equal(tradeStats.winRate, 50);
+assert.equal(tradeStats.strategies.length, 1);
+assert.equal(tradeStats.strategies[0].strategy, 'Trend');
+assert.equal(tradeStats.strategies[0].profitFactor, 1.8);
+assert.equal(tradeStats.currencies.find(item => item.currency === 'USD').pnl, 80);
+
+console.log('CORE TEST OK: portfolio, compound interest, EUR/USD, macro scenarios, manual trade P&L, holding period, currency split and strategy statistics.');

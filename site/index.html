@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – private Investment-, Portfolio-, Währungs- und Marktanalysewerkzeuge ohne externe Datenfeeds.">
-  <title>Market Pulse 4.9 · Finance Toolkit</title>
-  <link rel="stylesheet" href="styles.css?v=4.9.0">
+  <title>Market Pulse 5.0 · Finance & Strategy Lab</title>
+  <link rel="stylesheet" href="styles.css?v=5.0.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#top" aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">4.9</sup></span></a>
+      <a class="brand" href="#top" aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">5.0</sup></span></a>
       <nav class="top-nav" aria-label="Hauptnavigation">
         <a class="top-nav-link" href="#portfolio">Portfolio</a><a class="top-nav-link" href="#wealth">Zinseszins</a><a class="top-nav-link" href="#fx">EUR / USD</a><a class="top-nav-link" href="#macro">Makro</a><a class="top-nav-link" href="#intermarket">Beziehungen</a><a class="top-nav-link" href="#cheatsheets">Cheat Sheets</a><a class="top-nav-link" href="#knowledge">Kennzahlen</a>
       </nav>
-      <div class="top-actions"><span class="local-state"><i></i> LOKALE BERECHNUNGEN</span></div>
+      <div class="top-actions"><span class="local-state" id="storage-state"><i></i> LOKALE SPEICHERUNG</span><button class="button button-secondary account-open" id="account-open" type="button">Anmelden</button></div>
     </header>
 
     <main id="top">
@@ -25,7 +25,7 @@
         <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PERSONAL FINANCE TOOLKIT <span class="eyebrow-dot"></span> NO DATA FEEDS</div>
         <h1>Think. Calculate. <span class="title-period">Invest.</span></h1>
         <p class="hero-copy">Deine Investment-Werkzeuge an einem Ort. Eigene Annahmen, nachvollziehbare Berechnungen und kein externer Marktdatenfeed.</p>
-      </div><div class="hero-meta"><div class="meta-label">SYSTEMSTATUS</div><div class="meta-value">Alle Tools einsatzbereit</div><div class="meta-note">Keine Anmeldung · Keine APIs · Manuelle Planung</div></div></section>
+      </div><div class="hero-meta"><div class="meta-label">SYSTEMSTATUS</div><div class="meta-value">Alle Tools einsatzbereit</div><div class="meta-note">Manuelle Kursdaten · persönliches Investment-Lab</div></div></section>
 
       <section class="feature-grid" aria-label="Werkzeugübersicht">
         <a class="feature-card feature-purple" href="#portfolio"><span class="feature-icon">◒</span><span class="feature-title">Portfolio</span><span class="feature-copy">Wunschdepot & Zielgewichte</span></a>
@@ -39,7 +39,13 @@
       </div>
 
       <section class="section-block" id="portfolio" aria-labelledby="portfolio-title">
-        <div class="section-heading"><div><div class="section-kicker">01 / WISH PORTFOLIO</div><h2 id="portfolio-title">Portfolio <span class="heading-muted">& allocation</span></h2></div><div class="section-hint">Manuell geplantes Wunschdepot · nur in diesem Browser gespeichert</div></div>
+        <div class="section-heading"><div><div class="section-kicker">01 / INVESTMENT LAB</div><h2 id="portfolio-title">Investment <span class="heading-muted">Lab</span></h2></div><div class="section-hint">Wunschdepot planen · Strategien dokumentieren · Ergebnisse auswerten</div></div>
+        <div class="portfolio-tabs" role="tablist" aria-label="Investment Lab Bereiche">
+          <button class="portfolio-tab active" id="tab-planner" type="button" role="tab" aria-selected="true" aria-controls="portfolio-planner" data-tab="planner">◒ Wunschdepot</button>
+          <button class="portfolio-tab" id="tab-journal" type="button" role="tab" aria-selected="false" aria-controls="portfolio-journal" data-tab="journal">↗ Strategie-Journal</button>
+          <button class="portfolio-tab" id="tab-wiki" type="button" role="tab" aria-selected="false" aria-controls="portfolio-wiki" data-tab="wiki">⌘ Strategie-Wiki</button>
+        </div>
+        <div id="portfolio-planner" class="portfolio-tab-panel" role="tabpanel" aria-labelledby="tab-planner">
         <article class="portfolio-purpose">
           <div class="purpose-icon" aria-hidden="true">◒</div>
           <div>
@@ -73,6 +79,49 @@
           <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Baustein</th><th>Plan</th><th>Ziel</th><th>Abweichung</th><th>Betragsdifferenz</th><th>Visual</th></tr></thead><tbody id="target-rows"><tr><td colspan="6" class="empty-table">Noch keine Wunschdepot-Bausteine definiert.</td></tr></tbody></table></div>
           <p class="panel-footnote">Betragsdifferenz = Zielbetrag minus dein geplanter Betrag, bezogen auf das gesamte geplante Depotvolumen. Positive Werte zeigen, um wie viel du einen Baustein in deiner Planung erhöhen müsstest; negative Werte zeigen eine entsprechende Reduzierung. Das ist eine Planungshilfe, keine Kaufempfehlung. Gebühren, Steuern und künftige Kursbewegungen sind nicht berücksichtigt.</p>
         </article>
+        </div>
+
+        <div id="portfolio-journal" class="portfolio-tab-panel hidden" role="tabpanel" aria-labelledby="tab-journal">
+          <article class="portfolio-purpose journal-purpose"><div class="purpose-icon" aria-hidden="true">↗</div><div><h3>Teste deine Strategie mit eigenen historischen Trades</h3><p>Trage selbst ein, zu welchem Datum und Kurs du eine Aktie gekauft und später verkauft hättest. Market Pulse berechnet daraus Gewinn/Verlust, Rendite, Haltedauer und Kennzahlen je Strategie. Es werden keinerlei Kurse abgerufen.</p><p class="purpose-note">Die Ergebnisse basieren ausschließlich auf deinen Eingaben. Das Journal ist ein manuelles Paper-Trading-/Backtest-Protokoll und keine echte Broker-Performance.</p></div></article>
+          <div class="journal-kpis">
+            <article class="stat-card"><span>ERFASSTE TRADES</span><strong id="journal-count">0</strong><small>Alle dokumentierten Ein- und Ausstiege</small></article>
+            <article class="stat-card"><span>GESCHLOSSEN</span><strong id="journal-closed">0</strong><small>Mit Kauf und Verkaufskurs</small></article>
+            <article class="stat-card"><span>GEWINNQUOTE</span><strong id="journal-winrate">—</strong><small>Gewinntrades / geschlossene Trades</small></article>
+            <article class="stat-card"><span>Ø RENDITE</span><strong id="journal-average">—</strong><small>Durchschnitt je geschlossenem Trade</small></article>
+            <article class="stat-card"><span>ERGEBNIS</span><strong id="journal-pnl">—</strong><small>Nach Währung getrennt</small></article>
+          </div>
+          <div class="journal-layout">
+            <article class="panel journal-form-panel">
+              <div class="panel-heading"><div><div class="panel-kicker">NEW TRADE RECORD</div><h3>Trade manuell erfassen</h3></div><span class="tiny-tag">OHNE KURSDATEN-API</span></div>
+              <form id="trade-form" class="journal-form">
+                <div class="form-grid">
+                  <label class="field"><span>Aktie / Wertpapier *</span><input id="trade-asset" required maxlength="80" placeholder="z. B. Nvidia"></label>
+                  <label class="field"><span>Ticker / ISIN (optional)</span><input id="trade-symbol" maxlength="24" placeholder="z. B. NVDA"></label>
+                  <label class="field"><span>Strategie *</span><input id="trade-strategy" list="strategy-options" required maxlength="60" placeholder="z. B. Trendfolge"><datalist id="strategy-options"></datalist></label>
+                  <label class="field"><span>Währung</span><select id="trade-currency"><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="CHF">CHF</option></select></label>
+                  <label class="field"><span>Kaufdatum *</span><input id="trade-buy-date" type="date" required></label>
+                  <label class="field"><span>Kaufkurs je Aktie *</span><input id="trade-buy-price" type="number" min="0.000001" step="0.0001" required placeholder="135,00"></label>
+                  <label class="field"><span>Anzahl Aktien *</span><input id="trade-quantity" type="number" min="0.000001" step="0.0001" required placeholder="10"></label>
+                  <label class="field"><span>Gesamte Gebühren</span><input id="trade-fees" type="number" min="0" step="0.01" value="0"></label>
+                  <label class="field"><span>Verkaufsdatum (leer = offen)</span><input id="trade-sell-date" type="date"></label>
+                  <label class="field"><span>Verkaufskurs je Aktie (leer = offen)</span><input id="trade-sell-price" type="number" min="0.000001" step="0.0001" placeholder="175,00"></label>
+                </div>
+                <label class="field"><span>Notiz / Begründung (optional)</span><textarea id="trade-notes" rows="2" maxlength="1000" placeholder="Warum wäre ich eingestiegen? Welche Regel hat den Ausstieg ausgelöst?"></textarea></label>
+                <div class="journal-form-footer"><span id="trade-form-status" class="form-status">* Pflichtfelder. Verkaufskurs und Verkaufsdatum gemeinsam eintragen oder beide leer lassen.</span><div class="button-row"><button class="button button-quiet hidden" id="trade-cancel" type="button">Abbrechen</button><button class="button button-primary" id="trade-submit" type="submit">＋ Trade speichern</button></div></div>
+              </form>
+            </article>
+            <article class="panel journal-summary-panel"><div class="panel-heading"><div><div class="panel-kicker">RESULTS BY STRATEGY</div><h3>Strategievergleich</h3></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Strategie</th><th>Trades</th><th>Gewinnquote</th><th>Ø Rendite</th><th>Profit Factor</th><th>Ergebnis</th></tr></thead><tbody id="strategy-performance-rows"><tr><td colspan="6" class="empty-table">Noch keine geschlossenen Trades.</td></tr></tbody></table></div><div class="assumption-note">Ergebnisbeträge werden je Währung getrennt dargestellt. Rendite- und Gewinnquoten sind pro Trade berechnet und dadurch auch bei unterschiedlichen Handelswährungen vergleichbar.</div></article>
+          </div>
+          <article class="panel trade-history-panel"><div class="panel-heading"><div><div class="panel-kicker">TRADE HISTORY</div><h3>Deine dokumentierten Trades</h3></div><div class="button-row"><button class="button button-secondary" id="export-workspace" type="button">↓ Backup exportieren</button><label class="button button-quiet import-label" for="import-workspace">↑ Backup importieren<input id="import-workspace" type="file" accept="application/json,.json" hidden></label></div></div><div class="table-scroll"><table class="data-table trade-table"><thead><tr><th>Wertpapier</th><th>Strategie</th><th>Kauf</th><th>Verkauf</th><th>Stück</th><th>Ergebnis</th><th>Rendite</th><th>Status</th><th></th></tr></thead><tbody id="trade-rows"><tr><td colspan="9" class="empty-table">Noch keine Trades erfasst.</td></tr></tbody></table></div><p class="panel-footnote" id="trade-save-status">Die Trades werden aktuell lokal in diesem Browser gespeichert. Mit einem verbundenen Nutzerkonto können sie später sicher synchronisiert werden.</p></article>
+        </div>
+
+        <div id="portfolio-wiki" class="portfolio-tab-panel hidden" role="tabpanel" aria-labelledby="tab-wiki">
+          <article class="portfolio-purpose wiki-purpose"><div class="purpose-icon" aria-hidden="true">⌘</div><div><h3>Dein persönliches Strategie-Wiki</h3><p>Dokumentiere deine Regeln, bevor du sie testest: Einstieg, Ausstieg, Risikobegrenzung und Marktumfeld. So kannst du später erkennen, welche Variante tatsächlich zu deinen Ergebnissen geführt hat.</p></div></article>
+          <div class="wiki-layout">
+            <article class="panel"><div class="panel-heading"><div><div class="panel-kicker">PLAYBOOK BUILDER</div><h3>Neue Strategie dokumentieren</h3></div></div><form id="wiki-form" class="journal-form"><div class="form-grid"><label class="field"><span>Name der Strategie *</span><input id="wiki-name" required maxlength="60" placeholder="z. B. 200-Tage-Trendfolge"></label><label class="field"><span>Markt / Anlageklasse</span><input id="wiki-market" maxlength="60" placeholder="z. B. US-Aktien"></label><label class="field full-field"><span>Einstiegsregel</span><textarea id="wiki-entry" rows="2" maxlength="1200" placeholder="Welche Bedingungen müssen vor einem Kauf erfüllt sein?"></textarea></label><label class="field full-field"><span>Ausstiegsregel</span><textarea id="wiki-exit" rows="2" maxlength="1200" placeholder="Wann wird verkauft oder die Strategie beendet?"></textarea></label><label class="field full-field"><span>Risikoregel / Positionsgröße</span><textarea id="wiki-risk" rows="2" maxlength="1200" placeholder="Wie wird das Risiko begrenzt?"></textarea></label><label class="field full-field"><span>Eigene Beobachtungen</span><textarea id="wiki-notes" rows="3" maxlength="2000" placeholder="Was möchtest du testen oder verbessern?"></textarea></label></div><div class="journal-form-footer"><span class="form-status" id="wiki-status">Die Strategie wird in deinem persönlichen Wiki gespeichert.</span><div class="button-row"><button class="button button-quiet hidden" id="wiki-cancel" type="button">Abbrechen</button><button class="button button-primary" id="wiki-submit" type="submit">＋ Strategie speichern</button></div></div></form></article>
+            <article class="panel"><div class="panel-heading"><div><div class="panel-kicker">YOUR PLAYBOOKS</div><h3>Gespeicherte Strategien</h3></div><span id="wiki-count" class="tiny-tag">0 STRATEGIEN</span></div><div id="wiki-list" class="wiki-list"><div class="empty-state">Noch keine Strategien dokumentiert.</div></div></article>
+          </div>
+        </div>
       </section>
 
       <section class="section-block" id="wealth" aria-labelledby="wealth-title">
@@ -181,6 +230,27 @@
 
     <footer class="footer"><a class="footer-brand" href="#top">MARKET<span>PULSE</span></a><span>Persönliche Finanz- und Analysewerkzeuge</span><span>Keine Anlageberatung · Berechnungen beruhen auf deinen Eingaben</span></footer>
   </div>
-  <script src="core.js?v=4.9.0"></script><script src="app.js?v=4.9.0"></script>
+  <dialog id="account-dialog" class="account-dialog">
+    <div class="account-dialog-head"><div><div class="panel-kicker">PERSONAL WORKSPACE</div><h2>Dein Market-Pulse-Konto</h2></div><button id="account-close" class="remove-row" type="button" aria-label="Schließen">×</button></div>
+    <div id="auth-unconfigured" class="auth-message">Die Kontoanmeldung ist vorbereitet, aber noch nicht mit deinem Supabase-Projekt verbunden. Nach der Projekterstellung tragen wir Projekt-URL und Publishable Key in <code>site/config.js</code> ein.</div>
+    <div id="auth-configured" class="hidden">
+      <p class="account-copy">Melde dich an oder erstelle ein Konto. Dein Wunschdepot, deine Trades und dein Strategie-Wiki werden deinem Konto zugeordnet.</p>
+      <label class="field"><span>E-Mail-Adresse</span><input id="auth-email" type="email" autocomplete="email" required placeholder="name@beispiel.de"></label>
+      <label class="field"><span>Passwort</span><input id="auth-password" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen"></label>
+      <div class="button-row auth-actions"><button class="button button-primary" id="auth-login" type="button">Anmelden</button><button class="button button-secondary" id="auth-signup" type="button">Konto erstellen</button></div>
+      <button class="text-action" id="auth-reset" type="button">Passwort vergessen?</button>
+    </div>
+    <div id="auth-recovery" class="hidden">
+      <p class="account-copy">Lege ein neues Passwort fest.</p>
+      <label class="field"><span>Neues Passwort</span><input id="auth-new-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mindestens 8 Zeichen"></label>
+      <button class="button button-primary" id="auth-update-password" type="button">Passwort speichern</button>
+    </div>
+    <div id="auth-signed-in" class="hidden"><div class="signed-in-box"><span class="account-status-dot"></span><div><strong id="auth-user-email">Angemeldet</strong><small>Dein persönlicher Workspace ist verbunden.</small></div></div><button class="button button-secondary" id="auth-logout" type="button">Abmelden</button></div>
+    <div class="auth-status" id="auth-status" role="status" aria-live="polite"></div>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js?v=5.0.0"></script>
+  <script src="auth.js?v=5.0.0"></script>
+  <script src="core.js?v=5.0.0"></script><script src="app.js?v=5.0.0"></script>
 </body>
 </html>

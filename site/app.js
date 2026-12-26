@@ -11,8 +11,17 @@
   const EUR2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const USD2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const NUM2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const TRADES_KEY = 'marketPulseStrategyTradesV1';
+  const WIKI_KEY = 'marketPulseStrategyWikiV1';
+  const WORKSPACE_OWNER_KEY = 'marketPulseWorkspaceOwnerV1';
   let positionRows = loadPortfolio();
+  let strategyTrades = loadCollection(TRADES_KEY, normalizeTrade);
+  let strategyWiki = loadCollection(WIKI_KEY, normalizeWikiEntry);
   let positionCounter = 0;
+  let cloudUser = null;
+  let cloudSaveTimer = null;
+  let editingTradeId = null;
+  let editingWikiId = null;
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -24,6 +33,7 @@
     return Number.isFinite(parsed) ? parsed : fallback;
   }
   function setText(id, value) { const node = $(id); if (node) node.textContent = value; }
+  function todayISO() { const date = new Date(); const pad = value => String(value).padStart(2, '0'); return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`; }
   function signed(value, formatter = (n) => NUM2.format(n)) { return `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatter(Math.abs(value))}`; }
   function loadPortfolio() {
     try {
@@ -39,12 +49,97 @@
       }));
     } catch { return []; }
   }
-  function savePortfolio() {
+  function normalizeTrade(row, index = 0) {
+    return {
+      id: String(row?.id || `trade-${index}`), asset: String(row?.asset || '').slice(0, 80),
+      symbol: String(row?.symbol || '').slice(0, 24), strategy: String(row?.strategy || 'Ohne Strategie').slice(0, 60),
+      currency: ['EUR', 'USD', 'GBP', 'CHF'].includes(String(row?.currency || 'EUR').toUpperCase()) ? String(row?.currency || 'EUR').toUpperCase() : 'EUR',
+      buyDate: String(row?.buyDate || ''), buyPrice: Math.max(0, Number(row?.buyPrice) || 0), quantity: Math.max(0, Number(row?.quantity) || 0),
+      fees: Math.max(0, Number(row?.fees) || 0), sellDate: String(row?.sellDate || ''),
+      sellPrice: row?.sellPrice === '' || row?.sellPrice === null || row?.sellPrice === undefined ? '' : Math.max(0, Number(row.sellPrice) || 0),
+      notes: String(row?.notes || '').slice(0, 1000)
+    };
+  }
+  function normalizeWikiEntry(row, index = 0) {
+    return { id: String(row?.id || `wiki-${index}`), name: String(row?.name || '').slice(0, 60), market: String(row?.market || '').slice(0, 60), entry: String(row?.entry || '').slice(0, 1200), exit: String(row?.exit || '').slice(0, 1200), risk: String(row?.risk || '').slice(0, 1200), notes: String(row?.notes || '').slice(0, 2000) };
+  }
+  function loadCollection(key, normalizer) {
+    try { const raw = localStorage.getItem(key); const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed.filter(row => row && typeof row === 'object').map(normalizer) : []; }
+    catch { return []; }
+  }
+  function saveWorkspaceLocal() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(positionRows));
-      setText('portfolio-save-status', 'Wunschdepot lokal in diesem Browser gespeichert · nicht an einen Server übertragen.');
-    } catch {
-      setText('portfolio-save-status', 'Lokale Speicherung ist in diesem Browser deaktiviert. Die Berechnung funktioniert bis zum Neuladen trotzdem.');
+      localStorage.setItem(TRADES_KEY, JSON.stringify(strategyTrades));
+      localStorage.setItem(WIKI_KEY, JSON.stringify(strategyWiki));
+      return true;
+    } catch { return false; }
+  }
+  function savePortfolio() {
+    const saved = saveWorkspaceLocal();
+    setText('portfolio-save-status', saved ? (cloudUser ? 'Wunschdepot lokal gespeichert · Cloud-Synchronisierung läuft.' : 'Wunschdepot lokal in diesem Browser gespeichert · noch nicht mit einem Konto synchronisiert.') : 'Lokale Speicherung ist in diesem Browser deaktiviert.');
+    queueCloudSave();
+  }
+  function saveTrades() {
+    const saved = saveWorkspaceLocal();
+    setText('trade-save-status', saved ? (cloudUser ? 'Änderungen lokal gespeichert · Cloud-Synchronisierung läuft.' : 'Trades und Strategien lokal in diesem Browser gespeichert · noch nicht mit einem Konto synchronisiert.') : 'Lokale Speicherung ist in diesem Browser deaktiviert.');
+    queueCloudSave();
+  }
+  function setStorageLabel(text, cloud = false) {
+    const node = $('storage-state');
+    if (!node) return;
+    node.innerHTML = `<i></i> ${escapeHtml(text)}`;
+    node.classList.toggle('cloud-state', cloud);
+  }
+  function queueCloudSave() {
+    if (!cloudUser || !window.MarketPulseAuth?.client) return;
+    if (cloudSaveTimer) window.clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = window.setTimeout(() => { syncWorkspaceToCloud(); }, 650);
+  }
+  async function syncWorkspaceToCloud() {
+    if (!cloudUser || !window.MarketPulseAuth?.client) return;
+    const client = window.MarketPulseAuth.client;
+    const payload = { user_id: cloudUser.id, portfolio: positionRows, strategy_trades: strategyTrades, strategy_wiki: strategyWiki, updated_at: new Date().toISOString() };
+    const { error } = await client.from('user_workspaces').upsert(payload, { onConflict: 'user_id' });
+    if (error) {
+      setStorageLabel('CLOUD-SYNC FEHLER', false);
+      setText('trade-save-status', `Lokale Daten sind gespeichert. Cloud-Synchronisierung fehlgeschlagen: ${error.message}`);
+      return;
+    }
+    try { localStorage.setItem(WORKSPACE_OWNER_KEY, cloudUser.id); } catch { /* local browser storage may be disabled */ }
+    setStorageLabel('KONTO SYNCHRONISIERT', true);
+    setText('trade-save-status', 'Deine Trades, Strategien und dein Wunschdepot sind mit deinem Konto synchronisiert.');
+    setText('portfolio-save-status', 'Dein Wunschdepot ist mit deinem Konto synchronisiert.');
+  }
+  function renderWorkspace() {
+    renderPortfolioRows(); renderPortfolio(); renderTrades(); renderWiki();
+  }
+  async function loadCloudWorkspace(user) {
+    if (!user || !window.MarketPulseAuth?.client) return;
+    setStorageLabel('KONTO WIRD GELADEN', false);
+    let localOwner = null;
+    try { localOwner = localStorage.getItem(WORKSPACE_OWNER_KEY); } catch { /* local storage may be disabled */ }
+    if (localOwner && localOwner !== user.id) {
+      positionRows = []; strategyTrades = []; strategyWiki = []; saveWorkspaceLocal(); renderWorkspace();
+    }
+    const { data, error } = await window.MarketPulseAuth.client.from('user_workspaces')
+      .select('portfolio,strategy_trades,strategy_wiki,updated_at').eq('user_id', user.id).maybeSingle();
+    if (error) {
+      setStorageLabel('CLOUD NICHT VERFÜGBAR', false);
+      setText('auth-status', `Anmeldung funktioniert, aber die Datenbank ist noch nicht eingerichtet: ${error.message}`);
+      return;
+    }
+    if (data) {
+      positionRows = Array.isArray(data.portfolio) ? data.portfolio.map((row, i) => ({ id: String(row.id || `saved-${i}`), name: String(row.name || ''), currentValue: Math.max(0, Number(row.currentValue) || 0), targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0) })) : [];
+      strategyTrades = Array.isArray(data.strategy_trades) ? data.strategy_trades.map(normalizeTrade) : [];
+      strategyWiki = Array.isArray(data.strategy_wiki) ? data.strategy_wiki.map(normalizeWikiEntry) : [];
+      saveWorkspaceLocal();
+      try { localStorage.setItem(WORKSPACE_OWNER_KEY, user.id); } catch { /* local storage may be disabled */ }
+      renderWorkspace();
+      setStorageLabel('KONTO SYNCHRONISIERT', true);
+      setText('trade-save-status', 'Deine persönlichen Daten wurden aus deinem Konto geladen.');
+    } else {
+      await syncWorkspaceToCloud();
     }
   }
   function newPosition() {
@@ -126,6 +221,162 @@
           <td><div class="deviation-track" title="Abweichung ${deviation === null ? 'nicht verfügbar' : `${NUM2.format(deviation)} Prozentpunkte`}"><span style="width:${width}%"></span></div></td></tr>`;
       }).join('');
     }
+  }
+
+  const currencyFormatters = {};
+  function money(value, currency) {
+    const code = ['EUR', 'USD', 'GBP', 'CHF'].includes(currency) ? currency : 'EUR';
+    if (!currencyFormatters[code]) currencyFormatters[code] = new Intl.NumberFormat('de-DE', { style: 'currency', currency: code, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return currencyFormatters[code].format(value);
+  }
+  function renderTrades() {
+    const result = Core.analyzeTrades(strategyTrades);
+    setText('journal-count', String(result.total));
+    setText('journal-closed', String(result.closed));
+    setText('journal-winrate', result.winRate === null ? '—' : `${NUM2.format(result.winRate)} %`);
+    setText('journal-average', result.averageReturn === null ? '—' : `${signed(result.averageReturn, n => `${NUM2.format(n)} %`)}`);
+    const pnlNode = $('journal-pnl');
+    if (pnlNode) pnlNode.textContent = result.currencies.length ? result.currencies.map(item => money(item.pnl, item.currency)).join(' / ') : '—';
+
+    const strategyBody = $('strategy-performance-rows');
+    if (strategyBody) {
+      strategyBody.innerHTML = result.strategies.length ? result.strategies.map(item => `<tr><td><strong>${escapeHtml(item.strategy)}</strong><span class="trade-detail">${item.currency}</span></td><td>${item.trades}</td><td>${NUM2.format(item.winRate)} %</td><td class="${item.averageReturn >= 0 ? 'trade-positive' : 'trade-negative'}">${signed(item.averageReturn, n => `${NUM2.format(n)} %`)}</td><td>${item.profitFactor === null ? (item.grossProfit > 0 ? '∞' : '—') : NUM2.format(item.profitFactor)}</td><td class="${item.pnl >= 0 ? 'trade-positive' : 'trade-negative'}">${money(item.pnl, item.currency)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-table">Noch keine geschlossenen Trades.</td></tr>'; 
+    }
+    const body = $('trade-rows');
+    if (!body) return;
+    if (!result.rows.length) { body.innerHTML = '<tr><td colspan="9" class="empty-table">Noch keine Trades erfasst.</td></tr>'; }
+    else {
+      const sorted = [...result.rows].sort((a, b) => String(b.buyDate).localeCompare(String(a.buyDate)));
+      body.innerHTML = sorted.map(row => {
+        const m = row.metrics;
+        const status = m.closed ? 'Geschlossen' : 'Offen';
+        const pnl = m.closed ? money(m.pnl, m.currency) : '—';
+        const ret = m.closed ? `${signed(m.returnPct, n => `${NUM2.format(n)} %`)}` : '—';
+        return `<tr data-trade-id="${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.asset)}</strong><span class="trade-detail">${escapeHtml(row.symbol || '—')}</span>${row.notes ? `<span class="trade-detail">${escapeHtml(row.notes.length > 55 ? `${row.notes.slice(0, 52)}…` : row.notes)}</span>` : ''}</td><td>${escapeHtml(row.strategy)}</td><td>${escapeHtml(row.buyDate)}<span class="trade-detail">${money(row.buyPrice, m.currency)}</span></td><td>${m.closed ? `${escapeHtml(row.sellDate)}<span class="trade-detail">${money(Number(row.sellPrice), m.currency)}</span>` : '—'}</td><td>${NUM2.format(row.quantity)}</td><td class="${m.closed ? (m.pnl >= 0 ? 'trade-positive' : 'trade-negative') : ''}">${pnl}</td><td class="${m.closed ? (m.returnPct >= 0 ? 'trade-positive' : 'trade-negative') : ''}">${ret}</td><td class="${m.closed ? 'trade-closed' : 'trade-open'}">${status}${m.closed && m.holdingDays !== null ? `<span class="trade-detail">${m.holdingDays} Tage</span>` : ''}</td><td><div class="trade-actions"><button class="edit-trade" type="button" data-edit-trade="${escapeHtml(row.id)}" aria-label="Trade bearbeiten" title="Trade bearbeiten">↗</button><button class="remove-row" type="button" data-delete-trade="${escapeHtml(row.id)}" aria-label="Trade löschen" title="Trade löschen">×</button></div></td></tr>`;
+      }).join('');
+    }
+    const select = $('strategy-options');
+    if (select) select.innerHTML = [...new Set(strategyWiki.map(item => item.name).filter(Boolean))].map(name => `<option value="${escapeHtml(name)}"></option>`).join('');
+  }
+  function renderWiki() {
+    const list = $('wiki-list');
+    if (!list) return;
+    setText('wiki-count', `${strategyWiki.length} STRATEGIEN`);
+    if (!strategyWiki.length) { list.innerHTML = '<div class="empty-state">Noch keine Strategien dokumentiert.</div>'; return; }
+    list.innerHTML = strategyWiki.map(item => `<article class="wiki-card" data-wiki-id="${escapeHtml(item.id)}"><div class="wiki-card-head"><div><h4>${escapeHtml(item.name)}</h4><small>${escapeHtml(item.market || 'Markt nicht festgelegt')}</small></div><div class="trade-actions"><button class="edit-trade" type="button" data-edit-wiki="${escapeHtml(item.id)}" aria-label="Strategie bearbeiten" title="Strategie bearbeiten">↗</button><button class="remove-row" type="button" data-delete-wiki="${escapeHtml(item.id)}" aria-label="Strategie löschen" title="Strategie löschen">×</button></div></div>${item.entry ? `<strong>Einstiegsregel</strong><p>${escapeHtml(item.entry)}</p>` : ''}${item.exit ? `<strong>Ausstiegsregel</strong><p>${escapeHtml(item.exit)}</p>` : ''}${item.risk ? `<strong>Risikoregel</strong><p>${escapeHtml(item.risk)}</p>` : ''}${item.notes ? `<strong>Beobachtungen</strong><p>${escapeHtml(item.notes)}</p>` : ''}</article>`).join('');
+  }
+  function activatePortfolioTab(tab) {
+    const active = ['planner', 'journal', 'wiki'].includes(tab) ? tab : 'planner';
+    ['planner', 'journal', 'wiki'].forEach(key => {
+      const panel = $(`portfolio-${key}`), button = $(`tab-${key}`);
+      if (panel) panel.classList.toggle('hidden', key !== active);
+      if (button) { button.classList.toggle('active', key === active); button.setAttribute('aria-selected', key === active ? 'true' : 'false'); }
+    });
+  }
+  function bindPortfolioTabs() {
+    ['planner', 'journal', 'wiki'].forEach(key => $(`tab-${key}`)?.addEventListener('click', () => activatePortfolioTab(key)));
+  }
+  function bindJournal() {
+    const buyDate = $('trade-buy-date');
+    if (buyDate && !buyDate.value) buyDate.value = todayISO();
+    function resetTradeForm(preserveDefaults = true) {
+      const previousStrategy = preserveDefaults ? $('trade-strategy').value : '';
+      const previousCurrency = preserveDefaults ? $('trade-currency').value : 'EUR';
+      editingTradeId = null;
+      $('trade-form').reset();
+      $('trade-strategy').value = previousStrategy; $('trade-currency').value = previousCurrency; $('trade-fees').value = '0';
+      if (buyDate) buyDate.value = todayISO();
+      setText('trade-submit', '＋ Trade speichern');
+      $('trade-cancel')?.classList.add('hidden');
+      setText('trade-form-status', '* Pflichtfelder. Verkaufskurs und Verkaufsdatum gemeinsam eintragen oder beide leer lassen.');
+    }
+    $('trade-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const buyDateValue = $('trade-buy-date').value;
+      const sellDateValue = $('trade-sell-date').value;
+      const sellPriceRaw = $('trade-sell-price').value;
+      const buyPrice = numberValue('trade-buy-price', 0), quantity = numberValue('trade-quantity', 0), fees = numberValue('trade-fees', 0);
+      if (!buyDateValue || buyPrice <= 0 || quantity <= 0 || !$('trade-asset').value.trim() || !$('trade-strategy').value.trim()) { setText('trade-form-status', 'Bitte fülle Aktie, Strategie, Kaufdatum, Kaufkurs und Stückzahl korrekt aus.'); return; }
+      if (Boolean(sellDateValue) !== Boolean(sellPriceRaw)) { setText('trade-form-status', 'Für einen geschlossenen Trade bitte Verkaufsdatum und Verkaufskurs beide eintragen.'); return; }
+      if (sellDateValue && (sellDateValue < buyDateValue || Number(sellPriceRaw) <= 0)) { setText('trade-form-status', 'Das Verkaufsdatum muss am oder nach dem Kaufdatum liegen und der Verkaufskurs muss größer als 0 sein.'); return; }
+      const existing = editingTradeId;
+      const trade = normalizeTrade({ id: existing || `trade-${Date.now()}-${strategyTrades.length}`, asset: $('trade-asset').value.trim(), symbol: $('trade-symbol').value.trim(), strategy: $('trade-strategy').value.trim(), currency: $('trade-currency').value, buyDate: buyDateValue, buyPrice, quantity, fees, sellDate: sellDateValue, sellPrice: sellPriceRaw === '' ? '' : Number(sellPriceRaw), notes: $('trade-notes').value.trim() });
+      if (existing) { const index = strategyTrades.findIndex(item => item.id === existing); if (index >= 0) strategyTrades[index] = trade; }
+      else strategyTrades.push(trade);
+      saveTrades(); renderTrades(); resetTradeForm();
+      setText('trade-form-status', existing ? 'Trade wurde aktualisiert.' : 'Trade wurde gespeichert.');
+    });
+    $('trade-cancel')?.addEventListener('click', resetTradeForm);
+    $('trade-rows')?.addEventListener('click', event => {
+      const editButton = event.target.closest('button[data-edit-trade]');
+      if (editButton) {
+        const trade = strategyTrades.find(item => item.id === editButton.dataset.editTrade);
+        if (!trade) return;
+        editingTradeId = trade.id;
+        $('trade-asset').value = trade.asset; $('trade-symbol').value = trade.symbol; $('trade-strategy').value = trade.strategy;
+        $('trade-currency').value = trade.currency; $('trade-buy-date').value = trade.buyDate; $('trade-buy-price').value = String(trade.buyPrice);
+        $('trade-quantity').value = String(trade.quantity); $('trade-fees').value = String(trade.fees);
+        $('trade-sell-date').value = trade.sellDate; $('trade-sell-price').value = trade.sellPrice === '' ? '' : String(trade.sellPrice); $('trade-notes').value = trade.notes;
+        setText('trade-submit', 'Änderungen speichern'); $('trade-cancel')?.classList.remove('hidden');
+        setText('trade-form-status', 'Du bearbeitest einen bestehenden Trade. Speichern überschreibt diesen Eintrag.');
+        $('trade-form').scrollIntoView?.({ behavior: 'smooth', block: 'start' }); return;
+      }
+      const button = event.target.closest('button[data-delete-trade]');
+      if (!button) return;
+      const trade = strategyTrades.find(item => item.id === button.dataset.deleteTrade);
+      if (!trade || !window.confirm(`Trade „${trade.asset}“ wirklich löschen?`)) return;
+      strategyTrades = strategyTrades.filter(item => item.id !== button.dataset.deleteTrade); saveTrades(); renderTrades();
+      if (editingTradeId === button.dataset.deleteTrade) resetTradeForm();
+    });
+    function resetWikiForm() {
+      editingWikiId = null; $('wiki-form').reset(); setText('wiki-submit', '＋ Strategie speichern'); $('wiki-cancel')?.classList.add('hidden');
+      setText('wiki-status', 'Die Strategie wird in deinem persönlichen Wiki gespeichert.');
+    }
+    $('wiki-form')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = $('wiki-name').value.trim();
+      if (!name) { setText('wiki-status', 'Bitte gib einen Strategienamen ein.'); return; }
+      const id = editingWikiId || `wiki-${Date.now()}-${strategyWiki.length}`;
+      const item = normalizeWikiEntry({ id, name, market: $('wiki-market').value.trim(), entry: $('wiki-entry').value.trim(), exit: $('wiki-exit').value.trim(), risk: $('wiki-risk').value.trim(), notes: $('wiki-notes').value.trim() });
+      if (editingWikiId) { const index = strategyWiki.findIndex(row => row.id === editingWikiId); if (index >= 0) strategyWiki[index] = item; }
+      else strategyWiki.push(item);
+      const wasEditing = Boolean(editingWikiId);
+      saveTrades(); renderWiki(); renderTrades(); resetWikiForm(); setText('wiki-status', wasEditing ? 'Strategie wurde aktualisiert.' : 'Strategie wurde in deinem persönlichen Wiki gespeichert.');
+    });
+    $('wiki-cancel')?.addEventListener('click', resetWikiForm);
+    $('wiki-list')?.addEventListener('click', event => {
+      const editButton = event.target.closest('button[data-edit-wiki]');
+      if (editButton) {
+        const item = strategyWiki.find(row => row.id === editButton.dataset.editWiki); if (!item) return;
+        editingWikiId = item.id; $('wiki-name').value = item.name; $('wiki-market').value = item.market; $('wiki-entry').value = item.entry; $('wiki-exit').value = item.exit; $('wiki-risk').value = item.risk; $('wiki-notes').value = item.notes;
+        setText('wiki-submit', 'Änderungen speichern'); $('wiki-cancel')?.classList.remove('hidden'); setText('wiki-status', 'Du bearbeitest eine bestehende Strategie.'); $('wiki-form').scrollIntoView?.({ behavior: 'smooth', block: 'start' }); return;
+      }
+      const button = event.target.closest('button[data-delete-wiki]');
+      if (!button) return;
+      const item = strategyWiki.find(row => row.id === button.dataset.deleteWiki);
+      if (!item || !window.confirm(`Strategie „${item.name}“ wirklich löschen? Trades bleiben erhalten.`)) return;
+      strategyWiki = strategyWiki.filter(row => row.id !== button.dataset.deleteWiki); saveTrades(); renderWiki(); renderTrades();
+      if (editingWikiId === button.dataset.deleteWiki) resetWikiForm();
+    });
+    $('export-workspace')?.addEventListener('click', () => {
+      const payload = { format: 'market-pulse-workspace', version: 1, exportedAt: new Date().toISOString(), portfolio: positionRows, strategyTrades, strategyWiki };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `market-pulse-backup-${todayISO()}.json`; link.click(); URL.revokeObjectURL(url);
+      setText('trade-form-status', 'JSON-Backup wurde erstellt. Bewahre die Datei sicher auf.');
+    });
+    $('import-workspace')?.addEventListener('change', async event => {
+      const file = event.target.files?.[0]; if (!file) return;
+      try {
+        const payload = JSON.parse(await file.text());
+        if (payload?.format !== 'market-pulse-workspace' || Number(payload.version) !== 1) throw new Error('Das ist kein unterstütztes Market-Pulse-Backup.');
+        if (!window.confirm('Das Backup ersetzt die aktuell lokal gespeicherten Wunschdepot-, Trade- und Wiki-Daten. Fortfahren?')) return;
+        positionRows = Array.isArray(payload.portfolio) ? payload.portfolio.map((row, i) => ({ id: String(row.id || `saved-${i}`), name: String(row.name || ''), currentValue: Math.max(0, Number(row.currentValue) || 0), targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0) })) : [];
+        strategyTrades = Array.isArray(payload.strategyTrades) ? payload.strategyTrades.map(normalizeTrade) : [];
+        strategyWiki = Array.isArray(payload.strategyWiki) ? payload.strategyWiki.map(normalizeWikiEntry) : [];
+        saveWorkspaceLocal(); renderWorkspace(); queueCloudSave(); setText('trade-form-status', 'Backup erfolgreich importiert.');
+      } catch (error) { setText('trade-form-status', error.message || 'Backup konnte nicht gelesen werden.'); }
+      event.target.value = '';
+    });
   }
 
   function drawCompoundChart(series, years) {
@@ -302,6 +553,76 @@
     syncViewFromHash();
   }
 
+  function bindAccountUi() {
+    const dialog = $('account-dialog');
+    $('account-open')?.addEventListener('click', () => { if (dialog?.showModal) dialog.showModal(); else if (dialog) dialog.setAttribute('open', ''); });
+    $('account-close')?.addEventListener('click', () => dialog?.close?.());
+    const api = window.MarketPulseAuth;
+    function updateAccount(user) {
+      cloudUser = user || null;
+      const configured = Boolean(api?.configured);
+      $('auth-unconfigured')?.classList.toggle('hidden', configured);
+      $('auth-configured')?.classList.toggle('hidden', !configured || Boolean(user));
+      $('auth-signed-in')?.classList.toggle('hidden', !user);
+      if (user) {
+        setText('auth-user-email', user.email || 'Angemeldet');
+        setText('account-open', 'Mein Konto'); setStorageLabel('KONTO VERBUNDEN', true);
+      } else {
+        setText('account-open', 'Anmelden'); setStorageLabel('LOKALE SPEICHERUNG', false);
+      }
+    }
+    if (!api?.configured) setText('auth-status', 'Sobald dein Supabase-Projekt angelegt ist, aktivieren wir hier Registrierung, Anmeldung und Cloud-Synchronisierung.');
+    $('auth-login')?.addEventListener('click', async () => {
+      if (!api?.configured) { setText('auth-status', 'Supabase ist noch nicht konfiguriert.'); return; }
+      setText('auth-status', 'Anmeldung läuft …');
+      const { error } = await api.signIn($('auth-email').value.trim(), $('auth-password').value);
+      setText('auth-status', error ? error.message : 'Erfolgreich angemeldet. Dein Workspace wird geladen.');
+    });
+    $('auth-signup')?.addEventListener('click', async () => {
+      if (!api?.configured) { setText('auth-status', 'Supabase ist noch nicht konfiguriert.'); return; }
+      const email = $('auth-email').value.trim(), password = $('auth-password').value;
+      if (password.length < 8) { setText('auth-status', 'Bitte verwende ein Passwort mit mindestens 8 Zeichen.'); return; }
+      setText('auth-status', 'Konto wird erstellt …');
+      const { data, error } = await api.signUp(email, password);
+      setText('auth-status', error ? error.message : (data?.session ? 'Konto erstellt und angemeldet.' : 'Konto erstellt. Bitte bestätige zuerst den Link in deiner E-Mail und melde dich danach an.'));
+    });
+    $('auth-update-password')?.addEventListener('click', async () => {
+      const password = $('auth-new-password').value;
+      if (password.length < 8) { setText('auth-status', 'Bitte verwende ein Passwort mit mindestens 8 Zeichen.'); return; }
+      const { error } = await api.updatePassword(password);
+      setText('auth-status', error ? error.message : 'Dein Passwort wurde geändert.');
+      if (!error) { $('auth-recovery')?.classList.add('hidden'); $('auth-signed-in')?.classList.remove('hidden'); }
+    });
+    $('auth-reset')?.addEventListener('click', async () => {
+      if (!api?.configured) { setText('auth-status', 'Supabase ist noch nicht konfiguriert.'); return; }
+      const email = $('auth-email').value.trim();
+      if (!email) { setText('auth-status', 'Bitte trage zuerst deine E-Mail-Adresse ein.'); return; }
+      const { error } = await api.resetPassword(email);
+      setText('auth-status', error ? error.message : 'Falls für diese Adresse ein Konto besteht, wurde ein Link zum Zurücksetzen versendet.');
+    });
+    $('auth-logout')?.addEventListener('click', async () => {
+      const { error } = await api.signOut(); setText('auth-status', error ? error.message : 'Du wurdest abgemeldet.');
+    });
+    if (api?.subscribe) api.subscribe(async (user, eventName) => {
+      const previousUser = cloudUser;
+      updateAccount(user);
+      if (eventName === 'PASSWORD_RECOVERY') {
+        $('auth-configured')?.classList.add('hidden'); $('auth-signed-in')?.classList.add('hidden'); $('auth-recovery')?.classList.remove('hidden');
+        setText('auth-status', 'Bitte gib dein neues Passwort ein.');
+      } else if (eventName !== 'INITIAL_SESSION' || !user) {
+        $('auth-recovery')?.classList.add('hidden');
+      }
+      if (user && (eventName === 'SIGNED_IN' || eventName === 'INITIAL_SESSION')) await loadCloudWorkspace(user);
+      else if (!user && previousUser) {
+        positionRows = []; strategyTrades = []; strategyWiki = [];
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(TRADES_KEY); localStorage.removeItem(WIKI_KEY); } catch { /* local storage may be disabled */ }
+        renderWorkspace(); setStorageLabel('LOKALE SPEICHERUNG', false);
+        setText('trade-save-status', 'Du bist abgemeldet. Der lokale Cache wurde aus diesem Browser entfernt.');
+      }
+    });
+    else updateAccount(null);
+  }
+
   function bindEvents() {
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
@@ -348,7 +669,12 @@
     renderFx();
     renderMacro();
     renderKnowledge();
+    renderTrades();
+    renderWiki();
     bindNavigation();
+    bindPortfolioTabs();
+    bindJournal();
+    bindAccountUi();
     bindEvents();
   }
 

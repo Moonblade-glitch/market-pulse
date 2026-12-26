@@ -1,4 +1,18 @@
-# Changelog – Market Pulse 4.9.0
+# Changelog – Market Pulse 5.0.0
+
+## 5.0.0 – Investment Lab und Konto-Grundlage
+- Portfolio-Bereich in Wunschdepot, Strategie-Journal und Strategie-Wiki unterteilt.
+- Manuelle Trade-Erfassung mit Asset, optionalem Ticker, Strategie, Kaufdatum/-kurs, Stückzahl, Gebühren, Währung und optionalem Verkaufsdatum/-kurs.
+- Offene Trades werden separat ausgewiesen und nicht in die realisierte Performance einbezogen.
+- Trades können nachträglich bearbeitet oder gelöscht werden.
+- Berechnung von Nettoergebnis, Rendite, Haltedauer, Gewinnquote, durchschnittlicher Rendite, Profit Factor und Strategieergebnissen.
+- Absolute Ergebnisse werden je Währung getrennt aggregiert; keine implizite EUR/USD-Konvertierung.
+- Eigenes editierbares Strategie-Wiki für Markt, Einstiegsregeln, Ausstiegsregeln, Risikoregeln und Beobachtungen.
+- JSON-Backup für Wunschdepot, Trades und Wiki ergänzt.
+- Supabase Auth mit E-Mail-Registrierung, Login, Passwort-Reset und Logout integriert; Verbindung wird über `site/config.js` konfiguriert.
+- Supabase SQL-Schema mit Profilen, Benutzerrollen und privaten Workspaces ergänzt.
+- RLS-Policies begrenzen Datenzugriffe auf den angemeldeten Eigentümer.
+- Lokaler Workspace-Cache wird beim Logout entfernt; Account-Owner-Marker verhindert versehentliche Übernahme von Daten eines anderen Kontos.
 
 ## 4.9.0 – Getrennte Werkzeugbereiche
 - Die sieben Werkzeuge werden nicht mehr als lange Seite untereinander angezeigt.
@@ -13,7 +27,6 @@
 - Erklärung direkt im Portfolio ergänzt: Positionen und geplante Beträge dienen als Vorlage für zukünftige Käufe.
 - Tabellen-, Statistik-, Diagramm- und Rebalancing-Texte von Ist-Depot auf geplante Allokation umgestellt.
 - Sämtliche CSV-Import-, Broker-Export- und KI-Konvertierungsfunktionen aus dem Produktumfang entfernt.
-- Keine Datei-Uploads, keine Broker-Verknüpfungen und keine externen Marktdatenfeeds.
-- Die sieben bestehenden Bereiche bleiben erhalten.
+- Keine Broker-Verknüpfungen und keine externen Marktdatenfeeds.
 - Lesbarkeit längerer Erläuterungen in Cheat Sheets und Kennzahlen-Lexikon verbessert.
 - Lokalen Portfolio-Speicherschlüssel `marketPulsePortfolioV4` beibehalten, damit vorhandene manuelle Eingaben bei gleicher Website-Adresse erhalten bleiben können.

@@ -43,6 +43,75 @@
     return { positions, total, count: positions.length, top, top3Pct, hhi, targetSum, hasTargets, targetsComplete, targetsValid };
   }
 
+  function calculateTrade(trade) {
+    const buyPrice = Math.max(0, finiteNumber(trade?.buyPrice));
+    const quantity = Math.max(0, finiteNumber(trade?.quantity));
+    const fees = Math.max(0, finiteNumber(trade?.fees));
+    const sellPrice = trade?.sellPrice === '' || trade?.sellPrice === null || trade?.sellPrice === undefined
+      ? null : Math.max(0, finiteNumber(trade.sellPrice));
+    const sellDate = trade?.sellDate ? String(trade.sellDate) : '';
+    const closed = sellPrice !== null && sellDate.length > 0;
+    const invested = buyPrice * quantity + fees / 2;
+    const pnl = closed ? (sellPrice - buyPrice) * quantity - fees : null;
+    const returnPct = closed && invested > 0 ? pnl / invested * 100 : null;
+    let holdingDays = null;
+    if (closed && trade?.buyDate) {
+      const start = Date.parse(`${trade.buyDate}T00:00:00Z`);
+      const end = Date.parse(`${sellDate}T00:00:00Z`);
+      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) holdingDays = Math.round((end - start) / 86400000);
+    }
+    return { closed, invested, pnl, returnPct, holdingDays, currency: String(trade?.currency || 'EUR').toUpperCase() };
+  }
+
+  function analyzeTrades(trades) {
+    const rows = (Array.isArray(trades) ? trades : []).map((trade) => ({ ...trade, metrics: calculateTrade(trade) }));
+    const closed = rows.filter((trade) => trade.metrics.closed);
+    const winners = closed.filter((trade) => trade.metrics.pnl > 0);
+    const losers = closed.filter((trade) => trade.metrics.pnl < 0);
+    const currencies = {};
+    closed.forEach((trade) => {
+      const currency = trade.metrics.currency;
+      if (!currencies[currency]) currencies[currency] = { currency, pnl: 0, trades: 0, winners: 0, losers: 0 };
+      const group = currencies[currency];
+      group.pnl += trade.metrics.pnl;
+      group.trades += 1;
+      if (trade.metrics.pnl > 0) group.winners += 1;
+      if (trade.metrics.pnl < 0) group.losers += 1;
+    });
+    const strategyMap = new Map();
+    closed.forEach((trade) => {
+      const name = String(trade.strategy || 'Ohne Strategie').trim() || 'Ohne Strategie';
+      const key = `${name.toLocaleLowerCase()}|${trade.metrics.currency}`;
+      if (!strategyMap.has(key)) strategyMap.set(key, { strategy: name, currency: trade.metrics.currency, trades: 0, winners: 0, pnl: 0, returnTotal: 0, grossProfit: 0, grossLoss: 0 });
+      const group = strategyMap.get(key);
+      group.trades += 1;
+      group.pnl += trade.metrics.pnl;
+      group.returnTotal += trade.metrics.returnPct;
+      if (trade.metrics.pnl > 0) { group.winners += 1; group.grossProfit += trade.metrics.pnl; }
+      if (trade.metrics.pnl < 0) group.grossLoss += Math.abs(trade.metrics.pnl);
+    });
+    const strategies = [...strategyMap.values()].map((group) => ({
+      ...group,
+      winRate: group.trades ? group.winners / group.trades * 100 : 0,
+      averageReturn: group.trades ? group.returnTotal / group.trades : 0,
+      profitFactor: group.grossLoss > 0 ? group.grossProfit / group.grossLoss : null
+    })).sort((a, b) => a.strategy.localeCompare(b.strategy));
+    return {
+      total: rows.length,
+      open: rows.length - closed.length,
+      closed: closed.length,
+      winners: winners.length,
+      losers: losers.length,
+      winRate: closed.length ? winners.length / closed.length * 100 : null,
+      averageReturn: closed.length ? closed.reduce((sum, trade) => sum + trade.metrics.returnPct, 0) / closed.length : null,
+      bestTrade: closed.length ? closed.reduce((best, trade) => trade.metrics.returnPct > best.metrics.returnPct ? trade : best) : null,
+      worstTrade: closed.length ? closed.reduce((worst, trade) => trade.metrics.returnPct < worst.metrics.returnPct ? trade : worst) : null,
+      currencies: Object.values(currencies),
+      strategies,
+      rows
+    };
+  }
+
   function simulateCompound({ startCapital = 0, monthlyContribution = 0, annualReturnPct = 0, years = 1 }) {
     const start = Math.max(0, finiteNumber(startCapital));
     const monthly = Math.max(0, finiteNumber(monthlyContribution));
@@ -112,5 +181,5 @@
     }));
   }
 
-  return { calculatePortfolio, simulateCompound, convertEurUsd, macroBias };
+  return { calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });

@@ -1,4 +1,4 @@
-name: Market Pulse 4.9 - Deploy Individual Tools
+name: Market Pulse 5.0 - Deploy Investment Lab
 
 on:
   push:
@@ -23,10 +23,11 @@ jobs:
         with:
           ref: main
 
-      - name: Validate JavaScript, calculations and independent tool views
+      - name: Validate JavaScript, calculations, Investment Lab, auth and schema
         run: |
           node --check site/core.js
           node --check site/app.js
+          node --check site/auth.js
           node scripts/test-core.cjs
           node scripts/smoke-test.cjs
 
