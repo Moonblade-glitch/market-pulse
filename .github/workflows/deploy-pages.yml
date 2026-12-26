@@ -1,4 +1,4 @@
-name: Market Pulse 4.8 - Deploy Manual Toolkit
+name: Market Pulse 4.9 - Deploy Individual Tools
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         with:
           ref: main
 
-      - name: Validate JavaScript, calculations and manual portfolio page
+      - name: Validate JavaScript, calculations and independent tool views
         run: |
           node --check site/core.js
           node --check site/app.js

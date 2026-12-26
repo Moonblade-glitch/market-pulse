@@ -243,6 +243,65 @@
     $('knowledge-empty').classList.toggle('hidden', items.length > 0);
   }
 
+  const SECTION_IDS = ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge'];
+
+  function activateView(viewId, updateHistory = true) {
+    const activeId = SECTION_IDS.includes(viewId) ? viewId : 'home';
+    const home = $('home-view');
+    if (home) home.classList.toggle('hidden', activeId !== 'home');
+
+    SECTION_IDS.forEach((id) => {
+      const section = $(id);
+      if (section) {
+        section.classList.toggle('hidden', id !== activeId);
+        section.setAttribute('aria-hidden', id !== activeId ? 'true' : 'false');
+      }
+    });
+
+    document.querySelectorAll('.top-nav a, .feature-card').forEach((link) => {
+      const target = String(link.getAttribute('href') || '').slice(1);
+      const selected = target === activeId;
+      link.classList.toggle('active', selected);
+      if (link.classList.contains('top-nav-link')) {
+        if (selected) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    });
+
+    const hash = activeId === 'home' ? '#top' : `#${activeId}`;
+    if (updateHistory && window.location && window.location.hash !== hash && window.history?.pushState) {
+      window.history.pushState({ view: activeId }, '', hash);
+    }
+  }
+
+  function syncViewFromHash() {
+    const requested = String(window.location?.hash || '').replace(/^#/, '');
+    activateView(requested || 'home', false);
+  }
+
+  function bindNavigation() {
+    document.querySelectorAll('.top-nav a, .feature-card').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const target = String(link.getAttribute('href') || '').replace(/^#/, '');
+        if (!SECTION_IDS.includes(target)) return;
+        event.preventDefault();
+        activateView(target);
+        window.scrollTo?.({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    const brand = document.querySelector('.brand');
+    if (brand) {
+      brand.addEventListener('click', (event) => {
+        event.preventDefault();
+        activateView('home');
+        window.scrollTo?.({ top: 0, behavior: 'smooth' });
+      });
+    }
+    window.addEventListener?.('popstate', syncViewFromHash);
+    syncViewFromHash();
+  }
+
   function bindEvents() {
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
@@ -289,6 +348,7 @@
     renderFx();
     renderMacro();
     renderKnowledge();
+    bindNavigation();
     bindEvents();
   }
 

@@ -8,8 +8,8 @@ const app = fs.readFileSync(path.join(root, 'site/app.js'), 'utf8');
 const coreSource = fs.readFileSync(path.join(root, 'site/core.js'), 'utf8');
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
 assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs.');
-for (const required of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
-  assert.ok(html.includes(`id="${required}"`), `Missing section ${required}.`);
+for (const required of ['home-view', 'portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
+  assert.ok(html.includes(`id="${required}"`), `Missing section/view ${required}.`);
 }
 for (const required of ['add-position', 'portfolio-total', 'compound-chart', 'fx-profit', 'macro-results', 'knowledge-search']) {
   assert.ok(html.includes(`id="${required}"`), `Missing UI element ${required}.`);
@@ -17,27 +17,42 @@ for (const required of ['add-position', 'portfolio-total', 'compound-chart', 'fx
 assert.ok(!/https?:\/\/[^"']+\.js/i.test(html), 'No remote JavaScript may be loaded.');
 assert.ok(!/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource/i.test(app + coreSource), 'The client code must not request external data.');
 for (const required of ['#portfolio', '#wealth', '#fx', '#macro', '#intermarket', '#cheatsheets', '#knowledge']) {
-  assert.ok(html.includes(`feature-card feature-`) && html.includes(`href="${required}"`), `Missing feature shortcut ${required}.`);
+  assert.ok(html.includes(`href="${required}"`), `Missing navigation shortcut ${required}.`);
 }
 assert.ok(html.includes('Harmonic Patterns'), 'Harmonic cheat sheet is missing.');
 assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missing.');
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
 assert.ok(html.includes('Baue dein persönliches Wunschdepot'), 'The portfolio purpose explanation is missing.');
 assert.ok(html.includes('geplanten Anlagebetrag'), 'The portfolio should be described as a manual purchase plan.');
-assert.ok(!/type=\"file\"|marketpulse_import|CSV-Upload/i.test(html + app + coreSource), 'No CSV import controls or converter logic may remain.');
+assert.ok(!/type="file"|marketpulse_import|CSV-Upload/i.test(html + app + coreSource), 'No CSV import controls or converter logic may remain.');
 assert.ok(html.includes('lokal in diesem Browser'), 'Local-only portfolio storage note missing.');
+assert.ok(app.includes('function activateView'), 'Independent view navigation is missing.');
 
+class FakeClassList {
+  constructor(initial = []) { this.values = new Set(initial); }
+  add(value) { this.values.add(value); }
+  remove(value) { this.values.delete(value); }
+  toggle(value, force) {
+    if (force === true) this.values.add(value);
+    else if (force === false) this.values.delete(value);
+    else if (this.values.has(value)) this.values.delete(value);
+    else this.values.add(value);
+    return this.values.has(value);
+  }
+  contains(value) { return this.values.has(value); }
+}
 class FakeElement {
-  constructor(id) {
-    this.id = id; this.textContent = ''; this.innerHTML = ''; this.value = '';
+  constructor(id, href = '', classes = []) {
+    this.id = id; this.href = href; this.textContent = ''; this.innerHTML = ''; this.value = '';
     this.style = { background: '', setProperty() {} };
-    this.classList = { add() {}, remove() {}, toggle() {} };
-    this.listeners = {};
-    this.dataset = {};
+    this.classList = new FakeClassList(classes);
+    this.listeners = {}; this.dataset = {}; this.attributes = {};
   }
   addEventListener(type, callback) { this.listeners[type] = callback; }
   querySelectorAll() { return []; }
-  setAttribute() {}
+  setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
+  getAttribute(name) { return name === 'href' ? this.href : this.attributes[name] ?? null; }
   closest() { return null; }
 }
 const elements = new Map(ids.map(id => [id, new FakeElement(id)]));
@@ -53,11 +68,34 @@ elements.get('fx-fee').value = '0';
 elements.get('macro-rates').value = 'stable';
 elements.get('macro-inflation').value = 'stable';
 elements.get('macro-growth').value = 'stable';
+const navigationLinks = [
+  new FakeElement('nav-portfolio', '#portfolio', ['top-nav-link']),
+  new FakeElement('nav-wealth', '#wealth', ['top-nav-link']),
+  new FakeElement('nav-fx', '#fx', ['top-nav-link']),
+  new FakeElement('nav-macro', '#macro', ['top-nav-link']),
+  new FakeElement('nav-intermarket', '#intermarket', ['top-nav-link']),
+  new FakeElement('nav-cheatsheets', '#cheatsheets', ['top-nav-link']),
+  new FakeElement('nav-knowledge', '#knowledge', ['top-nav-link']),
+  new FakeElement('card-portfolio', '#portfolio', ['feature-card']),
+  new FakeElement('card-wealth', '#wealth', ['feature-card'])
+];
+const brand = new FakeElement('brand', '#top', ['brand']);
 const localStore = new Map();
-const fakeWindow = { MarketPulseCore: require('../site/core.js'), confirm: () => true };
+const fakeWindow = {
+  MarketPulseCore: require('../site/core.js'),
+  confirm: () => true,
+  location: { hash: '' },
+  history: { pushState: (_state, _title, hash) => { fakeWindow.location.hash = hash; } },
+  addEventListener() {},
+  scrollTo() {}
+};
 const context = {
   window: fakeWindow,
-  document: { getElementById: id => elements.get(id) || null },
+  document: {
+    getElementById: id => elements.get(id) || null,
+    querySelectorAll: selector => selector === '.top-nav a, .feature-card' ? navigationLinks : [],
+    querySelector: selector => selector === '.brand' ? brand : null
+  },
   localStorage: {
     getItem: key => localStore.has(key) ? localStore.get(key) : null,
     setItem: (key, value) => localStore.set(key, value),
@@ -66,6 +104,20 @@ const context = {
   Intl, Math, Number, String, Array, Object, JSON, Date, Set, console
 };
 vm.runInNewContext(app, context, { timeout: 5000 });
+assert.equal(elements.get('home-view').classList.contains('hidden'), false, 'Home overview should be visible initially.');
+for (const id of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
+  assert.equal(elements.get(id).classList.contains('hidden'), true, `${id} should be hidden initially.`);
+}
+navigationLinks[0].listeners.click({ preventDefault() {} });
+assert.equal(elements.get('home-view').classList.contains('hidden'), true, 'Home overview should hide after choosing a tool.');
+assert.equal(elements.get('portfolio').classList.contains('hidden'), false, 'Selected portfolio view should be visible.');
+assert.equal(elements.get('wealth').classList.contains('hidden'), true, 'Unselected tool should remain hidden.');
+assert.equal(fakeWindow.location.hash, '#portfolio', 'Selected view should be reflected in the URL hash.');
+brand.listeners.click({ preventDefault() {} });
+assert.equal(elements.get('home-view').classList.contains('hidden'), false, 'Brand should return to the overview.');
+assert.equal(elements.get('portfolio').classList.contains('hidden'), true, 'Portfolio should hide when returning to the overview.');
+assert.equal(fakeWindow.location.hash, '#top', 'Overview should be reflected in the URL hash.');
+
 assert.ok(elements.get('compound-final').textContent.includes('€'), 'Compound calculator did not render.');
 assert.ok(elements.get('compound-chart').innerHTML.includes('<svg'), 'Compound scenario chart did not render.');
 assert.ok(elements.get('fx-usd-value').textContent.includes('1.150,00'), 'EUR/USD USD conversion did not render.');
@@ -73,4 +125,4 @@ assert.ok(elements.get('fx-end-value').textContent.includes('1.045,45'), 'EUR/US
 assert.ok(elements.get('fx-profit').textContent.includes('45,45'), 'EUR/USD profit did not render.');
 assert.ok(elements.get('macro-results').innerHTML.includes('Silber'), 'Macro simulator did not render all assets.');
 assert.ok(elements.get('knowledge-grid').innerHTML.includes('ROIC'), 'Financial key figures did not render.');
-console.log('SMOKE TEST OK: unique page structure, manual wish-portfolio explanation, no file import, local-only architecture, compound chart, EUR/USD example, macro simulator, and key-figure glossary.');
+console.log('SMOKE TEST OK: unique structure, seven independent tool views, navigation/hash/history behavior, manual wish portfolio, local-only storage, calculators, macro simulator, and glossary.');

@@ -42,3 +42,14 @@ a{color:inherit;text-decoration:none}.app-shell{max-width:1540px;margin:0 auto;p
 .knowledge-card p{font-size:12px;line-height:1.75}
 .harmonic-overview p{font-size:12px;line-height:1.8}
 @media(max-width:760px){.portfolio-purpose{padding:15px;gap:11px}.purpose-icon{width:36px;height:36px;font-size:21px}.portfolio-purpose h3{font-size:15px}.portfolio-purpose p{font-size:12px}.cheat-card p{min-height:0}}
+
+
+/* 4.9.0: seven tools are presented as independent views instead of one long stacked page. */
+.top-nav a{padding:9px 10px;border:1px solid transparent;border-radius:8px;white-space:nowrap}
+.top-nav a.active{color:#f1edff;background:rgba(155,131,255,.13);border-color:rgba(155,131,255,.28)}
+.feature-card.active{border-color:rgba(155,131,255,.58);box-shadow:0 0 0 1px rgba(155,131,255,.12),0 12px 30px rgba(0,0,0,.18)}
+.home-view.hidden{display:none!important}
+.section-block.hidden{display:none!important}
+.section-block:not(.hidden){margin-top:34px;animation:view-enter .18s ease-out}
+@keyframes view-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.section-block:not(.hidden){animation:none}}

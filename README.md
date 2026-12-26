@@ -1,8 +1,8 @@
-# Market Pulse 4.8.0 – Finance & Trading Toolkit
+# Market Pulse 4.9.0 – Finance & Trading Toolkit
 
-Market Pulse 4.8.0 ist eine statische, browserbasierte Toolbox für persönliche Finanzplanung und technische Marktanalyse. Sie bündelt sieben Bereiche: Portfolioanalyse, Vermögensplanung, EUR/USD-Rechner, Makro-Szenarien, Intermarket-Zusammenhänge, Elliott-/Harmonic-Cheat-Sheets und ein Kennzahlen-Lexikon.
+Market Pulse 4.9.0 ist eine statische, browserbasierte Toolbox für persönliche Finanzplanung und technische Marktanalyse. Sie bündelt sieben Bereiche: Portfolioanalyse, Vermögensplanung, EUR/USD-Rechner, Makro-Szenarien, Intermarket-Zusammenhänge, Elliott-/Harmonic-Cheat-Sheets und ein Kennzahlen-Lexikon.
 
-**Keine externen Marktdatenfeeds. Keine API-Schlüssel. Kein Login. Keine Broker-Anbindung und kein Dateiimport.** Besucher erstellen ihren Wunschdepot-Plan vollständig manuell. Alle Rechner verwenden selbst eingegebene Werte und Szenarien. Die Website ist für GitHub Pages ausgelegt.
+**Keine externen Marktdatenfeeds. Keine API-Schlüssel. Kein Login. Keine Broker-Anbindung und kein Dateiimport.** Besucher erstellen ihren Wunschdepot-Plan vollständig manuell. Alle Rechner verwenden selbst eingegebene Werte und Szenarien. Die Website ist für GitHub Pages ausgelegt. Die sieben Werkzeuge öffnen sich einzeln über die obere Navigation oder die Startübersicht; sie werden nicht mehr untereinander als Endlosseite dargestellt.
 
 Live-Website (bei Veröffentlichung unter dem vorgesehenen Repository): https://moonblade-glitch.github.io/market-pulse/
 
@@ -88,7 +88,7 @@ Durchsuchbare Kurzbeschreibungen zu Bewertungskennzahlen, Profitabilität, Cashf
 ## Projektstruktur
 
 ```text
-market-pulse-v4.8.0/
+market-pulse-v4.9.0/
 ├── .github/
 │   └── workflows/
 │       └── deploy-pages.yml   # Prüft und veröffentlicht die statische Website
@@ -97,7 +97,7 @@ market-pulse-v4.8.0/
 │   └── test-core.cjs          # Tests der Berechnungsfunktionen
 ├── site/
 │   ├── .nojekyll
-│   ├── index.html             # Alle sieben Website-Bereiche
+│   ├── index.html             # Die Startübersicht und die sieben einzeln aufrufbaren Werkzeugbereiche
 │   ├── styles.css
 │   ├── core.js                # Reine Berechnungsfunktionen
 │   └── app.js                 # UI und lokale Portfolio-Speicherung
@@ -129,7 +129,7 @@ Dann `http://localhost:8000` öffnen.
 
 Das Workflow-File `.github/workflows/deploy-pages.yml` veröffentlicht die statische Website:
 - bei jedem Push auf `main`;
-- oder manuell über **Actions → Market Pulse 4.8 - Deploy Manual Toolkit → Run workflow**.
+- oder manuell über **Actions → Market Pulse 4.9 - Deploy Individual Tools → Run workflow**.
 
 GitHub Pages muss unter **Settings → Pages → Build and deployment → Source** auf **GitHub Actions** stehen. Der Workflow führt vor der Veröffentlichung Syntax- und Funktionstests aus. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
 
@@ -143,3 +143,12 @@ Die vollständige Anleitung zum Löschen und Neuerstellen des GitHub-Repositorys
 - Capital.com – [Harmonic Pattern Ratios](https://www.capital.com/en-int/learn/technical-analysis/harmonic-pattern)
 
 Market Pulse ist ein persönliches Analysewerkzeug und keine Anlageberatung. Ergebnisse hängen von den eingegebenen Annahmen und Werten ab.
+
+
+## Ansichtswechsel
+
+Die Startseite zeigt eine Übersicht der sieben Werkzeuge. Wird ein Werkzeug über eine Kachel oder die obere Navigation gewählt, wird ausschließlich dieser Bereich angezeigt. Der Schriftzug oben links führt zurück zur Übersicht. Der gewählte Bereich steht im URL-Hash, sodass Browser-Zurück/Vorwärts die Ansicht wechseln kann.
+
+## Möglicher Ausbau: Strategie-Tracker
+
+Ein Strategie-Tracker ist als nächster eigenständiger Funktionsbereich denkbar. Er sollte simulierte Trades getrennt vom Wunschdepot verwalten, damit geplante Allokation und getestete Handelsentscheidungen nicht vermischt werden. Für eine erste Version können Kauf-/Verkaufsdatum, Ticker, Einstiegs-/Ausstiegskurs, Stückzahl bzw. eingesetztes Kapital, Gebühren und Strategie-Notizen manuell erfasst werden. Automatische historische Kurse und echte Backtests benötigen später eine separat ausgewählte, rechtlich nutzbare Marktdatenquelle.

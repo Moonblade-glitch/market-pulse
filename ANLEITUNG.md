@@ -1,10 +1,10 @@
-# Market Pulse 4.8.0 – Update und Veröffentlichung
+# Market Pulse 4.9.0 – Update und Veröffentlichung
 
-Diese Version stellt den Portfolio-Bereich wieder vollständig auf manuelle Wunschdepot-Planung um. Sämtliche CSV-Import-, Broker-Export- und KI-Konvertierungsfunktionen sind entfernt. Die sieben übrigen Werkzeugbereiche bleiben erhalten.
+Diese Version trennt die sieben Werkzeuge in einzeln aufrufbare Ansichten. Die Startübersicht zeigt sieben Kacheln; die obere Navigation wechselt zwischen den Bereichen. Die bestehenden Berechnungen und die lokale Wunschdepot-Speicherung bleiben erhalten.
 
 **Repository:** `moonblade-glitch/market-pulse`  
 **Website:** https://moonblade-glitch.github.io/market-pulse/  
-**Paket:** `Market-Pulse-v4.8.0-Manuelles-Wunschdepot.zip`
+**Paket:** `Market-Pulse-v4.9.0-Manuelles-Wunschdepot.zip`
 
 ## Was das Portfolio jetzt ist
 
@@ -21,8 +21,8 @@ Die Werte werden ausschließlich im lokalen Browser-Profil gespeichert. Sie werd
 
 ## 2. Alte Projektdateien vollständig ersetzen
 
-1. Entpacke `Market-Pulse-v4.8.0-Manuelles-Wunschdepot.zip`.
-2. Öffne den inneren Ordner `market-pulse-v4.8.0`.
+1. Entpacke `Market-Pulse-v4.9.0-Manuelles-Wunschdepot.zip`.
+2. Öffne den inneren Ordner `market-pulse-v4.9.0`.
 3. Lösche im bisherigen lokalen Repository-Ordner alle alten Projektdateien und Ordner, **aber behalte den versteckten `.git`-Ordner**.
 4. Kopiere anschließend den gesamten Inhalt des neuen Ordners in den lokalen Repository-Ordner.
 5. Achte darauf, dass keine alten Import-Skripte, Daten-Dateien oder zusätzlichen Workflows zurückbleiben.
@@ -51,7 +51,7 @@ market-pulse/
 
 1. Öffne GitHub Desktop.
 2. Unter **Changes** sollten die ersetzten und entfernten Dateien sichtbar sein.
-3. Als Summary eintragen: `Restore manual Market Pulse wish portfolio – 4.8.0`.
+3. Als Summary eintragen: `Restore manual Market Pulse wish portfolio – 4.9.0`.
 4. Klicke **Commit to main**.
 5. Anschließend **Push origin**.
 
@@ -59,7 +59,7 @@ Der Push startet automatisch den Deployment-Workflow.
 
 ## 4. GitHub Pages kontrollieren
 
-Im Repository unter **Settings → Pages** muss als Source **GitHub Actions** eingestellt sein. Der Workflow `Market Pulse 4.8 - Deploy Manual Toolkit` prüft JavaScript-Syntax, Berechnungsfunktionen und Seitenstruktur und veröffentlicht anschließend den Inhalt von `site/`. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
+Im Repository unter **Settings → Pages** muss als Source **GitHub Actions** eingestellt sein. Der Workflow `Market Pulse 4.9 - Deploy Individual Tools` prüft JavaScript-Syntax, Berechnungsfunktionen und Seitenstruktur und veröffentlicht anschließend den Inhalt von `site/`. Es werden keine API-Secrets und keine Schreibrechte für Repository-Inhalte benötigt.
 
 Unter **Actions** muss der neu gestartete Workflow erfolgreich durchlaufen. Danach die Website öffnen:
 
@@ -76,7 +76,7 @@ Falls noch die alte Version angezeigt wird, die Seite mit `STRG + F5` neu laden.
 5. Prüfe, ob das geplante Depotvolumen 1.000 EUR beträgt und die Zielgewichtungen zusammen 100 % ergeben.
 6. Lade die Seite neu und prüfe, ob die manuell eingegebenen Werte erhalten geblieben sind.
 
-## 6. Die sieben Bereiche
+## 6. Die sieben Bereiche (jetzt einzeln aufrufbar)
 
 1. **Portfolio:** Manuelles Wunschdepot mit geplanten Beträgen, Zielgewichten, Konzentrationsübersicht und Planabgleich.
 2. **Zinseszins:** Startkapital, Sparrate, Rendite, Laufzeit, Inflation und drei Szenarien.
@@ -104,3 +104,11 @@ node scripts/smoke-test.cjs
 ```
 
 Die Website selbst benötigt keine Installation, keinen Build-Schritt, keine externe API und keinen Dateiimport.
+
+
+## Navigation testen
+
+- Beim ersten Öffnen erscheint die Startübersicht mit sieben Werkzeug-Kacheln.
+- Eine Kachel oder ein Eintrag in der oberen Navigation öffnet nur den gewählten Bereich.
+- Der Market-Pulse-Schriftzug oben links bringt dich zur Übersicht zurück.
+- Browser-Zurück/Vorwärts wechselt zwischen den zuletzt geöffneten Ansichten.
