@@ -24,6 +24,7 @@
     return (Array.isArray(rows) ? rows : []).filter(row => row && typeof row === 'object').map((row, i) => ({
       id: String(row.id || 'position-' + i), name: String(row.name || ''),
       currentPct: oldModel ? '' : optionalNumber(row.currentPct, 100),
+      actualValue: oldModel ? '' : optionalNumber(row.actualValue),
       targetPct: optionalNumber(row.targetPct, 100),
       plannedValue: Math.max(0, finiteNumber(row.plannedValue ?? (oldModel ? row.currentValue : 0)))
     }));
@@ -55,16 +56,22 @@
   }
 
   function calculateWeights(rows, totalValue) {
-    const positions = normalizeDepotPositions(rows).filter(row => row.name || row.currentPct !== '' || row.targetPct !== '');
+    const positions = normalizeDepotPositions(rows).filter(row => row.name || row.currentPct !== '' || row.targetPct !== '' || row.actualValue !== '');
+    const hasValues = positions.some(p => p.actualValue !== '');
+    const valuesComplete = positions.length > 0 && positions.every(p => p.actualValue !== '');
+    const valueSum = positions.reduce((sum, p) => sum + (p.actualValue || 0), 0);
+    const computedWeights = valuesComplete && valueSum > 0;
+    if (hasValues) positions.forEach(p => { p.currentPct = computedWeights ? p.actualValue / valueSum * 100 : ''; });
     const currentSum = positions.reduce((sum, p) => sum + (p.currentPct === '' ? 0 : p.currentPct), 0);
     const targetSum = positions.reduce((sum, p) => sum + (p.targetPct === '' ? 0 : p.targetPct), 0);
     const currentComplete = positions.length > 0 && positions.every(p => p.currentPct !== '');
     const targetComplete = positions.length > 0 && positions.every(p => p.targetPct !== '');
     const currentValid = currentComplete && Math.abs(currentSum - 100) < 0.0051;
     const targetValid = targetComplete && Math.abs(targetSum - 100) < 0.0051;
-    const total = totalValue === '' || totalValue == null ? null : Math.max(0, finiteNumber(totalValue));
+    const total = hasValues ? valueSum : totalValue === '' || totalValue == null ? null : Math.max(0, finiteNumber(totalValue));
+    const totalComplete = hasValues ? valuesComplete : total !== null;
     const sorted = currentValid ? [...positions].sort((a, b) => b.currentPct - a.currentPct) : [];
-    return { positions, currentSum, targetSum, currentComplete, targetComplete, currentValid, targetValid, total,
+    return { positions, currentSum, targetSum, currentComplete, targetComplete, currentValid, targetValid, total, hasValues, valuesComplete, computedWeights, totalComplete,
       top: sorted[0] || null, top3: sorted.slice(0, 3).reduce((sum, p) => sum + p.currentPct, 0),
       hhi: sorted.reduce((sum, p) => sum + p.currentPct ** 2, 0) };
   }

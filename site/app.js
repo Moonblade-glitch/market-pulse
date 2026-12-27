@@ -171,16 +171,17 @@
   }
   function newPosition() {
     positionCounter += 1;
-    return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentPct: '', targetPct: '', plannedValue: 0 };
+    return { id: `p-${Date.now()}-${positionCounter}`, name: '', actualValue: '', currentPct: '', targetPct: '', plannedValue: 0 };
   }
   function renderPortfolioRows() {
     const body = $('portfolio-rows');
     if (!positionRows.length) {
-      body.innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Baustein“.</td></tr>';
       return;
     }
     body.innerHTML = positionRows.map(row => `<tr data-row-id="${escapeHtml(row.id)}">
       <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="Aktie oder ETF" aria-label="Name der Position"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="1000000000" step="0.01" data-field="actualValue" value="${escapeHtml(row.actualValue ?? '')}" placeholder="Euro" aria-label="Aktueller Positionswert in Euro"></td>
       <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="currentPct" value="${escapeHtml(row.currentPct)}" placeholder="Ist %" aria-label="Aktuelles Gewicht in Prozent"></td>
       <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Ziel %" aria-label="Zielgewicht in Prozent"></td>
       <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen">×</button></td></tr>`).join('');
@@ -188,6 +189,20 @@
 
   function renderPortfolio() {
     const result = Core.calculateWeights(positionRows, activeDepot().currentTotal);
+    const totalInput = $('depot-current-total');
+    if (result.hasValues) totalInput.value = String(result.total);
+    else if (totalInput.readOnly) totalInput.value = activeDepot().currentTotal;
+    totalInput.readOnly = true;
+    setText('depot-value-status', result.hasValues
+      ? (result.valuesComplete ? 'Summe aller eingetragenen Positionswerte.' : 'Zwischensumme. Für den vollständigen Depotwert fehlen noch Positionswerte.')
+      : 'Trage die aktuellen Positionswerte ein, um den Depotwert automatisch zu berechnen.');
+    $('portfolio-rows').querySelectorAll('input[data-field="currentPct"]').forEach(input => {
+      const id = input.closest('tr')?.dataset.rowId;
+      const computed = result.positions.find(p => p.id === id);
+      if (result.hasValues) input.value = result.computedWeights && computed ? String(Number(computed.currentPct.toFixed(2))) : '';
+      else if (input.readOnly) input.value = positionRows.find(p => p.id === id)?.currentPct ?? '';
+      input.readOnly = result.hasValues;
+    });
     const planned = activeDepot().plannedBudget;
     setText('portfolio-total', result.total === null ? '—' : EUR.format(result.total));
     setText('portfolio-count', String(result.positions.length));
@@ -217,7 +232,7 @@
       const current = row.currentPct === '' ? null : row.currentPct;
       const target = row.targetPct === '' ? null : row.targetPct;
       const delta = current === null || target === null ? null : target - current;
-      const gap = result.currentValid && result.targetValid && result.total !== null ? result.total * delta / 100 : null;
+      const gap = result.currentValid && result.targetValid && result.totalComplete ? result.total * delta / 100 : null;
       const plannedAmount = planned !== '' && target !== null ? planned * target / 100 : null;
       return `<tr><td>${escapeHtml(row.name || 'Unbenannt')}</td><td>${current === null ? '—' : NUM2.format(current) + ' %'}</td>
         <td>${target === null ? '—' : NUM2.format(target) + ' %'}</td><td>${delta === null ? '—' : signed(delta) + ' pp'}</td>
@@ -678,6 +693,10 @@
       if (!row) return;
       const field = input.dataset.field;
       if (field === 'name') row.name = input.value;
+      if (field === 'actualValue') {
+        row.actualValue = input.value === '' ? '' : Math.max(0, Math.min(1e9, Number(input.value) || 0));
+        activeDepot().currentTotal = '';
+      }
       if (field === 'currentPct') row.currentPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
       if (field === 'targetPct') row.targetPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
       savePortfolio(); renderPortfolio();

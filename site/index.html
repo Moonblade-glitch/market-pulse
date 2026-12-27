@@ -74,14 +74,15 @@
         <div class="portfolio-layout">
           <article class="panel portfolio-main">
             <div class="panel-heading"><div><div class="panel-kicker">YOUR TARGET PORTFOLIO</div><h3>Positionen und Gewichte</h3></div><div class="button-row"><button class="button button-secondary" id="add-position" type="button">＋ Baustein</button><button class="button button-quiet" id="clear-portfolio" type="button">Zurücksetzen</button></div></div>
-            <p class="panel-intro">Gib die heutigen Gewichte und die Zielgewichte selbst ein. Beide Verteilungen sollten jeweils 100 % ergeben. Für nicht gehaltene Positionen trägst du als Ist-Gewicht 0 ein.</p>
-            <label class="field depot-total-field"><span>Aktueller Depotwert (€), optional für Betragsvergleich</span><input id="depot-current-total" type="number" min="0" max="1000000000" step="0.01" placeholder="Aktueller Gesamtwert"></label>
-            <div class="table-scroll"><table class="data-table" aria-label="Wunschdepot-Positionen"><thead><tr><th>Wertpapier / Position</th><th>Ist-Gewicht (%)</th><th>Zielgewicht (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="4" class="empty-table">Noch keine Positionen.</td></tr></tbody></table></div>
+            <p class="panel-intro">Trage je Position den aktuellen Wert in Euro und das gewünschte Zielgewicht ein. Depotwert und Ist-Gewichte werden aus den Positionswerten berechnet. Für nicht gehaltene Positionen trägst du 0 € ein.</p>
+            <label class="field depot-total-field"><span>Aktueller Depotwert (€)</span><input id="depot-current-total" type="number" min="0" step="0.01" readonly placeholder="Wird automatisch berechnet"></label>
+            <p class="panel-intro" id="depot-value-status"></p>
+            <div class="table-scroll"><table class="data-table" aria-label="Wunschdepot-Positionen"><thead><tr><th>Wertpapier / Position</th><th>Ist-Wert (€)</th><th>Ist-Gewicht (%)</th><th>Zielgewicht (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="5" class="empty-table">Noch keine Positionen.</td></tr></tbody></table></div>
             <div class="portfolio-footnote" id="portfolio-save-status">Dein Wunschdepot wird lokal in diesem Browser gespeichert. Es wird nicht übertragen.</div>
           </article>
           <aside class="portfolio-side">
             <div class="stat-grid">
-              <article class="stat-card"><span>AKTUELLER DEPOTWERT</span><strong id="portfolio-total">0 €</strong><small>Manuell eingegebener Gesamtwert</small></article>
+              <article class="stat-card"><span>AKTUELLER DEPOTWERT</span><strong id="portfolio-total">0 €</strong><small>Summe der Positionswerte, sofern eingetragen</small></article>
               <article class="stat-card"><span>BAUSTEINE</span><strong id="portfolio-count">0</strong><small>Erfasste Wertpapiere</small></article>
               <article class="stat-card"><span>GRÖSSTER BAUSTEIN</span><strong id="portfolio-top">—</strong><small id="portfolio-top-weight">Noch keine Allokation</small></article>
               <article class="stat-card"><span>TOP-3-ANTEIL</span><strong id="portfolio-top3">—</strong><small id="portfolio-concentration">Noch keine Daten</small></article>
@@ -308,6 +309,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.4.0"></script><script src="app.js?v=5.8.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.5.0"></script><script src="app.js?v=5.9.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>
