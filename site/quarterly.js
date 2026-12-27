@@ -70,7 +70,7 @@
     const previous = selector.value;
     const managers = (metadata.managers || []).filter((m) => matchesCategory(m, category));
     selector.innerHTML = '<option value="all">Alle ausgewählten Manager</option>' + managers.map((m) =>
-      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}${m.wallStEngineReference ? ' · Wall St Engine' : ''}</option>`).join('');
+      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}${m.wallStEngineReference ? ' · Sonstige' : ''}</option>`).join('');
     selector.value = [...selector.options].some((option) => option.value === previous) ? previous : 'all';
   }
 

@@ -42,6 +42,7 @@ FUND_CIKS = {
 }
 # Publicly indexed references to historical Wall St Engine posts.
 WALL_ST_ENGINE_REFERENCES = {
+    "2026053": "https://cashtags.cognicode.org/ticker/SPGI",
     "1536411": "https://fourweekmba.com/ai-druckenmiller-cut-tsmc-94-5-in-q3-added-seagate-13f-shows/",
     "1067983": "https://deepnewz.com/stocks/berkshire-hathaway-exits-citigroup-nu-boosts-constellation-brands-to-6-6-12-5cadf34e",
     "1656456": "https://nitter.gq/Dr_XiaolinChen",
@@ -50,7 +51,7 @@ WALL_ST_ENGINE_REFERENCES = {
     "1562087": "https://nitter.cf/wallstengine/highlights?sort=popular",
     "1765681": "https://teapawt.org/kongbaest?cursor=DAAHCgABHXSHst7__-4LAAIAAAATMjEyMTQxMjcyNzk1MjMxMDUyMAgAAwAAAAIAAA",
 }
-SELECTION_VERSION = 2
+SELECTION_VERSION = 3
 
 
 class Links(html.parser.HTMLParser):
