@@ -1,6 +1,16 @@
 const assert = require('node:assert/strict');
 const Core = require('../site/core.js');
 
+const initialDepots = Core.normalizeDepots([]);
+assert.equal(initialDepots.length, 1);
+assert.equal(initialDepots[0].positions.length, 18);
+assert.equal(Core.calculatePortfolio(initialDepots[0].positions).targetsValid, true);
+const migratedDepots = Core.normalizeDepots([{ id: 'old', name: 'ETF', currentValue: 500, targetPct: 100 }]);
+assert.equal(migratedDepots.length, 2);
+assert.equal(migratedDepots[0].id, 'sample-cap-six-v1');
+assert.equal(migratedDepots[1].positions[0].currentValue, 500);
+assert.deepEqual(Core.normalizeDepots(JSON.parse(JSON.stringify(migratedDepots))), migratedDepots);
+
 const portfolio = Core.calculatePortfolio([
   { id: 'a', name: 'World ETF', currentValue: 700, targetPct: 60 },
   { id: 'b', name: 'Nasdaq ETF', currentValue: 300, targetPct: 40 }

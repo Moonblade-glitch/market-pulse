@@ -117,6 +117,21 @@ assert.equal(elements.get('home-view').classList.contains('hidden'), false, 'Hom
 for (const id of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
   assert.equal(elements.get(id).classList.contains('hidden'), true, `${id} should be hidden initially.`);
 }
+assert.ok(elements.get('depot-select').innerHTML.includes('Sektoren nach Marktkapitalisierung'));
+elements.get('depot-create').listeners.click();
+let savedDepots = JSON.parse(localStore.get('marketPulsePortfolioV4'));
+assert.equal(savedDepots.length, 2);
+assert.equal(savedDepots[0].positions.length, 18);
+assert.equal(savedDepots[1].positions.length, 0);
+elements.get('depot-name').value = 'Mein Testdepot';
+elements.get('depot-rename').listeners.click();
+savedDepots = JSON.parse(localStore.get('marketPulsePortfolioV4'));
+assert.equal(savedDepots[1].name, 'Mein Testdepot');
+elements.get('depot-select').listeners.change({ target: { value: savedDepots[0].id } });
+assert.equal(elements.get('portfolio-count').textContent, '18');
+elements.get('depot-select').listeners.change({ target: { value: savedDepots[1].id } });
+elements.get('depot-delete').listeners.click();
+assert.equal(JSON.parse(localStore.get('marketPulsePortfolioV4')).length, 1);
 navigationLinks[0].listeners.click({ preventDefault() {} });
 assert.equal(elements.get('home-view').classList.contains('hidden'), true, 'Home overview should hide after choosing a tool.');
 assert.equal(elements.get('portfolio').classList.contains('hidden'), false, 'Selected portfolio view should be visible.');

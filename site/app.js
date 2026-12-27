@@ -11,10 +11,14 @@
   const EUR2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const USD2 = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const NUM2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ACTIVE_DEPOT_KEY = 'marketPulseActiveDepotV1';
   const TRADES_KEY = 'marketPulseStrategyTradesV1';
   const WIKI_KEY = 'marketPulseStrategyWikiV1';
   const WORKSPACE_OWNER_KEY = 'marketPulseWorkspaceOwnerV1';
-  let positionRows = loadPortfolio();
+  let depots = loadDepots();
+  let activeDepotId = loadActiveDepotId();
+  if (!depots.some(depot => depot.id === activeDepotId)) activeDepotId = depots[0].id;
+  let positionRows = activeDepot().positions;
   let strategyTrades = loadCollection(TRADES_KEY, normalizeTrade);
   let strategyWiki = loadCollection(WIKI_KEY, normalizeWikiEntry);
   let positionCounter = 0;
@@ -35,19 +39,38 @@
   function setText(id, value) { const node = $(id); if (node) node.textContent = value; }
   function todayISO() { const date = new Date(); const pad = value => String(value).padStart(2, '0'); return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`; }
   function signed(value, formatter = (n) => NUM2.format(n)) { return `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatter(Math.abs(value))}`; }
-  function loadPortfolio() {
+  function loadDepots() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed.filter((row) => row && typeof row === 'object').map((row, i) => ({
-        id: String(row.id || `saved-${i}`),
-        name: String(row.name || ''),
-        currentValue: Math.max(0, Number(row.currentValue) || 0),
-        targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0)
-      }));
-    } catch { return []; }
+      return Core.normalizeDepots(raw ? JSON.parse(raw) : []);
+    } catch { return Core.normalizeDepots([]); }
+  }
+  function loadActiveDepotId() {
+    try { return localStorage.getItem(ACTIVE_DEPOT_KEY) || ''; } catch { return ''; }
+  }
+  function activeDepot() { return depots.find(depot => depot.id === activeDepotId) || depots[0]; }
+  function serializeDepots() {
+    activeDepot().positions = positionRows;
+    return depots;
+  }
+  function replaceDepots(value, preferredId = '') {
+    depots = Core.normalizeDepots(value);
+    activeDepotId = depots.some(depot => depot.id === preferredId) ? preferredId : depots[0].id;
+    positionRows = activeDepot().positions;
+  }
+  function renderDepotSelector() {
+    $('depot-select').innerHTML = depots.map(depot => `<option value="${escapeHtml(depot.id)}">${escapeHtml(depot.name)}</option>`).join('');
+    $('depot-select').value = activeDepotId;
+    $('depot-name').value = activeDepot().name;
+    $('depot-delete').disabled = depots.length <= 1;
+  }
+  function selectDepot(id) {
+    if (!depots.some(depot => depot.id === id)) return;
+    serializeDepots();
+    activeDepotId = id;
+    positionRows = activeDepot().positions;
+    saveWorkspaceLocal();
+    renderWorkspace();
   }
   function normalizeTrade(row, index = 0) {
     return {
@@ -69,7 +92,8 @@
   }
   function saveWorkspaceLocal() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(positionRows));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeDepots()));
+      localStorage.setItem(ACTIVE_DEPOT_KEY, activeDepotId);
       localStorage.setItem(TRADES_KEY, JSON.stringify(strategyTrades));
       localStorage.setItem(WIKI_KEY, JSON.stringify(strategyWiki));
       return true;
@@ -99,7 +123,7 @@
   async function syncWorkspaceToCloud() {
     if (!cloudUser || !window.MarketPulseAuth?.client) return;
     const client = window.MarketPulseAuth.client;
-    const payload = { user_id: cloudUser.id, portfolio: positionRows, strategy_trades: strategyTrades, strategy_wiki: strategyWiki, updated_at: new Date().toISOString() };
+    const payload = { user_id: cloudUser.id, portfolio: serializeDepots(), strategy_trades: strategyTrades, strategy_wiki: strategyWiki, updated_at: new Date().toISOString() };
     const { error } = await client.from('user_workspaces').upsert(payload, { onConflict: 'user_id' });
     if (error) {
       setStorageLabel('CLOUD-SYNC FEHLER', false);
@@ -112,7 +136,7 @@
     setText('portfolio-save-status', 'Dein Wunschdepot ist mit deinem Konto synchronisiert.');
   }
   function renderWorkspace() {
-    renderPortfolioRows(); renderPortfolio(); renderTrades(); renderWiki();
+    renderDepotSelector(); renderPortfolioRows(); renderPortfolio(); renderTrades(); renderWiki();
   }
   async function loadCloudWorkspace(user) {
     if (!user || !window.MarketPulseAuth?.client) return;
@@ -120,7 +144,7 @@
     let localOwner = null;
     try { localOwner = localStorage.getItem(WORKSPACE_OWNER_KEY); } catch { /* local storage may be disabled */ }
     if (localOwner && localOwner !== user.id) {
-      positionRows = []; strategyTrades = []; strategyWiki = []; saveWorkspaceLocal(); renderWorkspace();
+      replaceDepots([]); strategyTrades = []; strategyWiki = []; saveWorkspaceLocal(); renderWorkspace();
     }
     const { data, error } = await window.MarketPulseAuth.client.from('user_workspaces')
       .select('portfolio,strategy_trades,strategy_wiki,updated_at').eq('user_id', user.id).maybeSingle();
@@ -130,7 +154,7 @@
       return;
     }
     if (data) {
-      positionRows = Array.isArray(data.portfolio) ? data.portfolio.map((row, i) => ({ id: String(row.id || `saved-${i}`), name: String(row.name || ''), currentValue: Math.max(0, Number(row.currentValue) || 0), targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0) })) : [];
+      replaceDepots(data.portfolio, activeDepotId);
       strategyTrades = Array.isArray(data.strategy_trades) ? data.strategy_trades.map(normalizeTrade) : [];
       strategyWiki = Array.isArray(data.strategy_wiki) ? data.strategy_wiki.map(normalizeWikiEntry) : [];
       saveWorkspaceLocal();
@@ -138,6 +162,7 @@
       renderWorkspace();
       setStorageLabel('KONTO SYNCHRONISIERT', true);
       setText('trade-save-status', 'Deine persönlichen Daten wurden aus deinem Konto geladen.');
+      if (!data.portfolio?.some?.(row => row?.type === 'market-pulse-depot-v1')) queueCloudSave();
     } else {
       await syncWorkspaceToCloud();
     }
@@ -380,7 +405,7 @@
       if (editingWikiId === button.dataset.deleteWiki) resetWikiForm();
     });
     $('export-workspace')?.addEventListener('click', () => {
-      const payload = { format: 'market-pulse-workspace', version: 1, exportedAt: new Date().toISOString(), portfolio: positionRows, strategyTrades, strategyWiki };
+      const payload = { format: 'market-pulse-workspace', version: 2, exportedAt: new Date().toISOString(), depots: serializeDepots(), activeDepotId, strategyTrades, strategyWiki };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `market-pulse-backup-${todayISO()}.json`; link.click(); URL.revokeObjectURL(url);
       setText('trade-form-status', 'JSON-Backup wurde erstellt. Bewahre die Datei sicher auf.');
@@ -389,9 +414,9 @@
       const file = event.target.files?.[0]; if (!file) return;
       try {
         const payload = JSON.parse(await file.text());
-        if (payload?.format !== 'market-pulse-workspace' || Number(payload.version) !== 1) throw new Error('Das ist kein unterstütztes Market-Pulse-Backup.');
+        if (payload?.format !== 'market-pulse-workspace' || ![1, 2].includes(Number(payload.version))) throw new Error('Das ist kein unterstütztes Market-Pulse-Backup.');
         if (!window.confirm('Das Backup ersetzt die aktuell lokal gespeicherten Wunschdepot-, Trade- und Wiki-Daten. Fortfahren?')) return;
-        positionRows = Array.isArray(payload.portfolio) ? payload.portfolio.map((row, i) => ({ id: String(row.id || `saved-${i}`), name: String(row.name || ''), currentValue: Math.max(0, Number(row.currentValue) || 0), targetPct: row.targetPct === '' || row.targetPct === null || row.targetPct === undefined ? '' : Math.max(0, Number(row.targetPct) || 0) })) : [];
+        replaceDepots(payload.depots || payload.portfolio, payload.activeDepotId || '');
         strategyTrades = Array.isArray(payload.strategyTrades) ? payload.strategyTrades.map(normalizeTrade) : [];
         strategyWiki = Array.isArray(payload.strategyWiki) ? payload.strategyWiki.map(normalizeWikiEntry) : [];
         saveWorkspaceLocal(); renderWorkspace(); queueCloudSave(); setText('trade-form-status', 'Backup erfolgreich importiert.');
@@ -635,8 +660,8 @@
       }
       if (user && (eventName === 'SIGNED_IN' || eventName === 'INITIAL_SESSION')) await loadCloudWorkspace(user);
       else if (!user && previousUser) {
-        positionRows = []; strategyTrades = []; strategyWiki = [];
-        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(TRADES_KEY); localStorage.removeItem(WIKI_KEY); } catch { /* local storage may be disabled */ }
+        replaceDepots([]); strategyTrades = []; strategyWiki = [];
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(ACTIVE_DEPOT_KEY); localStorage.removeItem(TRADES_KEY); localStorage.removeItem(WIKI_KEY); } catch { /* local storage may be disabled */ }
         renderWorkspace(); setStorageLabel('LOKALE SPEICHERUNG', false);
         setText('trade-save-status', 'Du bist abgemeldet. Der lokale Cache wurde aus diesem Browser entfernt.');
       }
@@ -645,6 +670,28 @@
   }
 
   function bindEvents() {
+    $('depot-select').addEventListener('change', event => selectDepot(event.target.value));
+    $('depot-rename').addEventListener('click', () => {
+      const name = $('depot-name').value.trim().slice(0, 80);
+      if (!name) { setText('depot-status', 'Bitte gib einen Namen ein.'); return; }
+      activeDepot().name = name;
+      savePortfolio(); renderDepotSelector(); setText('depot-status', 'Depotname gespeichert.');
+    });
+    $('depot-create').addEventListener('click', () => {
+      serializeDepots();
+      const id = 'depot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+      let n = 1;
+      while (depots.some(depot => depot.name === 'Wunschdepot ' + n)) n++;
+      depots.push({ type: 'market-pulse-depot-v1', id, name: 'Wunschdepot ' + n, positions: [] });
+      activeDepotId = id; positionRows = activeDepot().positions;
+      savePortfolio(); renderWorkspace(); setText('depot-status', 'Neues Wunschdepot angelegt.');
+    });
+    $('depot-delete').addEventListener('click', () => {
+      if (depots.length <= 1 || !window.confirm('Wunschdepot „' + activeDepot().name + '“ samt Positionen löschen?')) return;
+      depots = depots.filter(depot => depot.id !== activeDepotId);
+      activeDepotId = depots[0].id; positionRows = activeDepot().positions;
+      savePortfolio(); renderWorkspace(); setText('depot-status', 'Depot gelöscht.');
+    });
     $('sample-budget').addEventListener('input', renderSamplePortfolio);
     $('sample-load').addEventListener('click', loadSamplePortfolio);
     $('add-position').addEventListener('click', () => {
@@ -657,7 +704,7 @@
       if (!positionRows.length) return;
       if (!window.confirm('Alle lokal gespeicherten Wunschdepot-Bausteine löschen?')) return;
       positionRows = [];
-      try { localStorage.removeItem(STORAGE_KEY); } catch { /* local storage may be disabled */ }
+      savePortfolio();
       renderPortfolioRows(); renderPortfolio();
       setText('portfolio-save-status', 'Dein lokaler Wunschdepot-Plan wurde zurückgesetzt.');
     });
@@ -686,6 +733,8 @@
   }
 
   function init() {
+    renderDepotSelector();
+    saveWorkspaceLocal();
     renderSamplePortfolio();
     renderPortfolioRows();
     renderPortfolio();

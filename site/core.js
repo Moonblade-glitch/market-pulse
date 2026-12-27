@@ -54,6 +54,40 @@
     }));
   }
 
+  function sampleDepot() {
+    return { type: 'market-pulse-depot-v1', id: 'sample-cap-six-v1', name: 'Sektoren nach Marktkapitalisierung',
+      positions: buildSamplePortfolio(10000).map((row, i) => ({
+        id: 'sample-position-' + i, name: row.name, currentValue: row.currentValue, targetPct: row.targetPct
+      })) };
+  }
+
+  function normalizeDepotPositions(rows) {
+    return (Array.isArray(rows) ? rows : []).filter(row => row && typeof row === 'object').map((row, i) => ({
+      id: String(row.id || 'position-' + i), name: String(row.name || ''),
+      currentValue: Math.max(0, finiteNumber(row.currentValue)),
+      targetPct: row.targetPct === '' || row.targetPct == null ? '' : Math.max(0, Math.min(100, finiteNumber(row.targetPct)))
+    }));
+  }
+
+  function normalizeDepots(value) {
+    const rows = Array.isArray(value) ? value : [];
+    if (rows.some(row => row?.type === 'market-pulse-depot-v1')) {
+      const seen = new Set();
+      const depots = rows.filter(row => row?.type === 'market-pulse-depot-v1').map((row, i) => {
+        let id = String(row.id || 'depot-' + i);
+        while (seen.has(id)) id += '-copy';
+        seen.add(id);
+        return { type: 'market-pulse-depot-v1', id, name: String(row.name || 'Wunschdepot').slice(0, 80),
+          positions: normalizeDepotPositions(row.positions) };
+      });
+      return depots.length ? depots : [sampleDepot()];
+    }
+    const depots = [sampleDepot()];
+    const positions = normalizeDepotPositions(rows);
+    if (positions.length) depots.push({ type: 'market-pulse-depot-v1', id: 'legacy-depot', name: 'Bisheriges Wunschdepot', positions });
+    return depots;
+  }
+
   function calculatePortfolio(rows) {
     const clean = (Array.isArray(rows) ? rows : []).map((row, index) => {
       const name = String(row?.name ?? '').trim();
@@ -224,5 +258,5 @@
     }));
   }
 
-  return { buildSamplePortfolio, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
+  return { buildSamplePortfolio, sampleDepot, normalizeDepots, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });

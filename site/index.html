@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Market Pulse 5.2 · Finance & Strategy Lab</title>
-  <link rel="stylesheet" href="styles.css?v=5.5.0">
+  <link rel="stylesheet" href="styles.css?v=5.6.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -56,10 +56,21 @@
             <p class="purpose-note">Das ist ein frei erstellbarer Depotplan – keine Verbindung zu deinem Broker und kein automatisch aktualisiertes Echtgeld-Depot. Alle Werte und Annahmen gibst du selbst ein.</p>
           </div>
         </article>
+        <article class="panel depot-selector-panel">
+          <div class="panel-heading"><div><div class="panel-kicker">DEINE DEPOTS</div><h3>Wunschdepots verwalten</h3></div></div>
+          <div class="depot-controls">
+            <label class="field"><span>Wunschdepot auswählen</span><select id="depot-select"></select></label>
+            <label class="field"><span>Name des ausgewählten Depots</span><input id="depot-name" type="text" maxlength="80"></label>
+            <button id="depot-rename" class="button button-secondary" type="button">Name speichern</button>
+            <button id="depot-create" class="button button-secondary" type="button">＋ Neues Depot</button>
+            <button id="depot-delete" class="button button-quiet" type="button">Depot löschen</button>
+          </div>
+          <p class="panel-footnote" id="depot-status" role="status" aria-live="polite">Jedes Wunschdepot hat eigene Positionen und Zielgewichte. Beim ersten Start ist das Beispieldepot an erster Stelle angelegt.</p>
+        </article>
         <article class="panel sample-portfolio">
           <div class="panel-heading"><div><div class="panel-kicker">BEISPIELDEPOT</div><h3>Sechs Sektoren nach Marktkapitalisierung</h3></div></div>
           <p class="panel-intro">18 Aktien, darunter sechs Magnificent Seven. Die Gewichte entsprechen dem Anteil der jeweiligen Marktkapitalisierung an der Summe der ausgewählten Unternehmen. Datenstand 21.12.2026.</p>
-          <div class="sample-controls"><label class="field"><span>Beispielbudget (€)</span><input id="sample-budget" type="number" min="1" max="1000000000" step="0.01" value="10000"></label><button class="button button-secondary" id="sample-load" type="button">In Wunschdepot übernehmen</button></div>
+          <div class="sample-controls"><label class="field"><span>Beispielbudget (€)</span><input id="sample-budget" type="number" min="1" max="1000000000" step="0.01" value="10000"></label><button class="button button-secondary" id="sample-load" type="button">In ausgewähltes Depot übernehmen</button></div>
           <div id="sample-sectors" class="assumption-note"></div>
           <details class="sample-details"><summary>Alle Aktien und Gewichte ansehen</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>Aktie</th><th>Sektor</th><th>Marktwert (Mrd. USD)</th><th>Gewicht</th><th>Betrag</th></tr></thead><tbody id="sample-rows"></tbody></table></div></details>
           <p class="panel-footnote">Die Gewichtung kann stark auf Technologie und Kommunikationsdienste konzentriert sein. Die Werte sind ein fester Beispieldatenstand und aktualisieren sich nicht automatisch. <a href="https://statranker.org/economy/investments/top-100-companies-by-market-capitalization-2026/" target="_blank" rel="noopener noreferrer">Quelle der Marktkapitalisierung ↗</a></p>
@@ -300,6 +311,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.1.0"></script><script src="app.js?v=5.4.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.2.0"></script><script src="app.js?v=5.5.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>
