@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import urllib.request
@@ -16,12 +17,15 @@ FEED_URL = (
     "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&CIK=&type=4"
     "&company=&dateb=&owner=only&start=0&count=100&output=atom"
 )
-USER_AGENT = "MarketPulseInsiderDashboard/1.0 contact=Market-Pulse-GitHub-Action"
+USER_AGENT = os.environ.get("SEC_USER_AGENT", "").strip()
 OUTPUT = Path(__file__).resolve().parents[1] / "site" / "data" / "insider-transactions.json"
+PREVIOUS_DATA_URL = os.environ.get("PREVIOUS_DATA_URL", "").strip()
 
 
-def get(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/atom+xml,application/xml,text/html,*/*"})
+def get(url: str, require_sec_identity: bool = True) -> bytes:
+    if require_sec_identity and not USER_AGENT:
+        raise RuntimeError("SEC_USER_AGENT is missing. Set it to the dashboard name and a contact email.")
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT or "MarketPulseInsiderDashboard/1.0", "Accept": "application/atom+xml,application/xml,text/html,*/*"})
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
@@ -106,7 +110,25 @@ def parse_filing(filing_url: str, filing_date: str, accession: str) -> list[dict
 
 
 def main() -> None:
-    feed = ET.fromstring(get(FEED_URL))
+    previous: dict[str, object] = {}
+    if PREVIOUS_DATA_URL:
+        try:
+            previous = json.loads(get(PREVIOUS_DATA_URL, require_sec_identity=False))
+            if not isinstance(previous, dict):
+                previous = {}
+            if previous:
+                OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+                OUTPUT.write_text(json.dumps(previous, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except (OSError, ValueError, ET.ParseError) as error:
+            print(f"Could not load previous published dataset: {error}")
+    if not USER_AGENT:
+        print("::warning::SEC_USER_AGENT is missing. The last published data is retained; add the secret with a dashboard name and contact email.")
+        return
+    try:
+        feed = ET.fromstring(get(FEED_URL))
+    except Exception as error:
+        print(f"::warning::SEC feed refresh failed; retaining the last published dataset: {error}")
+        return
     entries: list[tuple[str, str]] = []
     for entry in feed.iter():
         if entry.tag.rsplit("}", 1)[-1] != "entry":
@@ -139,10 +161,24 @@ def main() -> None:
             errors += 1
             print(f"Skipped one SEC filing: {error}")
         time.sleep(0.12)
+    previous_rows = previous.get("transactions", [])
+    if not isinstance(previous_rows, list):
+        previous_rows = []
+    merged = {str(row.get("id", "")): row for row in previous_rows if isinstance(row, dict) and row.get("id")}
+    merged.update({str(row["id"]): row for row in transactions})
+    cutoff = (datetime.now(timezone.utc).date().toordinal() - 180)
+    retained = []
+    for row in merged.values():
+        try:
+            if datetime.strptime(str(row.get("transactionDate", "")), "%Y-%m-%d").date().toordinal() >= cutoff:
+                retained.append(row)
+        except ValueError:
+            continue
+    transactions = retained
     transactions.sort(key=lambda row: (str(row["transactionDate"]), float(row["valueUsd"])), reverse=True)
     payload = {
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "source": "SEC EDGAR Form 4; latest 100 filings from the ownership feed",
+        "source": "SEC EDGAR Form 4; latest 100 filings per refresh, merged with up to 180 days of published history",
         "filingsRead": len(seen), "filingsSkipped": errors,
         "transactions": transactions,
     }

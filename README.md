@@ -4,9 +4,11 @@
 
 Der achte Bereich zeigt SEC-Form-4-Transaktionen mit den Codes **P** (Kauf) und **S** (Verkauf). Die Codes können laut SEC auch private Transaktionen umfassen. Andere Codes, darunter Zuteilungen, Optionsausübungen und Steuerabzüge, werden nicht als Kauf/Verkauf dargestellt. Die Form-4-Übersicht wird werktags per GitHub Actions aus dem EDGAR-Ownership-Feed erstellt und als statische JSON-Datei mit GitHub Pages veröffentlicht. Sie umfasst die zuletzt gelieferten 100 Einreichungen, nicht den gesamten historischen Bestand.
 
+Für EDGAR-Abrufe muss im GitHub-Repository ein Actions-Secret `SEC_USER_AGENT` gesetzt werden. Als Wert ein Dashboard-/Projektkennzeichen plus eine Kontakt-E-Mail eintragen, zum Beispiel `MarketPulseInsiderDashboard/1.0 name@example.com`. Ohne dieses Secret bleibt der Deploy verfügbar, aber der SEC-Datensatz wird nicht aktualisiert.
+
 Ein SEC-Form-4-Bericht wird üblicherweise innerhalb von zwei Geschäftstagen nach der Transaktion eingereicht. Ein gemeldeter Insiderkauf allein ist kein verlässliches Handelssignal. Die Quellmeldung kann pro Transaktion geöffnet werden.
 
-Market Pulse ist eine browserbasierte Toolbox für persönliche Finanzplanung, Marktverständnis und die manuelle Auswertung eigener Anlagestrategien. Die sieben Hauptwerkzeuge bleiben einzeln aufrufbar. Im Portfolio-Bereich gibt es zusätzlich drei Unterbereiche: Wunschdepot, Strategie-Journal und Strategie-Wiki.
+Market Pulse ist eine browserbasierte Toolbox für persönliche Finanzplanung, Marktverständnis und die manuelle Auswertung eigener Anlagestrategien. Alle acht Hauptwerkzeuge bleiben einzeln aufrufbar. Im Portfolio-Bereich gibt es zusätzlich drei Unterbereiche: Wunschdepot, Strategie-Journal und Strategie-Wiki.
 
 ## Neu in 5.0.0
 

@@ -5,6 +5,7 @@
   const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
   let transactions = [];
   let generatedAt = null;
+  let statusMessage = '';
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -50,7 +51,7 @@
     $('insider-updated').textContent = updated && !Number.isNaN(updated.getTime()) ? `Zuletzt aktualisiert: ${new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' }).format(updated)} Uhr` : 'Noch keine SEC-Daten geladen';
     $('insider-status').textContent = transactions.length
       ? `${rows.length} passende Transaktionszeilen · ${transactions.length} gelieferte Form-4-Transaktionen insgesamt. Aktualisierung über einen täglichen GitHub-Workflow; der SEC-Bericht kann nach dem Geschäftstag erscheinen.`
-      : 'Noch keine SEC-Daten verfügbar. Die Daten werden beim nächsten erfolgreichen täglichen Workflow geladen.';
+      : (statusMessage || 'Noch keine SEC-Daten verfügbar. Die Daten werden beim nächsten erfolgreichen täglichen Workflow geladen.');
   }
   async function loadData(force = false) {
     const button = $('insider-refresh');
@@ -62,6 +63,7 @@
       const payload = await response.json();
       transactions = Array.isArray(payload.transactions) ? payload.transactions : [];
       generatedAt = payload.generatedAt || null;
+      statusMessage = payload.statusMessage || '';
       render();
     } catch (error) {
       $('insider-status').textContent = `Der aktuelle Datensatz konnte nicht geladen werden (${error.message}). Bitte später erneut versuchen.`;

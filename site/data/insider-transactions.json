@@ -1,5 +1,6 @@
 {
   "generatedAt": null,
   "source": "SEC EDGAR Form 4",
+  "statusMessage": "Noch kein erfolgreicher SEC-Abruf. Der tägliche Datensatz erscheint nach dem ersten erfolgreichen EDGAR-Workflow.",
   "transactions": []
 }

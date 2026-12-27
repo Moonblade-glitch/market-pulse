@@ -26,6 +26,9 @@ jobs:
           ref: main
 
       - name: Refresh SEC Form 4 P/S transactions
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          PREVIOUS_DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/insider-transactions.json
         run: python3 scripts/fetch-insider-transactions.py
 
       - name: Check insider dashboard JavaScript
