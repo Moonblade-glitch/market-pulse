@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import gzip
 import html.parser
 import io
 import json
@@ -11,6 +12,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -42,7 +44,16 @@ def get(url: str) -> bytes:
     agent = os.environ.get("SEC_USER_AGENT", "MarketPulse research contact market-pulse@example.com")
     req = urllib.request.Request(url, headers={"User-Agent": agent, "Accept-Encoding": "gzip, deflate"})
     with urllib.request.urlopen(req, timeout=180) as response:
-        return response.read()
+        data = response.read()
+        encoding = (response.headers.get("Content-Encoding") or "").lower().strip()
+        if encoding == "gzip" or data.startswith(b"\x1f\x8b"):
+            return gzip.decompress(data)
+        if encoding == "deflate":
+            try:
+                return zlib.decompress(data)
+            except zlib.error:
+                return zlib.decompress(data, -zlib.MAX_WBITS)
+        return data
 
 
 def latest_urls() -> list[str]:
