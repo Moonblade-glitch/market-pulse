@@ -33,7 +33,8 @@ class Links(html.parser.HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag.lower() == "a":
             href = dict(attrs).get("href", "")
-            if ".zip" in href.lower() and "form13f" in href.lower():
+            path = href.lower().split("?", 1)[0].split("#", 1)[0]
+            if path.endswith(".zip") and ("form13f" in path or "form-13f-data-sets" in path):
                 self.urls.append(href)
 
 
@@ -45,11 +46,20 @@ def get(url: str) -> bytes:
 
 
 def latest_urls() -> list[str]:
+    page = get(INDEX_URL).decode("utf-8", "replace")
     parser = Links()
-    parser.feed(get(INDEX_URL).decode("utf-8", "replace"))
+    parser.feed(page)
     urls = list(dict.fromkeys(parser.urls))
     if len(urls) < 2:
-        raise RuntimeError(f"Expected latest and previous SEC 13F ZIP links; found {len(urls)}")
+        # Some SEC page responses encode or wrap download links in markup that
+        # HTMLParser does not expose as ordinary anchors. Recover ZIP URLs from
+        # the same official page before treating the refresh as unavailable.
+        candidates = re.findall(r"(?:https?://[^\s\"'<>]+|/[^\s\"'<>]+)\.zip(?:\?[^\s\"'<>]*)?", page, re.IGNORECASE)
+        urls = list(dict.fromkeys(candidates))
+    if len(urls) < 2:
+        title = re.search(r"<title[^>]*>(.*?)</title>", page, re.IGNORECASE | re.DOTALL)
+        title_text = re.sub(r"\s+", " ", title.group(1)).strip() if title else "no HTML title"
+        raise RuntimeError(f"Expected latest and previous SEC 13F ZIP links; found {len(urls)} (SEC page: {title_text})")
     from urllib.parse import urljoin
     return [urljoin(INDEX_URL, url) for url in urls[:2]]
 
