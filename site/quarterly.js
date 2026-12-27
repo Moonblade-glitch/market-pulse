@@ -20,7 +20,8 @@
     const sort = $('quarterly-sort').value;
     const direction = $('quarterly-direction').value === 'asc' ? 1 : -1;
     const query = $('quarterly-search').value.trim().toLocaleLowerCase('de-DE');
-    const selected = comparisons.filter((m) => manager === 'all' || m.cik === manager);
+    const category = $('quarterly-category').value;
+    const selected = comparisons.filter((m) => (category === 'all' || m.category === category) && (manager === 'all' || m.cik === manager));
     const missing = selected.filter((m) => !m.comparable).length;
     const rows = selected.flatMap((m) => m.rows).filter((r) => {
       if (status === 'buy' && !['new', 'increase'].includes(r.status)) return false;
@@ -54,6 +55,17 @@
     $('quarterly-more').textContent = `Weitere Positionen anzeigen (${number.format(Math.max(0, rows.length - limit))} übrig)`;
   }
 
+  function populateManagers() {
+    if (!metadata) return;
+    const category = $('quarterly-category').value;
+    const selector = $('quarterly-manager');
+    const previous = selector.value;
+    const managers = (metadata.managers || []).filter((m) => category === 'all' || m.category === category);
+    selector.innerHTML = '<option value="all">Alle ausgewählten Manager</option>' + managers.map((m) =>
+      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}</option>`).join('');
+    selector.value = [...selector.options].some((option) => option.value === previous) ? previous : 'all';
+  }
+
   async function load(force = false) {
     if (loading || (loaded && !force)) return;
     loading = true;
@@ -69,19 +81,15 @@
       const data = await response.json();
       if (data.currentPeriod !== nextMeta.currentPeriod || data.previousPeriod !== nextMeta.previousPeriod || data.snapshotGeneratedAt !== nextMeta.generatedAt) throw new Error('Quartalsdaten sind noch nicht synchron');
       metadata = nextMeta;
-      const names = new Map((metadata.managers || []).map((m) => [m.cik, m.name]));
+      const managers = new Map((metadata.managers || []).map((m) => [m.cik, m]));
       comparisons = (data.managers || []).map((m) => ({
-        cik: m.cik, comparable: m.comparable,
+        cik: m.cik, comparable: m.comparable, category: managers.get(m.cik)?.category,
         rows: (m.rows || []).map(([issuer, cusip, className, putCall, status, previous, current, volume, accession]) => ({
-          cik: m.cik, managerName: names.get(m.cik) || m.cik, issuer: String(issuer || ''), cusip: String(cusip || ''),
+          cik: m.cik, managerName: managers.get(m.cik)?.name || m.cik, issuer: String(issuer || ''), cusip: String(cusip || ''),
           className, putCall, status, previous, current, delta: current - previous, volume, accession: String(accession || '')
         }))
       }));
-      const selector = $('quarterly-manager');
-      const previousSelection = selector.value;
-      selector.innerHTML = '<option value="all">Alle Manager</option>' + (metadata.managers || []).map((m) =>
-        `<option value="${escape(m.cik)}">${m.rank ? '#' + m.rank + ' ' : ''}${escape(m.name)}</option>`).join('');
-      selector.value = [...selector.options].some((o) => o.value === previousSelection) ? previousSelection : 'all';
+      populateManagers();
       $('quarterly-period').textContent = `${metadata.previousPeriod || '—'} → ${metadata.currentPeriod || '—'}`;
       loaded = true;
       limit = 100;
@@ -96,6 +104,7 @@
   }
 
   const reset = () => { limit = 100; render(); };
+  $('quarterly-category').addEventListener('change', () => { populateManagers(); reset(); });
   ['quarterly-manager', 'quarterly-status-filter', 'quarterly-sort', 'quarterly-direction'].forEach((id) => $(id).addEventListener('change', reset));
   $('quarterly-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reset, 150); });
   $('quarterly-more').addEventListener('click', () => { limit += 100; render(); });

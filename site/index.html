@@ -251,8 +251,9 @@
         <div class="section-heading"><div><div class="section-kicker">09 / FORM 13F</div><h2 id="quarterly-title">Institutioneller <span class="heading-muted">Quartalsvergleich</span></h2></div><div class="section-hint" id="quarterly-period">Berichtsquartale werden geladen …</div></div>
         <article class="panel quarterly-panel">
           <div class="panel-heading"><div><div class="panel-kicker">POSITIONSÄNDERUNGEN</div><h3>Manager und Veränderungen</h3></div><button id="quarterly-refresh" class="button button-secondary" type="button">↻ Daten neu laden</button></div>
-          <p class="insider-13f-intro">Vergleiche die gemeldeten Bestände der größten und ausgewählter bekannter Manager zwischen zwei Quartalen.</p>
+          <p class="insider-13f-intro">Vergleiche ausgewählte aktive Fondsmanager und bis zu 15 große Banken anhand ihrer gemeldeten 13F-Bestände. Die Bankrangfolge beruht auf dem gemeldeten 13F-Wert.</p>
           <div class="quarterly-filters">
+            <label class="field"><span>Managergruppe</span><select id="quarterly-category"><option value="fund">Fondsmanager</option><option value="bank">Banken</option><option value="all">Alle Gruppen</option></select></label>
             <label class="field"><span>Manager</span><select id="quarterly-manager"><option value="">Wird geladen …</option></select></label>
             <label class="field"><span>Positionsänderung</span><select id="quarterly-status-filter"><option value="all">Alle Änderungen</option><option value="buy">Käufe und Erhöhungen</option><option value="sell">Verkäufe und Reduzierungen</option><option value="new">Neukauf</option><option value="increase">Erhöht</option><option value="reduce">Reduziert</option><option value="exit">Vollständig verkauft</option><option value="unchanged">Unverändert</option></select></label>
             <label class="field"><span>Sortieren nach</span><select id="quarterly-sort"><option value="volume">Geschätztem Volumen (USD)</option><option value="shares">Stückänderung</option><option value="status">Art der Änderung</option><option value="name">Name</option></select></label>

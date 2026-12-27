@@ -19,12 +19,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "site" / "data" / "13f-managers.json"
 INDEX_URL = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
-KNOWN = (
-    "berkshire hathaway", "pershing square", "bridgewater", "renaissance technologies",
-    "citadel advisors", "ark investment", "elliott investment", "appaloosa management",
-    "baupost", "viking global", "duquesne family office", "scion asset management",
-    "fidelity", "blackrock", "vanguard", "state street",
-)
+# SEC filer CIKs identify the selected entities across name changes. Bank ranks
+# use reported 13F value within this list. Central banks are excluded.
+BANK_CIKS = {
+    "93751", "895421", "19617", "70858", "886982", "73124", "1610520",
+    "1000275", "72971", "1390777", "312069", "948046", "927971", "831001",
+    "1166588", "873630", "713676", "1475365", "926171", "946431",
+    "1694217", "36104", "92230", "720672",
+}
+# A curated set of active, value, growth, macro and quantitative managers.
+# Each entry is a distinct 13F filer, and is included only when it reports.
+FUND_CIKS = {
+    "315066", "1423053", "1422849", "902219", "354204", "850529",
+    "1167557", "1109448", "1067983", "1273087", "1164508", "1009207",
+    "200217", "53417", "763212", "1465109", "1179392", "1729829",
+    "1318757", "1758720", "1759654", "1088875", "1603466", "1218710",
+    "1037389", "1135730", "1697233", "1510387", "1647251", "1103804",
+    "1747057", "2026053", "1791786", "1036325", "1350694", "1167483",
+    "1697748", "1061165", "1387322", "1541617", "1034524", "1595082",
+    "1029160", "1656456", "1418814", "1138995", "1602189", "1517137",
+    "1040273", "1112520", "1709323", "1345471", "1056831", "1061768",
+    "1536411",
+}
+SELECTION_VERSION = 1
 
 
 class Links(html.parser.HTMLParser):
@@ -107,10 +124,11 @@ def accession(row: dict) -> str:
 
 def main() -> None:
     urls = latest_urls()
+    old = {}
     if OUTPUT.exists():
         try:
             old = json.loads(OUTPUT.read_text(encoding="utf-8"))
-            if old.get("layoutVersion") == 2 and old.get("datasetUrls") == urls:
+            if old.get("layoutVersion") == 2 and old.get("selectionVersion") == SELECTION_VERSION and old.get("datasetUrls") == urls:
                 print("SEC 13F datasets are unchanged; keeping the existing snapshot")
                 return
         except (ValueError, OSError):
@@ -159,9 +177,9 @@ def main() -> None:
             current_managers[cik] = {"cik": cik, "name": name, "period": current_period, "filed": item["filed"], "accession": item["accession"], "valueUsd": summary_values.get(item["accession"], 0), "currentHoldings": [], "previousHoldings": []}
     # Rank managers from each filing's SEC summary total, then retain positions only for selected managers.
     ranked = sorted(current_managers.values(), key=lambda m: (-m["valueUsd"], m["name"].casefold()))
-    top = ranked[:50]
-    known = [m for m in ranked[50:] if any(term in m["name"].casefold() for term in KNOWN)]
-    managers = top + known
+    banks = [m for m in ranked if m["cik"] in BANK_CIKS][:15]
+    funds = [m for m in ranked if m["cik"] in FUND_CIKS and m["cik"] not in BANK_CIKS]
+    managers = banks + funds
     chosen_ciks = {m["cik"] for m in managers}
     chosen_reports = [item for item in relevant.values() if item["cik"] in chosen_ciks]
     selected_by_accession = {item["accession"]: item for item in chosen_reports}
@@ -188,11 +206,10 @@ def main() -> None:
         manager["currentHoldings"] = current
         manager["previousHoldings"] = previous
         manager["valueUsd"] = sum(row["valueUsd"] for row in current)
-    for rank, manager in enumerate(top, 1):
-        manager["rank"] = rank
-    for manager in known:
-        manager["rank"] = None
-        manager["knownNameMatch"] = True
+    for category, group in (("bank", banks), ("fund", funds)):
+        for rank, manager in enumerate(group, 1):
+            manager["category"] = category
+            manager["rank"] = rank
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     holdings_dir = OUTPUT.parent / "13f"
     holdings_dir.mkdir(parents=True, exist_ok=True)
@@ -204,9 +221,15 @@ def main() -> None:
             raise RuntimeError(f"13F holdings for CIK {manager['cik']} exceed the GitHub file limit")
         (holdings_dir / filename).write_bytes(data)
         manager["holdingsFile"] = f"13f/{filename}"
-    payload = {"layoutVersion": 2, "generatedAt": datetime.utcnow().replace(microsecond=0).isoformat() + "Z", "datasetUrls": urls, "currentPeriod": current_period, "previousPeriod": previous_period, "managerCount": len(managers), "topCount": len(top), "knownAdditionalCount": len(known), "source": "SEC Form 13F Data Sets", "managers": managers}
+    payload = {"layoutVersion": 2, "selectionVersion": SELECTION_VERSION, "generatedAt": datetime.utcnow().replace(microsecond=0).isoformat() + "Z", "datasetUrls": urls, "currentPeriod": current_period, "previousPeriod": previous_period, "managerCount": len(managers), "bankCount": len(banks), "fundCount": len(funds), "source": "SEC Form 13F Data Sets", "managers": managers}
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"Wrote {len(managers)} managers ({len(top)} ranked, {len(known)} known-name additions) for {current_period} vs {previous_period}")
+    # Remove only obsolete generated files referenced by the previous manifest.
+    retained = {manager["cik"] for manager in managers}
+    for manager in old.get("managers", []):
+        cik = str(manager.get("cik") or "")
+        if cik.isdigit() and cik not in retained and manager.get("holdingsFile") == f"13f/{cik}.json":
+            (holdings_dir / f"{cik}.json").unlink(missing_ok=True)
+    print(f"Wrote {len(banks)} banks and {len(funds)} selected fund managers for {current_period} vs {previous_period}")
 
 
 if __name__ == "__main__":
