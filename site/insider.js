@@ -82,4 +82,68 @@
   $('insider-search')?.addEventListener('input', render);
   $('insider-refresh')?.addEventListener('click', () => loadData(true));
   loadData();
+
+  let institutional = null;
+  const holdingKey = (row) => `${row.cusip || ''}|${row.class || ''}|${row.putCall || ''}`;
+  function show13f() {
+    if (!institutional) return;
+    const selector = $('insider-13f-manager');
+    const manager = institutional.managers.find((item) => item.cik === selector.value);
+    if (!manager) return;
+    const previous = new Map((manager.previousHoldings || []).map((row) => [holdingKey(row), row]));
+    const current = new Map((manager.currentHoldings || []).map((row) => [holdingKey(row), row]));
+    const allKeys = new Set([...current.keys(), ...previous.keys()]);
+    const items = [...allKeys].map((key) => {
+      const now = current.get(key);
+      const before = previous.get(key);
+      const row = now || before;
+      const deltaShares = Number(now?.shares || 0) - Number(before?.shares || 0);
+      const deltaValue = Number(now?.valueUsd || 0) - Number(before?.valueUsd || 0);
+      const status = !before ? 'Neu' : !now ? 'Beendet' : deltaShares > 0 ? 'Erhöht' : deltaShares < 0 ? 'Reduziert' : 'Unverändert';
+      return { row, now, before, deltaShares, deltaValue, status };
+    }).sort((a, b) => Math.abs(b.deltaValue) - Math.abs(a.deltaValue) || (a.row.issuer || '').localeCompare(b.row.issuer || ''));
+    const rank = manager.rank ? `#${manager.rank}` : 'Bekannt';
+    const prevTotal = (manager.previousHoldings || []).reduce((sum, item) => sum + Number(item.valueUsd || 0), 0);
+    $('insider-13f-status').textContent = `${manager.name} · aktueller 13F-Bestand ${money.format(Number(manager.valueUsd || 0))} · Vorquartal ${money.format(prevTotal)} · ${manager.currentHoldings.length} gemeldete Positionen.`;
+    const body = $('insider-13f-rows');
+    if (!items.length) {
+      body.innerHTML = '<tr><td colspan="8" class="empty-table">Für diesen Manager liegen in den ausgewählten SEC-Daten keine Positionszeilen vor.</td></tr>';
+      return;
+    }
+    body.innerHTML = items.slice(0, 750).map(({ row, now, before, deltaShares, deltaValue, status }) => {
+      const link = `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(manager.cik)}/${encodeURIComponent(String(row.accession || manager.accession).replace(/-/g, ''))}/`;
+      const classLabel = row.class ? ` · ${escapeHtml(row.class)}` : '';
+      const optionLabel = row.putCall ? ` · ${escapeHtml(row.putCall)}` : '';
+      return `<tr><td>${rank}</td><td><span class="insider-company">${escapeHtml(row.issuer || 'Unbekannter Emittent')}</span><span class="insider-symbol">CUSIP ${escapeHtml(row.cusip || 'n. a.')}${classLabel}${optionLabel}</span></td><td>${status}</td><td>${now ? number.format(now.shares) : '—'}</td><td>${before ? number.format(before.shares) : '—'}</td><td class="${deltaShares >= 0 ? 'insider-buy' : 'insider-sell'}">${deltaShares > 0 ? '+' : ''}${number.format(deltaShares)}</td><td>${now ? money.format(now.valueUsd) : '—'}</td><td class="${deltaValue >= 0 ? 'insider-buy' : 'insider-sell'}">${deltaValue > 0 ? '+' : ''}${money.format(deltaValue)} <a class="insider-sec-link" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">SEC ↗</a></td></tr>`;
+    }).join('');
+  }
+  async function load13f(force = false) {
+    const button = $('insider-13f-refresh');
+    if (button) { button.disabled = true; button.textContent = 'Lade …'; }
+    $('insider-13f-status').textContent = 'SEC-13F-Datensatz wird geladen …';
+    try {
+      const response = await fetch(`data/13f-managers.json${force ? `?refresh=${Date.now()}` : ''}`, { cache: force ? 'no-store' : 'default' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      institutional = await response.json();
+      const selector = $('insider-13f-manager');
+      if (!Array.isArray(institutional.managers) || institutional.managers.length === 0) {
+        selector.innerHTML = '<option value="">Noch keine 13F-Daten verfügbar</option>';
+        $('insider-13f-period').textContent = 'Wird beim nächsten 13F-Workflow-Lauf geladen.';
+        $('insider-13f-status').textContent = 'Der erste SEC-13F-Datensatz wird mit dem nächsten 13F-Workflow-Lauf abgerufen.';
+        $('insider-13f-rows').innerHTML = '<tr><td colspan="8" class="empty-table">Noch kein veröffentlichter 13F-Datensatz vorhanden.</td></tr>';
+        return;
+      }
+      selector.innerHTML = institutional.managers.map((manager) => `<option value="${escapeHtml(manager.cik)}">${manager.rank ? `#${manager.rank} ` : 'Bekannt · '}${escapeHtml(manager.name)} — ${money.format(Number(manager.valueUsd || 0))}</option>`).join('');
+      $('insider-13f-period').textContent = `Berichtsquartale: ${displayDate(institutional.currentPeriod)} und ${displayDate(institutional.previousPeriod)} · Datenstand ${displayDate(institutional.generatedAt?.slice(0, 10))}`;
+      show13f();
+    } catch (error) {
+      $('insider-13f-status').textContent = `13F-Datensatz konnte nicht geladen werden (${error.message}).`;
+      $('insider-13f-rows').innerHTML = '<tr><td colspan="8" class="empty-table">13F-Daten derzeit nicht erreichbar.</td></tr>';
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '↻ 13F-Daten neu laden'; }
+    }
+  }
+  $('insider-13f-manager')?.addEventListener('change', show13f);
+  $('insider-13f-refresh')?.addEventListener('click', () => load13f(true));
+  load13f();
 })();
