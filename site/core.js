@@ -11,42 +11,9 @@
     return Number.isFinite(number) ? number : fallback;
   }
 
-  // Fixed, editable example allocation. No market data is fetched or calculated offline.
-  const sampleCompanies = [
-    ['Apple (AAPL)', 18.49], ['Nvidia (NVDA)', 12.77], ['Microsoft (MSFT)', 12.65],
-    ['Alphabet (GOOGL)', 12.90], ['Meta (META)', 6.86], ['Netflix (NFLX)', 0.95],
-    ['Amazon (AMZN)', 10.77], ['Home Depot (HD)', 1.25], ['McDonald’s (MCD)', 0.75],
-    ['Berkshire Hathaway (BRK.B)', 4.61], ['JPMorgan Chase (JPM)', 3.04], ['Visa (V)', 3.01],
-    ['Eli Lilly (LLY)', 4.41], ['Johnson & Johnson (JNJ)', 2.30], ['AbbVie (ABBV)', 1.90],
-    ['General Electric (GE)', 1.32], ['RTX (RTX)', 1.03], ['Caterpillar (CAT)', 0.99]
-  ];
-
-  function allocateUnits(weights, units) {
-    const total = weights.reduce((sum, n) => sum + n, 0);
-    const exact = weights.map(n => n / total * units);
-    const rounded = exact.map(Math.floor);
-    const order = exact.map((n, i) => ({ i, remainder: n - rounded[i] }))
-      .sort((a, b) => b.remainder - a.remainder);
-    let remaining = units - rounded.reduce((sum, n) => sum + n, 0);
-    for (let i = 0; i < remaining; i++) rounded[order[i].i] += 1;
-    return rounded;
-  }
-
-  function buildSamplePortfolio(budget) {
-    const amount = Math.max(0, Math.min(1e9, finiteNumber(budget)));
-    const basisPoints = sampleCompanies.map(row => Math.round(row[1] * 100));
-    const cents = allocateUnits(basisPoints, Math.round(amount * 100));
-    return sampleCompanies.map(([name, weight], i) => ({
-      name, targetPct: weight, plannedValue: cents[i] / 100
-    }));
-  }
-
-  function sampleDepot() {
-    return { type: 'market-pulse-depot-v1', weightModel: 2, id: 'sample-cap-six-v1', name: 'Beispieldepot',
-      plannedBudget: 10000, currentTotal: '',
-      positions: buildSamplePortfolio(10000).map((row, i) => ({
-        id: 'sample-position-' + i, name: row.name, currentPct: '', targetPct: row.targetPct, plannedValue: row.plannedValue
-      })) };
+  function emptyDepot() {
+    return { type: 'market-pulse-depot-v1', weightModel: 2, id: 'depot-default', name: 'Wunschdepot 1',
+      plannedBudget: '', currentTotal: '', positions: [] };
   }
 
   function optionalNumber(value, max = 1e9) {
@@ -78,13 +45,13 @@
           plannedBudget: optionalNumber(row.plannedBudget ?? (oldBudget || '')),
           currentTotal: optionalNumber(row.currentTotal), positions };
       });
-      return depots.length ? depots : [sampleDepot()];
+      return depots.length ? depots : [emptyDepot()];
     }
-    const depots = [sampleDepot()];
+    const depots = [];
     const positions = normalizeDepotPositions(rows, true);
     if (positions.length) depots.push({ type: 'market-pulse-depot-v1', weightModel: 2, id: 'legacy-depot', name: 'Bisheriges Wunschdepot',
       plannedBudget: positions.reduce((sum, p) => sum + p.plannedValue, 0) || '', currentTotal: '', positions });
-    return depots;
+    return depots.length ? depots : [emptyDepot()];
   }
 
   function calculateWeights(rows, totalValue) {
@@ -272,5 +239,5 @@
     }));
   }
 
-  return { buildSamplePortfolio, sampleDepot, normalizeDepots, calculateWeights, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
+  return { emptyDepot, normalizeDepots, calculateWeights, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });

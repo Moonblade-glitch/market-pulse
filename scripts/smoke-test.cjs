@@ -117,34 +117,34 @@ assert.equal(elements.get('home-view').classList.contains('hidden'), false, 'Hom
 for (const id of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
   assert.equal(elements.get(id).classList.contains('hidden'), true, `${id} should be hidden initially.`);
 }
-assert.ok(elements.get('depot-select').innerHTML.includes('Beispieldepot'));
+assert.ok(elements.get('depot-select').innerHTML.includes('Wunschdepot 1'));
 elements.get('depot-create').listeners.click();
 let savedDepots = JSON.parse(localStore.get('marketPulsePortfolioV4'));
 assert.equal(savedDepots.length, 2);
-assert.equal(savedDepots[0].positions.length, 18);
-assert.equal(savedDepots[1].positions.length, 0);
+assert.equal(savedDepots[0].positions.length, 0);
 elements.get('depot-name').value = 'Mein Testdepot';
 elements.get('depot-rename').listeners.click();
 savedDepots = JSON.parse(localStore.get('marketPulsePortfolioV4'));
 assert.equal(savedDepots[1].name, 'Mein Testdepot');
 elements.get('depot-select').listeners.change({ target: { value: savedDepots[0].id } });
-assert.equal(elements.get('portfolio-count').textContent, '18');
-elements.get('depot-select').listeners.change({ target: { value: savedDepots[1].id } });
-elements.get('depot-delete').listeners.click();
-assert.equal(JSON.parse(localStore.get('marketPulsePortfolioV4')).length, 1);
-const samplePositions = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0].positions;
-samplePositions.forEach((position, i) => {
-  const input = { dataset: { field: 'currentPct' }, value: i === 0 ? '60' : i === 1 ? '40' : '0',
-    closest: () => ({ dataset: { rowId: position.id } }) };
-  elements.get('portfolio-rows').listeners.input({ target: { closest: () => input } });
+elements.get('add-position').listeners.click();
+elements.get('add-position').listeners.click();
+const positions = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0].positions;
+positions.forEach((position, i) => {
+  for (const [field, value] of [['name', 'Position ' + i], ['currentPct', i ? '40' : '60'], ['targetPct', i ? '60' : '40']]) {
+    const input = { dataset: { field }, value, closest: () => ({ dataset: { rowId: position.id } }) };
+    elements.get('portfolio-rows').listeners.input({ target: { closest: () => input } });
+  }
 });
 elements.get('depot-current-total').listeners.input({ target: { value: '10000' } });
 assert.ok(elements.get('target-status').textContent.includes('Beide Verteilungen sind vollständig'));
 assert.ok(elements.get('target-rows').innerHTML.includes('60,00 %'));
-assert.ok(elements.get('target-rows').innerHTML.includes('18,49 %'));
+assert.ok(elements.get('target-rows').innerHTML.includes('40,00 %'));
+elements.get('depot-select').listeners.change({ target: { value: savedDepots[1].id } });
+elements.get('depot-delete').listeners.click();
 const weightSaved = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0];
 assert.equal(weightSaved.positions[0].currentPct, 60);
-assert.equal(weightSaved.positions[0].targetPct, 18.49);
+assert.equal(weightSaved.positions[0].targetPct, 40);
 assert.equal(weightSaved.currentTotal, 10000);
 navigationLinks[0].listeners.click({ preventDefault() {} });
 assert.equal(elements.get('home-view').classList.contains('hidden'), true, 'Home overview should hide after choosing a tool.');

@@ -62,9 +62,8 @@
     $('depot-select').innerHTML = depots.map(depot => `<option value="${escapeHtml(depot.id)}">${escapeHtml(depot.name)}</option>`).join('');
     $('depot-select').value = activeDepotId;
     $('depot-name').value = activeDepot().name;
-    $('sample-budget').value = activeDepot().plannedBudget;
+    $('depot-planned-budget').value = activeDepot().plannedBudget;
     $('depot-current-total').value = activeDepot().currentTotal;
-    renderSamplePortfolio();
     $('depot-delete').disabled = depots.length <= 1;
   }
   function selectDepot(id) {
@@ -174,30 +173,6 @@
     positionCounter += 1;
     return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentPct: '', targetPct: '', plannedValue: 0 };
   }
-  function renderSamplePortfolio() {
-    const budget = numberValue('sample-budget');
-    $('sample-load').disabled = budget < 1 || budget > 1e9;
-  }
-
-  function loadSamplePortfolio() {
-    const budget = numberValue('sample-budget');
-    if (budget < 1 || budget > 1e9) return;
-    if (positionRows.length && !window.confirm('Beispiel-Zielgewichte und Budget übernehmen? Deine eingetragenen Ist-Gewichte bleiben erhalten.')) return;
-    const preset = Core.buildSamplePortfolio(budget);
-    const byName = new Map(preset.map(row => [row.name, row]));
-    const existing = new Set(positionRows.map(row => row.name));
-    positionRows.forEach(row => {
-      const match = byName.get(row.name);
-      row.targetPct = match ? match.targetPct : 0;
-      row.plannedValue = match ? match.plannedValue : 0;
-    });
-    preset.filter(row => !existing.has(row.name)).forEach(row => {
-      positionRows.push({ ...newPosition(), name: row.name, targetPct: row.targetPct, plannedValue: row.plannedValue });
-    });
-    activeDepot().plannedBudget = budget;
-    savePortfolio(); renderPortfolioRows(); renderPortfolio();
-  }
-
   function renderPortfolioRows() {
     const body = $('portfolio-rows');
     if (!positionRows.length) {
@@ -677,12 +652,36 @@
       activeDepot().currentTotal = event.target.value === '' ? '' : Math.max(0, Math.min(1e9, Number(event.target.value) || 0));
       savePortfolio(); renderPortfolio();
     });
-    $('sample-budget').addEventListener('input', event => {
+    $('depot-planned-budget').addEventListener('input', event => {
       const value = event.target.value;
       activeDepot().plannedBudget = value === '' ? '' : Math.max(0, Math.min(1e9, Number(value) || 0));
-      renderSamplePortfolio(); savePortfolio(); renderPortfolio();
+      savePortfolio(); renderPortfolio();
     });
-    $('sample-load').addEventListener('click', loadSamplePortfolio);
+    $('depot-import').addEventListener('change', async event => {
+      const file = event.target.files?.[0]; if (!file) return;
+      try {
+        const payload = JSON.parse(await file.text());
+        if (payload.format !== 'market-pulse-depot' || ![1, 2].includes(Number(payload.version)) ||
+            payload.depot?.type !== 'market-pulse-depot-v1' || !Array.isArray(payload.depot.positions)) {
+          throw new Error('Bitte eine gültige Market-Pulse-Depotdatei auswählen.');
+        }
+        const imported = Core.normalizeDepots([payload.depot])[0];
+        serializeDepots();
+        const empty = depots.length === 1 && !depots[0].positions.length &&
+          depots[0].plannedBudget === '' && depots[0].currentTotal === '' && depots[0].id === 'depot-default';
+        if (empty) depots = [];
+        if (depots.some(depot => depot.id === imported.id)) imported.id = 'depot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+        depots.push(imported); activeDepotId = imported.id; positionRows = imported.positions;
+        savePortfolio(); renderWorkspace(); setText('depot-status', 'Depotdatei importiert.');
+      } catch (error) { setText('depot-status', error.message || 'Depotdatei konnte nicht gelesen werden.'); }
+      event.target.value = '';
+    });
+    $('depot-export').addEventListener('click', () => {
+      const payload = { format: 'market-pulse-depot', version: 2, depot: serializeDepots().find(depot => depot.id === activeDepotId) };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const link = document.createElement('a');
+      link.href = url; link.download = 'market-pulse-depot.json'; link.click(); URL.revokeObjectURL(url);
+    });
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
       savePortfolio(); renderPortfolioRows(); renderPortfolio();
@@ -724,7 +723,6 @@
   function init() {
     renderDepotSelector();
     saveWorkspaceLocal();
-    renderSamplePortfolio();
     renderPortfolioRows();
     renderPortfolio();
     renderCompound();
