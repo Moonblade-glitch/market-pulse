@@ -3,6 +3,7 @@
 ## 5.1.1 – SEC-Abruf repariert
 - Insider-Bereich direkt in die obere Navigation aufgenommen.
 - SEC-Form-4-Parser an das tatsächliche EDGAR-URL-Format mit Bindestrichen in der Accession Number angepasst.
+- Bei Form 4 wird die originale XML-Datei vor der nicht zuverlässig wohlgeformten XSL-Begleitdatei gewählt.
 
 ## 5.0.0 – Investment Lab und Konto-Grundlage
 - Portfolio-Bereich in Wunschdepot, Strategie-Journal und Strategie-Wiki unterteilt.

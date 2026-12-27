@@ -58,6 +58,11 @@ def parse_filing(filing_url: str, filing_date: str, accession: str) -> list[dict
     xml_links = [urljoin(filing_url, link) for link in parser.values]
     primary = next((link for link in xml_links if re.search(r"primary_doc\.xml$", link, re.I)), None)
     if primary is None:
+        # The SEC index page lists both an XSL-rendered companion XML and the
+        # original ownership XML. Prefer the original; some XSL companions are
+        # not well-formed XML and cannot be parsed by ElementTree.
+        primary = next((link for link in xml_links if not re.search(r"/xsl[^/]+/", link, re.I)), None)
+    if primary is None:
         primary = next((link for link in xml_links if "ownership" in link.lower()), None)
     if primary is None and xml_links:
         primary = xml_links[0]
