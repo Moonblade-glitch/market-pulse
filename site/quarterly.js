@@ -13,8 +13,16 @@
   let loaded = false;
   let searchTimer;
 
+  const favoriteKey = 'market-pulse-13f-favorites-v1';
+  function readFavorites() {
+    try {
+      const value = JSON.parse(localStorage.getItem(favoriteKey) || '[]');
+      return new Set(Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
+    } catch { return new Set(); }
+  }
+  let favorites = readFavorites();
   function matchesCategory(manager, category) {
-    return category === 'all' || (category === 'featured' ? Boolean(manager.wallStEngineReference) : manager.category === category);
+    return category === 'all' || (category === 'favorites' ? favorites.has(manager.cik) : manager.category === category);
   }
 
   function render() {
@@ -49,10 +57,14 @@
       return direction * difference || a.issuer.localeCompare(b.issuer, 'de') || a.managerName.localeCompare(b.managerName, 'de');
     });
     $('quarterly-summary').textContent = `${number.format(rows.length)} passende Positionen · ${selected.length} Manager${missing ? ` · ${missing} ohne vergleichbare Bestände` : ''}. Die Sortierung nach Volumen verwendet geschätzte Quartalswerte.`;
-    const reference = $('quarterly-reference');
-    const selectedManager = (metadata.managers || []).find((m) => m.cik === manager);
-    reference.hidden = !selectedManager?.wallStEngineReference;
-    if (selectedManager?.wallStEngineReference) reference.href = selectedManager.wallStEngineReference;
+    const favoriteButton = $('quarterly-favorite');
+    const isFavorite = favorites.has(manager);
+    favoriteButton.disabled = manager === 'all' || !manager;
+    favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+    favoriteButton.textContent = isFavorite ? '★ Favorit entfernen' : '☆ Favorit speichern';
+    if (category === 'favorites' && !selected.length) {
+      $('quarterly-summary').textContent = 'Noch keine Favoriten gespeichert. Wähle unter Fondsmanager einen Manager und speichere ihn als Favoriten.';
+    }
     const body = $('quarterly-rows');
     body.innerHTML = rows.length ? rows.slice(0, limit).map((r) => {
       const link = `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(r.cik)}/${encodeURIComponent(r.accession.replace(/-/g, ''))}/`;
@@ -70,7 +82,7 @@
     const previous = selector.value;
     const managers = (metadata.managers || []).filter((m) => matchesCategory(m, category));
     selector.innerHTML = '<option value="all">Alle ausgewählten Manager</option>' + managers.map((m) =>
-      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}${m.wallStEngineReference ? ' · Sonstige' : ''}</option>`).join('');
+      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}${favorites.has(m.cik) ? ' ★' : ''}</option>`).join('');
     selector.value = [...selector.options].some((option) => option.value === previous) ? previous : 'all';
   }
 
@@ -91,7 +103,7 @@
       metadata = nextMeta;
       const managers = new Map((metadata.managers || []).map((m) => [m.cik, m]));
       comparisons = (data.managers || []).map((m) => ({
-        cik: m.cik, comparable: m.comparable, category: managers.get(m.cik)?.category, wallStEngineReference: managers.get(m.cik)?.wallStEngineReference,
+        cik: m.cik, comparable: m.comparable, category: managers.get(m.cik)?.category,
         rows: (m.rows || []).map(([issuer, cusip, className, putCall, status, previous, current, volume, accession]) => ({
           cik: m.cik, managerName: managers.get(m.cik)?.name || m.cik, issuer: String(issuer || ''), cusip: String(cusip || ''),
           className, putCall, status, previous, current, delta: current - previous, volume, accession: String(accession || '')
@@ -112,6 +124,22 @@
   }
 
   const reset = () => { limit = 100; render(); };
+  $('quarterly-favorite').addEventListener('click', () => {
+    const id = $('quarterly-manager').value;
+    if (!id || id === 'all') return;
+    const wasFavorite = favorites.has(id);
+    if (wasFavorite) favorites.delete(id); else favorites.add(id);
+    try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); } catch {
+      if (wasFavorite) favorites.add(id); else favorites.delete(id);
+      $('quarterly-summary').textContent = 'Favoriten konnten in diesem Browser nicht dauerhaft gespeichert werden.';
+      return;
+    }
+    populateManagers();
+    reset();
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === favoriteKey) { favorites = readFavorites(); populateManagers(); reset(); }
+  });
   $('quarterly-category').addEventListener('change', () => { populateManagers(); reset(); });
   ['quarterly-manager', 'quarterly-status-filter', 'quarterly-sort', 'quarterly-direction'].forEach((id) => $(id).addEventListener('change', reset));
   $('quarterly-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reset, 150); });
