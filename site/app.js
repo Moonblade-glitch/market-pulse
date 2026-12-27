@@ -64,6 +64,8 @@
     $('depot-name').value = activeDepot().name;
     $('depot-planned-budget').value = activeDepot().plannedBudget;
     $('depot-current-total').value = activeDepot().currentTotal;
+    $('depot-cash-value').value = activeDepot().cashValue ?? '';
+    $('depot-cash-target').value = activeDepot().cashTargetPct ?? '';
     $('depot-delete').disabled = depots.length <= 1;
   }
   function selectDepot(id) {
@@ -188,7 +190,7 @@
   }
 
   function renderPortfolio() {
-    const result = Core.calculateWeights(positionRows, activeDepot().currentTotal);
+    const result = Core.calculateWeights(positionRows, activeDepot().currentTotal, activeDepot());
     const totalInput = $('depot-current-total');
     if (result.hasValues) totalInput.value = String(result.total);
     else if (totalInput.readOnly) totalInput.value = activeDepot().currentTotal;
@@ -667,6 +669,13 @@
       activeDepot().currentTotal = event.target.value === '' ? '' : Math.max(0, Math.min(1e9, Number(event.target.value) || 0));
       savePortfolio(); renderPortfolio();
     });
+    [['depot-cash-value', 'cashValue', 1e9], ['depot-cash-target', 'cashTargetPct', 100]].forEach(([id, field, max]) => {
+      $(id).addEventListener('input', event => {
+        activeDepot()[field] = event.target.value === '' ? '' : Math.max(0, Math.min(max, Number(event.target.value) || 0));
+        activeDepot().currentTotal = '';
+        savePortfolio(); renderPortfolio();
+      });
+    });
     $('depot-planned-budget').addEventListener('input', event => {
       const value = event.target.value;
       activeDepot().plannedBudget = value === '' ? '' : Math.max(0, Math.min(1e9, Number(value) || 0));
@@ -682,8 +691,11 @@
       if (!positionRows.length) return;
       if (!window.confirm('Alle lokal gespeicherten Wunschdepot-Bausteine löschen?')) return;
       positionRows = [];
+      activeDepot().cashValue = '';
+      activeDepot().cashTargetPct = '';
+      activeDepot().currentTotal = '';
       savePortfolio();
-      renderPortfolioRows(); renderPortfolio();
+      renderDepotSelector(); renderPortfolioRows(); renderPortfolio();
       setText('portfolio-save-status', 'Dein lokaler Wunschdepot-Plan wurde zurückgesetzt.');
     });
     $('portfolio-rows').addEventListener('input', (event) => {

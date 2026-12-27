@@ -13,7 +13,7 @@
 
   function emptyDepot() {
     return { type: 'market-pulse-depot-v1', weightModel: 2, id: 'depot-default', name: 'Wunschdepot 1',
-      plannedBudget: '', currentTotal: '', positions: [] };
+      plannedBudget: '', currentTotal: '', cashValue: '', cashTargetPct: '', positions: [] };
   }
 
   function optionalNumber(value, max = 1e9) {
@@ -44,19 +44,24 @@
         return { type: 'market-pulse-depot-v1', weightModel: 2, id,
           name: id === 'sample-cap-six-v1' && row.name === 'Sektoren nach Marktkapitalisierung' ? 'Beispieldepot' : String(row.name || 'Wunschdepot').slice(0, 80),
           plannedBudget: optionalNumber(row.plannedBudget ?? (oldBudget || '')),
-          currentTotal: optionalNumber(row.currentTotal), positions };
+          currentTotal: optionalNumber(row.currentTotal), cashValue: optionalNumber(row.cashValue),
+          cashTargetPct: optionalNumber(row.cashTargetPct, 100), positions };
       });
       return depots.length ? depots : [emptyDepot()];
     }
     const depots = [];
     const positions = normalizeDepotPositions(rows, true);
     if (positions.length) depots.push({ type: 'market-pulse-depot-v1', weightModel: 2, id: 'legacy-depot', name: 'Bisheriges Wunschdepot',
-      plannedBudget: positions.reduce((sum, p) => sum + p.plannedValue, 0) || '', currentTotal: '', positions });
+      plannedBudget: positions.reduce((sum, p) => sum + p.plannedValue, 0) || '', currentTotal: '', cashValue: '', cashTargetPct: '', positions });
     return depots.length ? depots : [emptyDepot()];
   }
 
-  function calculateWeights(rows, totalValue) {
+  function calculateWeights(rows, totalValue, cash = {}) {
     const positions = normalizeDepotPositions(rows).filter(row => row.name || row.currentPct !== '' || row.targetPct !== '' || row.actualValue !== '');
+    const cashValue = optionalNumber(cash.cashValue);
+    if (cashValue !== '' || optionalNumber(cash.cashTargetPct, 100) !== '') {
+      positions.push({ id: '__cash__', name: 'Cash', actualValue: cashValue, currentPct: '', targetPct: optionalNumber(cash.cashTargetPct, 100) === '' ? 0 : optionalNumber(cash.cashTargetPct, 100), plannedValue: 0 });
+    }
     const hasValues = positions.some(p => p.actualValue !== '');
     const valuesComplete = positions.length > 0 && positions.every(p => p.actualValue !== '');
     const valueSum = positions.reduce((sum, p) => sum + (p.actualValue || 0), 0);
