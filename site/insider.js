@@ -6,6 +6,8 @@
   let transactions = [];
   let generatedAt = null;
   let statusMessage = '';
+  let filingsRead = 0;
+  let filingsSkipped = 0;
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -51,7 +53,9 @@
     $('insider-updated').textContent = updated && !Number.isNaN(updated.getTime()) ? `Zuletzt aktualisiert: ${new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' }).format(updated)} Uhr` : 'Noch keine SEC-Daten geladen';
     $('insider-status').textContent = transactions.length
       ? `${rows.length} passende Transaktionszeilen · ${transactions.length} gelieferte Form-4-Transaktionen insgesamt. Aktualisierung über einen täglichen GitHub-Workflow; der SEC-Bericht kann nach dem Geschäftstag erscheinen.`
-      : (statusMessage || 'Noch keine SEC-Daten verfügbar. Die Daten werden beim nächsten erfolgreichen täglichen Workflow geladen.');
+      : (statusMessage || (filingsRead > 0
+        ? `${filingsRead} aktuelle Form-4-Einreichungen geprüft; darin wurden keine passenden nicht-derivativen Käufe oder Verkäufe (P/S) gefunden.${filingsSkipped ? ` ${filingsSkipped} Einreichungen konnten nicht gelesen werden.` : ''}`
+        : 'Noch keine SEC-Daten verfügbar. Die Daten werden beim nächsten erfolgreichen täglichen Workflow geladen.'));
   }
   async function loadData(force = false) {
     const button = $('insider-refresh');
@@ -64,6 +68,8 @@
       transactions = Array.isArray(payload.transactions) ? payload.transactions : [];
       generatedAt = payload.generatedAt || null;
       statusMessage = payload.statusMessage || '';
+      filingsRead = Number(payload.filingsRead) || 0;
+      filingsSkipped = Number(payload.filingsSkipped) || 0;
       render();
     } catch (error) {
       $('insider-status').textContent = `Der aktuelle Datensatz konnte nicht geladen werden (${error.message}). Bitte später erneut versuchen.`;
