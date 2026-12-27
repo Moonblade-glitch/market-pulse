@@ -48,11 +48,17 @@ a{color:inherit;text-decoration:none}.app-shell{max-width:1540px;margin:0 auto;p
 .top-nav a{padding:9px 10px;border:1px solid transparent;border-radius:8px;white-space:nowrap}
 .top-nav a.active{color:#f1edff;background:rgba(155,131,255,.13);border-color:rgba(155,131,255,.28)}
 .feature-card.active{border-color:rgba(155,131,255,.58);box-shadow:0 0 0 1px rgba(155,131,255,.12),0 12px 30px rgba(0,0,0,.18)}
+.feature-gold .feature-icon{color:#f3c76c}
 .home-view.hidden{display:none!important}
 .section-block.hidden{display:none!important}
 .section-block:not(.hidden){margin-top:34px;animation:view-enter .18s ease-out}
 @keyframes view-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.section-block:not(.hidden){animation:none}}
+
+/* 5.1.0 – SEC Form 4 insider activity */
+.insider-purpose{border-color:rgba(243,199,108,.25);background:linear-gradient(135deg,rgba(132,103,34,.16),rgba(17,25,43,.86))}.insider-purpose .purpose-icon{background:rgba(243,199,108,.13);color:#f3c76c}.insider-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:13px 0}.insider-panel{min-width:0}.insider-filters{display:grid;grid-template-columns:minmax(145px,.8fr) minmax(145px,.8fr) minmax(165px,.8fr) minmax(220px,1.3fr);gap:11px;margin:16px 0 11px}.insider-table{min-width:900px}.insider-table td{font-variant-numeric:tabular-nums}.insider-symbol{display:block;color:#9eb0ca;font-size:9px;margin-top:3px}.insider-company{font-weight:750;color:#e4ebf8}.insider-buy{color:#61dfa9!important;font-weight:750}.insider-sell{color:#ff8797!important;font-weight:750}.insider-sec-link{color:#8eddea;text-decoration:none}.insider-sec-link:hover{text-decoration:underline}.insider-empty{padding:24px;text-align:center;color:#8392ad;font-size:10px}
+@media(max-width:900px){.insider-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.insider-filters{grid-template-columns:1fr}.insider-panel .panel-heading{align-items:center}}
 
 
 /* 5.0.0 – Manual strategy journal, playbook wiki and account-ready workspace */

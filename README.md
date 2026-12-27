@@ -1,4 +1,10 @@
-# Market Pulse 5.0 – Finance Toolkit & Investment Lab
+# Market Pulse 5.1 – Finance Toolkit & Investment Lab
+
+## Insider-Aktivität (5.1.0)
+
+Der achte Bereich zeigt SEC-Form-4-Transaktionen mit den Codes **P** (Kauf) und **S** (Verkauf). Die Codes können laut SEC auch private Transaktionen umfassen. Andere Codes, darunter Zuteilungen, Optionsausübungen und Steuerabzüge, werden nicht als Kauf/Verkauf dargestellt. Die Form-4-Übersicht wird werktags per GitHub Actions aus dem EDGAR-Ownership-Feed erstellt und als statische JSON-Datei mit GitHub Pages veröffentlicht. Sie umfasst die zuletzt gelieferten 100 Einreichungen, nicht den gesamten historischen Bestand.
+
+Ein SEC-Form-4-Bericht wird üblicherweise innerhalb von zwei Geschäftstagen nach der Transaktion eingereicht. Ein gemeldeter Insiderkauf allein ist kein verlässliches Handelssignal. Die Quellmeldung kann pro Transaktion geöffnet werden.
 
 Market Pulse ist eine browserbasierte Toolbox für persönliche Finanzplanung, Marktverständnis und die manuelle Auswertung eigener Anlagestrategien. Die sieben Hauptwerkzeuge bleiben einzeln aufrufbar. Im Portfolio-Bereich gibt es zusätzlich drei Unterbereiche: Wunschdepot, Strategie-Journal und Strategie-Wiki.
 
@@ -21,6 +27,7 @@ Market Pulse ist eine browserbasierte Toolbox für persönliche Finanzplanung, M
 5. Intermarket-Zusammenhänge
 6. Elliott-Wave- und Harmonic-Cheat-Sheets
 7. Kennzahlen-Lexikon
+8. Insider-Aktivität – SEC-Form-4-Käufe und -Verkäufe
 
 ## Strategie-Journal: manuelle Kurseingabe
 

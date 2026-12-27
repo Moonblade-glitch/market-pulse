@@ -30,3 +30,11 @@
 - Keine Broker-Verknüpfungen und keine externen Marktdatenfeeds.
 - Lesbarkeit längerer Erläuterungen in Cheat Sheets und Kennzahlen-Lexikon verbessert.
 - Lokalen Portfolio-Speicherschlüssel `marketPulsePortfolioV4` beibehalten, damit vorhandene manuelle Eingaben bei gleicher Website-Adresse erhalten bleiben können.
+# 5.1.0 – Insider-Aktivität
+
+- Neuer achter Website-Bereich mit SEC-Form-4-Käufen (P) und -Verkäufen (S), die je nach Meldung auch private Transaktionen umfassen können.
+- Anzeige von Insider, Rolle, Ticker, Transaktions- und Meldedatum, Aktienzahl, Preis und geschätztem Transaktionswert.
+- Filter für Käufe/Verkäufe, Zeitraum und Suche; Link zur SEC-Originalmeldung.
+- Werktäglicher GitHub-Actions-Workflow lädt die zuletzt gelieferten 100 Form-4-Einreichungen und veröffentlicht die erzeugte JSON-Datei mit GitHub Pages.
+- Zuteilungen, Optionsausübungen, Steuerabzüge und derivative Transaktionen werden nicht als Käufe/Verkäufe gezählt.
+

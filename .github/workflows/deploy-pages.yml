@@ -1,9 +1,11 @@
-name: Market Pulse 5.0 - Deploy Investment Lab
+name: Market Pulse 5.1 - Daily SEC Insider Data and Pages Deploy
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '30 23 * * 1-5'
 
 permissions:
   contents: read
@@ -22,6 +24,12 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
+
+      - name: Refresh SEC Form 4 P/S transactions
+        run: python3 scripts/fetch-insider-transactions.py
+
+      - name: Check insider dashboard JavaScript
+        run: node --check site/insider.js
 
       - name: Validate JavaScript, calculations, Investment Lab, auth and schema
         run: |
