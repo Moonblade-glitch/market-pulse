@@ -86,3 +86,10 @@ a{color:inherit;text-decoration:none}.app-shell{max-width:1540px;margin:0 auto;p
 @media(max-width:1180px){.journal-kpis{grid-template-columns:repeat(3,1fr)}}
 
 @media(max-width:760px){.journal-kpis{grid-template-columns:repeat(2,1fr)}}
+
+.quarterly-filters{grid-template-columns:minmax(135px,1fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr);align-items:end}
+.quarterly-filters .quarterly-manager-field{grid-column:span 2}
+.quarterly-filters .field:last-child{grid-column:auto}
+.quarterly-favorite{min-height:37px;white-space:normal}
+@media(max-width:900px){.quarterly-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.quarterly-filters{grid-template-columns:1fr}.quarterly-filters .quarterly-manager-field{grid-column:auto}}
