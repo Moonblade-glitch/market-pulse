@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Market Pulse 5.2 · Finance & Strategy Lab</title>
-  <link rel="stylesheet" href="styles.css?v=5.2.0">
+  <link rel="stylesheet" href="styles.css?v=5.3.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -14,7 +14,7 @@
     <header class="topbar">
       <a class="brand" href="#top" aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">5.2</sup></span></a>
       <nav class="top-nav" aria-label="Hauptnavigation">
-        <a class="top-nav-link" href="#portfolio">Portfolio</a><a class="top-nav-link" href="#wealth">Zinseszins</a><a class="top-nav-link" href="#fx">EUR / USD</a><a class="top-nav-link" href="#macro">Makro</a><a class="top-nav-link" href="#intermarket">Beziehungen</a><a class="top-nav-link" href="#cheatsheets">Cheat Sheets</a><a class="top-nav-link" href="#knowledge">Kennzahlen</a><a class="top-nav-link" href="#insider">Insider</a>
+        <a class="top-nav-link" href="#portfolio">Portfolio</a><a class="top-nav-link" href="#wealth">Zinseszins</a><a class="top-nav-link" href="#fx">EUR / USD</a><a class="top-nav-link" href="#macro">Makro</a><a class="top-nav-link" href="#intermarket">Beziehungen</a><a class="top-nav-link" href="#cheatsheets">Cheat Sheets</a><a class="top-nav-link" href="#knowledge">Kennzahlen</a><a class="top-nav-link" href="#insider">Insider</a><a class="top-nav-link" href="#quartalsvergleich">Quartalsvergleich</a>
       </nav>
       <div class="top-actions"><span class="local-state" id="storage-state"><i></i> LOKALE SPEICHERUNG</span><button class="button button-secondary account-open" id="account-open" type="button">Anmelden</button></div>
     </header>
@@ -36,6 +36,7 @@
         <a class="feature-card feature-pink" href="#cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
         <a class="feature-card feature-blue" href="#knowledge"><span class="feature-icon">ⓘ</span><span class="feature-title">Kennzahlen</span><span class="feature-copy">Finanz-Lexikon</span></a>
         <a class="feature-card feature-gold" href="#insider"><span class="feature-icon">◉</span><span class="feature-title">Insider-Aktivität</span><span class="feature-copy">Form-4-Käufe & Verkäufe</span></a>
+        <a class="feature-card feature-teal" href="#quartalsvergleich"><span class="feature-icon">⇄</span><span class="feature-title">Quartalsvergleich</span><span class="feature-copy">Form 13F · Positionsänderungen</span></a>
       </section>
       </div>
 
@@ -230,7 +231,7 @@
 
       <section class="section-block hidden" id="insider" aria-labelledby="insider-title" aria-hidden="true">
         <div class="section-heading"><div><div class="section-kicker">08 / SEC OWNERSHIP FILINGS</div><h2 id="insider-title">Insider <span class="heading-muted">Aktivität</span></h2></div><div class="section-hint" id="insider-updated">SEC-Form-4-Daten werden geladen …</div></div>
-        <article class="portfolio-purpose insider-purpose"><div class="purpose-icon" aria-hidden="true">◉</div><div><h3>Gemeldete Insidertransaktionen im Überblick</h3><p>Die Übersicht wertet SEC-Form-4-Meldungen aus und zeigt Käufe (Code P) und Verkäufe (Code S). Filtere nach Transaktion und Zeitraum, sortiere nach gemeldetem Volumen und öffne die Originalmeldung bei der SEC.</p><p class="purpose-note">Die Daten gelten für SEC-Meldungen zu US-Unternehmen. Form 4 kann bis zu zwei Geschäftstage nach der Transaktion eingereicht werden. Insidertransaktionen sind ein Signal zur Einordnung, keine eigenständige Kauf- oder Verkaufsempfehlung. Die darunterliegende 13F-Auswertung zeigt institutionelle Bestände separat und zeitverzögert.</p></div></article>
+        <article class="portfolio-purpose insider-purpose"><div class="purpose-icon" aria-hidden="true">◉</div><div><h3>Gemeldete Insidertransaktionen im Überblick</h3><p>Die Übersicht wertet SEC-Form-4-Meldungen aus und zeigt Käufe (Code P) und Verkäufe (Code S). Filtere nach Transaktion und Zeitraum, sortiere nach gemeldetem Volumen und öffne die Originalmeldung bei der SEC.</p><p class="purpose-note">Die Daten gelten für SEC-Meldungen zu US-Unternehmen. Form 4 kann bis zu zwei Geschäftstage nach der Transaktion eingereicht werden. Die institutionellen Bestände findest du im eigenen Bereich Quartalsvergleich.</p></div></article>
         <div class="insider-kpis">
           <article class="stat-card"><span>KÄUFE (CODE P)</span><strong id="insider-buy-count">—</strong><small>Ausgewählte Zeitspanne</small></article>
           <article class="stat-card"><span>KAUFVOLUMEN</span><strong id="insider-buy-value">—</strong><small>Gemeldete Bruttowerte in USD</small></article>
@@ -245,13 +246,23 @@
           <button id="insider-more" class="button button-secondary" type="button" hidden>Weitere Zeilen anzeigen</button>
           <p class="panel-footnote">Gezählt werden nicht derivative Transaktionszeilen mit Code P oder S. P und S können auch private Geschäfte oder Verkäufe zur Deckung von Steuern umfassen. Eine Meldung kann mehrere Zeilen enthalten. Änderungen mit Form 4/A können frühere Meldungen korrigieren. Werte werden aus Stückzahl und gemeldetem Preis berechnet. Ältere Meldetage werden schrittweise ergänzt.</p>
         </article>
-        <article class="panel insider-panel insider-13f-panel">
-          <div class="panel-heading"><div><div class="panel-kicker">FORM 13F · INSTITUTIONELLE BESTÄNDE</div><h3>Große Manager im Quartalsvergleich</h3></div><button id="insider-13f-refresh" class="button button-secondary" type="button" title="Zuletzt veröffentlichten 13F-Datensatz neu laden">↻ 13F-Daten neu laden</button></div>
-          <p class="insider-13f-intro">Die Liste zeigt die 50 Manager mit dem größten gemeldeten 13F-Bestand im jüngsten verfügbaren Berichtsquartal. Zusätzlich erscheinen bekannte Manager, wenn sie außerhalb dieser Rangliste liegen. Wähle einen Manager, um neue, erhöhte, reduzierte und beendete Positionen gegenüber dem Vorquartal zu sehen.</p>
-          <div class="insider-13f-controls"><label class="field"><span>Manager suchen / auswählen</span><select id="insider-13f-manager"><option value="">13F-Daten werden geladen …</option></select></label><div class="insider-13f-period" id="insider-13f-period">Berichtszeiträume werden geladen …</div></div>
-          <div id="insider-13f-status" class="assumption-note" role="status" aria-live="polite">SEC-13F-Daten werden geladen …</div>
-          <div class="table-scroll"><table class="data-table insider-13f-table"><thead><tr><th>Manager-Rang</th><th>Position / CUSIP</th><th>Status</th><th>Aktuelle Stückzahl</th><th>Stückzahl vorher</th><th>Änderung Stück</th><th>Gemeldeter Wert</th><th>Wertänderung</th></tr></thead><tbody id="insider-13f-rows"><tr><td colspan="8" class="empty-table">SEC-13F-Daten werden geladen …</td></tr></tbody></table></div>
-          <p class="insider-13f-note">13F-Meldungen sind verzögerte Quartals-Snapshots, keine Echtzeittransaktionen. US-Manager melden üblicherweise bis zu 45 Tage nach Quartalsende; Short-Positionen und ein vollständiges Portfolio sind daraus nicht ersichtlich. Werte stammen aus den SEC-Angaben; CUSIP und Originalmeldung helfen bei der Zuordnung. Vor einer Anlageentscheidung bitte die Originalmeldung prüfen.</p>
+      </section>
+      <section class="section-block hidden" id="quartalsvergleich" aria-labelledby="quarterly-title" aria-hidden="true">
+        <div class="section-heading"><div><div class="section-kicker">09 / FORM 13F</div><h2 id="quarterly-title">Institutioneller <span class="heading-muted">Quartalsvergleich</span></h2></div><div class="section-hint" id="quarterly-period">Berichtsquartale werden geladen …</div></div>
+        <article class="panel quarterly-panel">
+          <div class="panel-heading"><div><div class="panel-kicker">POSITIONSÄNDERUNGEN</div><h3>Manager und Veränderungen</h3></div><button id="quarterly-refresh" class="button button-secondary" type="button">↻ Daten neu laden</button></div>
+          <p class="insider-13f-intro">Vergleiche die gemeldeten Bestände der größten und ausgewählter bekannter Manager zwischen zwei Quartalen.</p>
+          <div class="quarterly-filters">
+            <label class="field"><span>Manager</span><select id="quarterly-manager"><option value="">Wird geladen …</option></select></label>
+            <label class="field"><span>Positionsänderung</span><select id="quarterly-status-filter"><option value="all">Alle Änderungen</option><option value="buy">Käufe und Erhöhungen</option><option value="sell">Verkäufe und Reduzierungen</option><option value="new">Neukauf</option><option value="increase">Erhöht</option><option value="reduce">Reduziert</option><option value="exit">Vollständig verkauft</option><option value="unchanged">Unverändert</option></select></label>
+            <label class="field"><span>Sortieren nach</span><select id="quarterly-sort"><option value="volume">Geschätztem Volumen (USD)</option><option value="shares">Stückänderung</option><option value="status">Art der Änderung</option><option value="name">Name</option></select></label>
+            <label class="field"><span>Reihenfolge</span><select id="quarterly-direction"><option value="desc">Absteigend</option><option value="asc">Aufsteigend</option></select></label>
+            <label class="field"><span>Suche</span><input id="quarterly-search" type="search" placeholder="Position, CUSIP oder Manager"></label>
+          </div>
+          <div id="quarterly-summary" class="assumption-note" role="status" aria-live="polite">13F-Daten werden geladen …</div>
+          <div class="table-scroll"><table class="data-table insider-13f-table"><thead><tr><th>Manager</th><th>Position / CUSIP</th><th>Änderung</th><th>Stück vorher</th><th>Stück aktuell</th><th>Stückdifferenz</th><th>Geschätztes Volumen</th><th>SEC</th></tr></thead><tbody id="quarterly-rows"><tr><td colspan="8" class="empty-table">13F-Daten werden geladen …</td></tr></tbody></table></div>
+          <button id="quarterly-more" class="button button-secondary" type="button" hidden>Weitere Positionen anzeigen</button>
+          <p class="panel-footnote">13F zeigt Quartalsbestände. Die Einordnung als Neukauf oder Verkauf beruht auf der Stückzahländerung und kann auch Kapitalmaßnahmen oder Meldeänderungen widerspiegeln. Das Volumen schätzt die Stückänderung zum gemeldeten Quartalsendpreis. Es entspricht keinem nachgewiesenen Ausführungspreis. Bei Verkäufen wird der Preis des Vorquartals verwendet. Fehlende Vorquartalsmeldungen werden nicht als Neukäufe gewertet.</p>
         </article>
       </section>
     </main>
@@ -279,6 +290,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.0.0"></script><script src="app.js?v=5.1.0"></script><script src="insider.js?v=5.2.0"></script>
+  <script src="core.js?v=5.0.0"></script><script src="app.js?v=5.3.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.3.0"></script>
 </body>
 </html>

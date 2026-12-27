@@ -494,7 +494,7 @@
     $('knowledge-empty').classList.toggle('hidden', items.length > 0);
   }
 
-  const SECTION_IDS = ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge', 'insider'];
+  const SECTION_IDS = ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge', 'insider', 'quartalsvergleich'];
 
   function activateView(viewId, updateHistory = true) {
     const activeId = SECTION_IDS.includes(viewId) ? viewId : 'home';
