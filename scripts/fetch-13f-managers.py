@@ -110,7 +110,7 @@ def main() -> None:
     if OUTPUT.exists():
         try:
             old = json.loads(OUTPUT.read_text(encoding="utf-8"))
-            if old.get("datasetUrls") == urls:
+            if old.get("layoutVersion") == 2 and old.get("datasetUrls") == urls:
                 print("SEC 13F datasets are unchanged; keeping the existing snapshot")
                 return
         except (ValueError, OSError):
@@ -193,8 +193,18 @@ def main() -> None:
     for manager in known:
         manager["rank"] = None
         manager["knownNameMatch"] = True
-    payload = {"generatedAt": datetime.utcnow().replace(microsecond=0).isoformat() + "Z", "datasetUrls": urls, "currentPeriod": current_period, "previousPeriod": previous_period, "managerCount": len(managers), "topCount": len(top), "knownAdditionalCount": len(known), "source": "SEC Form 13F Data Sets", "managers": managers}
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    holdings_dir = OUTPUT.parent / "13f"
+    holdings_dir.mkdir(parents=True, exist_ok=True)
+    for manager in managers:
+        filename = f"{manager['cik']}.json"
+        holdings = {"currentHoldings": manager.pop("currentHoldings"), "previousHoldings": manager.pop("previousHoldings")}
+        data = (json.dumps(holdings, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        if len(data) >= 100_000_000:
+            raise RuntimeError(f"13F holdings for CIK {manager['cik']} exceed the GitHub file limit")
+        (holdings_dir / filename).write_bytes(data)
+        manager["holdingsFile"] = f"13f/{filename}"
+    payload = {"layoutVersion": 2, "generatedAt": datetime.utcnow().replace(microsecond=0).isoformat() + "Z", "datasetUrls": urls, "currentPeriod": current_period, "previousPeriod": previous_period, "managerCount": len(managers), "topCount": len(top), "knownAdditionalCount": len(known), "source": "SEC Form 13F Data Sets", "managers": managers}
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Wrote {len(managers)} managers ({len(top)} ranked, {len(known)} known-name additions) for {current_period} vs {previous_period}")
 

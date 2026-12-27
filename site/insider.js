@@ -84,14 +84,32 @@
   loadData();
 
   let institutional = null;
+  const holdingsCache = new Map();
   const holdingKey = (row) => `${row.cusip || ''}|${row.class || ''}|${row.putCall || ''}`;
-  function show13f() {
+  async function show13f() {
     if (!institutional) return;
     const selector = $('insider-13f-manager');
     const manager = institutional.managers.find((item) => item.cik === selector.value);
     if (!manager) return;
-    const previous = new Map((manager.previousHoldings || []).map((row) => [holdingKey(row), row]));
-    const current = new Map((manager.currentHoldings || []).map((row) => [holdingKey(row), row]));
+    if (manager.holdingsFile && !holdingsCache.has(manager.cik)) {
+      $('insider-13f-status').textContent = `${manager.name} · Positionen werden geladen …`;
+      $('insider-13f-rows').innerHTML = '<tr><td colspan="8" class="empty-table">Positionen werden geladen …</td></tr>';
+      try {
+        const response = await fetch(`data/${manager.holdingsFile}?v=${encodeURIComponent(institutional.generatedAt || '')}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        holdingsCache.set(manager.cik, await response.json());
+      } catch (error) {
+        if (selector.value === manager.cik) {
+          $('insider-13f-status').textContent = `Positionen konnten nicht geladen werden (${error.message}).`;
+          $('insider-13f-rows').innerHTML = '<tr><td colspan="8" class="empty-table">13F-Positionen derzeit nicht erreichbar.</td></tr>';
+        }
+        return;
+      }
+      if (selector.value !== manager.cik) return;
+    }
+    const holdings = holdingsCache.get(manager.cik) || manager;
+    const previous = new Map((holdings.previousHoldings || []).map((row) => [holdingKey(row), row]));
+    const current = new Map((holdings.currentHoldings || []).map((row) => [holdingKey(row), row]));
     const allKeys = new Set([...current.keys(), ...previous.keys()]);
     const items = [...allKeys].map((key) => {
       const now = current.get(key);
@@ -103,8 +121,8 @@
       return { row, now, before, deltaShares, deltaValue, status };
     }).sort((a, b) => Math.abs(b.deltaValue) - Math.abs(a.deltaValue) || (a.row.issuer || '').localeCompare(b.row.issuer || ''));
     const rank = manager.rank ? `#${manager.rank}` : 'Bekannt';
-    const prevTotal = (manager.previousHoldings || []).reduce((sum, item) => sum + Number(item.valueUsd || 0), 0);
-    $('insider-13f-status').textContent = `${manager.name} · aktueller 13F-Bestand ${money.format(Number(manager.valueUsd || 0))} · Vorquartal ${money.format(prevTotal)} · ${manager.currentHoldings.length} gemeldete Positionen.`;
+    const prevTotal = (holdings.previousHoldings || []).reduce((sum, item) => sum + Number(item.valueUsd || 0), 0);
+    $('insider-13f-status').textContent = `${manager.name} · aktueller 13F-Bestand ${money.format(Number(manager.valueUsd || 0))} · Vorquartal ${money.format(prevTotal)} · ${(holdings.currentHoldings || []).length} gemeldete Positionen.`;
     const body = $('insider-13f-rows');
     if (!items.length) {
       body.innerHTML = '<tr><td colspan="8" class="empty-table">Für diesen Manager liegen in den ausgewählten SEC-Daten keine Positionszeilen vor.</td></tr>';
@@ -125,6 +143,7 @@
       const response = await fetch(`data/13f-managers.json${force ? `?refresh=${Date.now()}` : ''}`, { cache: force ? 'no-store' : 'default' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       institutional = await response.json();
+      holdingsCache.clear();
       const selector = $('insider-13f-manager');
       if (!Array.isArray(institutional.managers) || institutional.managers.length === 0) {
         selector.innerHTML = '<option value="">Noch keine 13F-Daten verfügbar</option>';
