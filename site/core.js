@@ -24,7 +24,7 @@
     return (Array.isArray(rows) ? rows : []).filter(row => row && typeof row === 'object').map((row, i) => ({
       id: String(row.id || 'position-' + i), name: String(row.name || ''),
       currentPct: oldModel ? '' : optionalNumber(row.currentPct, 100),
-      actualValue: oldModel ? '' : optionalNumber(row.actualValue),
+      actualValue: oldModel ? optionalNumber(row.plannedValue ?? row.currentValue) : optionalNumber(row.actualValue),
       targetPct: optionalNumber(row.targetPct, 100),
       plannedValue: Math.max(0, finiteNumber(row.plannedValue ?? (oldModel ? row.currentValue : 0)))
     }));
@@ -40,6 +40,9 @@
         seen.add(id);
         const old = row.weightModel !== 2;
         const positions = normalizeDepotPositions(row.positions, old);
+        positions.forEach(p => {
+          if (p.actualValue === '' && p.plannedValue > 0) p.actualValue = optionalNumber(p.plannedValue);
+        });
         const oldBudget = positions.reduce((sum, p) => sum + p.plannedValue, 0);
         return { type: 'market-pulse-depot-v1', weightModel: 2, id,
           name: id === 'sample-cap-six-v1' && row.name === 'Sektoren nach Marktkapitalisierung' ? 'Beispieldepot' : String(row.name || 'Wunschdepot').slice(0, 80),
@@ -79,6 +82,28 @@
     return { positions, currentSum, targetSum, currentComplete, targetComplete, currentValid, targetValid, total, hasValues, valuesComplete, computedWeights, totalComplete,
       top: sorted[0] || null, top3: sorted.slice(0, 3).reduce((sum, p) => sum + p.currentPct, 0),
       hhi: sorted.reduce((sum, p) => sum + p.currentPct ** 2, 0) };
+  }
+
+  function calculatePlan(rows, budgetValue) {
+    const positions = normalizeDepotPositions(rows).filter(p => p.name || p.actualValue !== '' || p.targetPct !== '');
+    const budget = optionalNumber(budgetValue);
+    const total = budget === '' ? null : budget;
+    const invested = positions.reduce((sum, p) => sum + (p.actualValue === '' ? 0 : p.actualValue), 0);
+    const cashValue = total === null ? null : Math.max(0, total - invested);
+    const overBudget = total === null ? 0 : Math.max(0, invested - total);
+    const targetSum = positions.reduce((sum, p) => sum + (p.targetPct === '' ? 0 : p.targetPct), 0);
+    const cashTarget = Math.max(0, 100 - targetSum);
+    positions.forEach(p => { p.currentPct = total > 0 ? (p.actualValue || 0) / total * 100 : ''; });
+    if (total !== null) positions.push({ id: '__cash__', name: 'Cash', actualValue: cashValue,
+      currentPct: total > 0 ? cashValue / total * 100 : '', targetPct: cashTarget, plannedValue: 0 });
+    const currentValid = total > 0 && overBudget < 0.005;
+    const targetValid = positions.length > 0 && targetSum <= 100.0051 && positions.every(p => p.targetPct !== '');
+    const sorted = currentValid ? [...positions].sort((a,b) => b.currentPct - a.currentPct) : [];
+    return { positions, total, invested, cashValue, cashTarget, overBudget, currentValid, targetValid,
+      currentSum: total > 0 ? positions.reduce((s,p) => s + p.currentPct, 0) : 0,
+      targetSum: targetSum + (total !== null ? cashTarget : 0), totalComplete: total !== null && currentValid,
+      top: sorted[0] || null, top3: sorted.slice(0,3).reduce((s,p) => s + p.currentPct, 0),
+      hhi: sorted.reduce((s,p) => s + p.currentPct ** 2, 0) };
   }
 
   function calculatePortfolio(rows) {
@@ -251,5 +276,5 @@
     }));
   }
 
-  return { emptyDepot, normalizeDepots, calculateWeights, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
+  return { emptyDepot, normalizeDepots, calculateWeights, calculatePlan, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });

@@ -131,21 +131,22 @@ elements.get('add-position').listeners.click();
 elements.get('add-position').listeners.click();
 const positions = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0].positions;
 positions.forEach((position, i) => {
-  for (const [field, value] of [['name', 'Position ' + i], ['currentPct', i ? '40' : '60'], ['targetPct', i ? '60' : '40']]) {
+  for (const [field, value] of [['name', 'Position ' + i], ['actualValue', i ? '4000' : '1000'], ['targetPct', i ? '60' : '30']]) {
     const input = { dataset: { field }, value, closest: () => ({ dataset: { rowId: position.id } }) };
     elements.get('portfolio-rows').listeners.input({ target: { closest: () => input } });
   }
 });
-elements.get('depot-current-total').listeners.input({ target: { value: '10000' } });
-assert.ok(elements.get('target-status').textContent.includes('Beide Verteilungen sind vollständig'));
-assert.ok(elements.get('target-rows').innerHTML.includes('60,00 %'));
-assert.ok(elements.get('target-rows').innerHTML.includes('40,00 %'));
+elements.get('depot-planned-budget').listeners.input({ target: { value: '10000' } });
+assert.equal(elements.get('depot-cash-value').value, '5000');
+assert.ok(elements.get('target-status').textContent.includes('Cash ergänzt'));
+assert.ok(elements.get('target-rows').innerHTML.includes('10,00 %'));
+assert.ok(elements.get('target-rows').innerHTML.includes('Cash'));
 elements.get('depot-select').listeners.change({ target: { value: savedDepots[1].id } });
 elements.get('depot-delete').listeners.click();
 const weightSaved = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0];
-assert.equal(weightSaved.positions[0].currentPct, 60);
-assert.equal(weightSaved.positions[0].targetPct, 40);
-assert.equal(weightSaved.currentTotal, 10000);
+assert.equal(weightSaved.positions[0].actualValue, 1000);
+assert.equal(weightSaved.positions[0].targetPct, 30);
+assert.equal(weightSaved.plannedBudget, 10000);
 navigationLinks[0].listeners.click({ preventDefault() {} });
 assert.equal(elements.get('home-view').classList.contains('hidden'), true, 'Home overview should hide after choosing a tool.');
 assert.equal(elements.get('portfolio').classList.contains('hidden'), false, 'Selected portfolio view should be visible.');

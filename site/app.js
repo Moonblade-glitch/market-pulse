@@ -64,8 +64,6 @@
     $('depot-name').value = activeDepot().name;
     $('depot-planned-budget').value = activeDepot().plannedBudget;
     $('depot-current-total').value = activeDepot().currentTotal;
-    $('depot-cash-value').value = activeDepot().cashValue ?? '';
-    $('depot-cash-target').value = activeDepot().cashTargetPct ?? '';
     $('depot-delete').disabled = depots.length <= 1;
   }
   function selectDepot(id) {
@@ -184,26 +182,24 @@
     body.innerHTML = positionRows.map(row => `<tr data-row-id="${escapeHtml(row.id)}">
       <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="Aktie oder ETF" aria-label="Name der Position"></td>
       <td><input class="position-input position-number" type="number" min="0" max="1000000000" step="0.01" data-field="actualValue" value="${escapeHtml(row.actualValue ?? '')}" placeholder="Euro" aria-label="Aktueller Positionswert in Euro"></td>
-      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="currentPct" value="${escapeHtml(row.currentPct)}" placeholder="Ist %" aria-label="Aktuelles Gewicht in Prozent"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="currentPct" readonly placeholder="Ist %" aria-label="Berechnetes Ist-Gewicht in Prozent"></td>
       <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Ziel %" aria-label="Zielgewicht in Prozent"></td>
       <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen">×</button></td></tr>`).join('');
   }
 
   function renderPortfolio() {
-    const result = Core.calculateWeights(positionRows, activeDepot().currentTotal, activeDepot());
+    const result = Core.calculatePlan(positionRows, activeDepot().plannedBudget);
     const totalInput = $('depot-current-total');
-    if (result.hasValues) totalInput.value = String(result.total);
-    else if (totalInput.readOnly) totalInput.value = activeDepot().currentTotal;
-    totalInput.readOnly = true;
-    setText('depot-value-status', result.hasValues
-      ? (result.valuesComplete ? 'Summe aller eingetragenen Positionswerte.' : 'Zwischensumme. Für den vollständigen Depotwert fehlen noch Positionswerte.')
-      : 'Trage die aktuellen Positionswerte ein, um den Depotwert automatisch zu berechnen.');
+    totalInput.value = String(result.invested);
+    $('depot-cash-value').value = result.cashValue === null ? '' : String(result.cashValue);
+    setText('depot-value-status', result.total === null ? 'Bitte zuerst das Planbudget eintragen.'
+      : result.overBudget > 0 ? 'Budget um ' + EUR2.format(result.overBudget) + ' überschritten.'
+      : 'Cash-Anteil: ' + NUM2.format(result.total > 0 ? result.cashValue / result.total * 100 : 0) + ' %.');
     $('portfolio-rows').querySelectorAll('input[data-field="currentPct"]').forEach(input => {
       const id = input.closest('tr')?.dataset.rowId;
       const computed = result.positions.find(p => p.id === id);
-      if (result.hasValues) input.value = result.computedWeights && computed ? String(Number(computed.currentPct.toFixed(2))) : '';
-      else if (input.readOnly) input.value = positionRows.find(p => p.id === id)?.currentPct ?? '';
-      input.readOnly = result.hasValues;
+      input.value = computed && computed.currentPct !== '' ? String(Number(computed.currentPct.toFixed(2))) : '';
+      input.readOnly = true;
     });
     const planned = activeDepot().plannedBudget;
     setText('portfolio-total', result.total === null ? '—' : EUR.format(result.total));
@@ -224,12 +220,12 @@
       $('portfolio-legend').innerHTML = invested.map((row, i) => `<div class="legend-item"><i style="background:${COLORS[i % COLORS.length]}"></i><span>${escapeHtml(row.name)}</span><b>${NUM2.format(row.currentPct)} %</b></div>`).join('');
     } else {
       $('portfolio-donut').style.background = 'conic-gradient(#2c3850 0 100%)';
-      $('portfolio-legend').textContent = 'Für die Ist-Verteilung alle aktuellen Gewichte mit zusammen 100 % eintragen.';
+      $('portfolio-legend').textContent = 'Planbudget und Kaufbeträge prüfen, um die Verteilung anzuzeigen.';
     }
     const status = $('target-status');
     status.className = 'target-status' + (result.currentValid && result.targetValid ? ' success' : ' warning');
     status.textContent = 'Ist: ' + NUM2.format(result.currentSum) + ' % · Ziel: ' + NUM2.format(result.targetSum) + ' %. ' +
-      (result.currentValid && result.targetValid ? 'Beide Verteilungen sind vollständig.' : 'Für den vollständigen Vergleich beide Verteilungen auf 100 % ergänzen. Fehlende Ist-Werte bleiben offen.');
+      (result.currentValid && result.targetValid ? 'Cash ergänzt die verbleibenden Anteile.' : 'Planbudget und Zielgewichte prüfen. Die Zielgewichte dürfen zusammen höchstens 100 % ergeben.');
     $('target-rows').innerHTML = result.positions.length ? result.positions.map(row => {
       const current = row.currentPct === '' ? null : row.currentPct;
       const target = row.targetPct === '' ? null : row.targetPct;
@@ -665,17 +661,6 @@
       activeDepotId = depots[0].id; positionRows = activeDepot().positions;
       savePortfolio(); renderWorkspace(); setText('depot-status', 'Depot gelöscht.');
     });
-    $('depot-current-total').addEventListener('input', event => {
-      activeDepot().currentTotal = event.target.value === '' ? '' : Math.max(0, Math.min(1e9, Number(event.target.value) || 0));
-      savePortfolio(); renderPortfolio();
-    });
-    [['depot-cash-value', 'cashValue', 1e9], ['depot-cash-target', 'cashTargetPct', 100]].forEach(([id, field, max]) => {
-      $(id).addEventListener('input', event => {
-        activeDepot()[field] = event.target.value === '' ? '' : Math.max(0, Math.min(max, Number(event.target.value) || 0));
-        activeDepot().currentTotal = '';
-        savePortfolio(); renderPortfolio();
-      });
-    });
     $('depot-planned-budget').addEventListener('input', event => {
       const value = event.target.value;
       activeDepot().plannedBudget = value === '' ? '' : Math.max(0, Math.min(1e9, Number(value) || 0));
@@ -707,6 +692,7 @@
       if (field === 'name') row.name = input.value;
       if (field === 'actualValue') {
         row.actualValue = input.value === '' ? '' : Math.max(0, Math.min(1e9, Number(input.value) || 0));
+        row.plannedValue = 0;
         activeDepot().currentTotal = '';
       }
       if (field === 'currentPct') row.currentPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
