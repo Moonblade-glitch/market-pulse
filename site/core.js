@@ -11,6 +11,49 @@
     return Number.isFinite(number) ? number : fallback;
   }
 
+  // Market capitalization in USD billions, snapshot 21 December 2026.
+  const sampleCompanies = [
+    ['Apple (AAPL)', 'Technologie', 4908.39],
+    ['Nvidia (NVDA)', 'Technologie', 3389.28],
+    ['Microsoft (MSFT)', 'Technologie', 3357.75],
+    ['Alphabet (GOOGL)', 'Kommunikationsdienste', 3425.23],
+    ['Meta (META)', 'Kommunikationsdienste', 1821.22],
+    ['Netflix (NFLX)', 'Kommunikationsdienste', 252.66],
+    ['Amazon (AMZN)', 'Zyklischer Konsum', 2858.78],
+    ['Home Depot (HD)', 'Zyklischer Konsum', 331.49],
+    ["McDonald’s (MCD)", 'Zyklischer Konsum', 199.45],
+    ['Berkshire Hathaway (BRK.B)', 'Finanzen', 1224.08],
+    ['JPMorgan Chase (JPM)', 'Finanzen', 807.92],
+    ['Visa (V)', 'Finanzen', 798.31],
+    ['Eli Lilly (LLY)', 'Gesundheit', 1171.33],
+    ['Johnson & Johnson (JNJ)', 'Gesundheit', 611.72],
+    ['AbbVie (ABBV)', 'Gesundheit', 504.07],
+    ['General Electric (GE)', 'Industrie', 350.76],
+    ['RTX (RTX)', 'Industrie', 272.18],
+    ['Caterpillar (CAT)', 'Industrie', 261.34]
+  ];
+
+  function allocateUnits(weights, units) {
+    const total = weights.reduce((sum, n) => sum + n, 0);
+    const exact = weights.map(n => n / total * units);
+    const rounded = exact.map(Math.floor);
+    const order = exact.map((n, i) => ({ i, remainder: n - rounded[i] }))
+      .sort((a, b) => b.remainder - a.remainder);
+    let remaining = units - rounded.reduce((sum, n) => sum + n, 0);
+    for (let i = 0; i < remaining; i++) rounded[order[i].i] += 1;
+    return rounded;
+  }
+
+  function buildSamplePortfolio(budget) {
+    const amount = Math.max(0, Math.min(1e9, finiteNumber(budget)));
+    const caps = sampleCompanies.map(row => row[2]);
+    const basisPoints = allocateUnits(caps, 10000);
+    const cents = allocateUnits(basisPoints, Math.round(amount * 100));
+    return sampleCompanies.map(([name, sector, marketCap], i) => ({
+      name, sector, marketCap, targetPct: basisPoints[i] / 100, currentValue: cents[i] / 100
+    }));
+  }
+
   function calculatePortfolio(rows) {
     const clean = (Array.isArray(rows) ? rows : []).map((row, index) => {
       const name = String(row?.name ?? '').trim();
@@ -181,5 +224,5 @@
     }));
   }
 
-  return { calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
+  return { buildSamplePortfolio, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });

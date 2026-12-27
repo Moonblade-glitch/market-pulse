@@ -146,6 +146,27 @@
     positionCounter += 1;
     return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentValue: 0, targetPct: '' };
   }
+  function renderSamplePortfolio() {
+    const budget = numberValue('sample-budget');
+    const valid = budget >= 1 && budget <= 1e9;
+    const rows = Core.buildSamplePortfolio(valid ? budget : 0);
+    const sectors = new Map();
+    rows.forEach(row => sectors.set(row.sector, (sectors.get(row.sector) || 0) + row.targetPct));
+    $('sample-sectors').textContent = 'Sektoranteile · ' + [...sectors].map(([sector, weight]) => sector + ' ' + NUM2.format(weight) + ' %').join(' · ');
+    $('sample-rows').innerHTML = rows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.sector)}</td><td>${NUM2.format(row.marketCap)}</td><td>${NUM2.format(row.targetPct)} %</td><td>${EUR2.format(row.currentValue)}</td></tr>`).join('');
+    $('sample-load').disabled = !valid;
+  }
+
+  function loadSamplePortfolio() {
+    const budget = numberValue('sample-budget');
+    if (budget < 1 || budget > 1e9) return;
+    if (positionRows.length && !window.confirm('Dein vorhandenes Wunschdepot durch das Beispieldepot ersetzen?')) return;
+    positionRows = Core.buildSamplePortfolio(budget).map(row => ({
+      ...newPosition(), name: row.name, currentValue: row.currentValue, targetPct: row.targetPct
+    }));
+    savePortfolio(); renderPortfolioRows(); renderPortfolio();
+  }
+
   function renderPortfolioRows() {
     const body = $('portfolio-rows');
     if (!positionRows.length) {
@@ -155,7 +176,7 @@
     body.innerHTML = positionRows.map((row) => `<tr data-row-id="${escapeHtml(row.id)}">
       <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="z. B. MSCI World ETF" aria-label="Name der Position"></td>
       <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="currentValue" value="${escapeHtml(row.currentValue)}" aria-label="Geplanter Betrag in Euro"></td>
-      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.1" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Optional" aria-label="Zielgewichtung in Prozent"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Optional" aria-label="Zielgewichtung in Prozent"></td>
       <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen" title="Position entfernen">×</button></td>
     </tr>`).join('');
   }
@@ -624,6 +645,8 @@
   }
 
   function bindEvents() {
+    $('sample-budget').addEventListener('input', renderSamplePortfolio);
+    $('sample-load').addEventListener('click', loadSamplePortfolio);
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
       savePortfolio(); renderPortfolioRows(); renderPortfolio();
@@ -663,6 +686,7 @@
   }
 
   function init() {
+    renderSamplePortfolio();
     renderPortfolioRows();
     renderPortfolio();
     renderCompound();

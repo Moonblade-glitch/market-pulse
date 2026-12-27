@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Market Pulse 5.2 · Finance & Strategy Lab</title>
-  <link rel="stylesheet" href="styles.css?v=5.4.0">
+  <link rel="stylesheet" href="styles.css?v=5.5.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -14,7 +14,7 @@
     <header class="topbar">
       <a class="brand" href="#top" aria-label="Market Pulse Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>MARKET<span class="brand-accent">PULSE</span><sup class="brand-version">5.2</sup></span></a>
       <nav class="top-nav" aria-label="Hauptnavigation">
-        <a class="top-nav-link" href="#portfolio">Portfolio</a><a class="top-nav-link" href="#wealth">Zinseszins</a><a class="top-nav-link" href="#fx">EUR / USD</a><a class="top-nav-link" href="#macro">Makro</a><a class="top-nav-link" href="#intermarket">Beziehungen</a><a class="top-nav-link" href="#cheatsheets">Cheat Sheets</a><a class="top-nav-link" href="#knowledge">Kennzahlen</a><a class="top-nav-link" href="#insider">Insider</a><a class="top-nav-link" href="#quartalsvergleich">Quartalsvergleich</a>
+        <a class="top-nav-link" href="#portfolio">Portfolio</a><a class="top-nav-link" href="#wealth">Zinseszins</a><a class="top-nav-link" href="#fx">EUR / USD</a><a class="top-nav-link" href="#insider">Insider</a><a class="top-nav-link" href="#quartalsvergleich">Quartalsvergleich</a><a class="top-nav-link" href="#cheatsheets">Cheat Sheets</a><a class="top-nav-link" href="#knowledge">Kennzahlen</a><a class="top-nav-link" href="#macro">Makro</a><a class="top-nav-link" href="#intermarket">Beziehungen</a>
       </nav>
       <div class="top-actions"><span class="local-state" id="storage-state"><i></i> LOKALE SPEICHERUNG</span><button class="button button-secondary account-open" id="account-open" type="button">Anmelden</button></div>
     </header>
@@ -31,12 +31,12 @@
         <a class="feature-card feature-purple" href="#portfolio"><span class="feature-icon">◒</span><span class="feature-title">Portfolio</span><span class="feature-copy">Wunschdepot & Zielgewichte</span></a>
         <a class="feature-card feature-green" href="#wealth"><span class="feature-icon">↗</span><span class="feature-title">Vermögensaufbau</span><span class="feature-copy">Zinseszins & Szenarien</span></a>
         <a class="feature-card feature-orange" href="#fx"><span class="feature-icon">€ ↔ $</span><span class="feature-title">Währungsrechner</span><span class="feature-copy">EUR/USD-Auswirkung</span></a>
-        <a class="feature-card feature-cyan" href="#macro"><span class="feature-icon">⌁</span><span class="feature-title">Makro-Simulator</span><span class="feature-copy">Was-wäre-wenn-Szenarien</span></a>
-        <a class="feature-card feature-teal" href="#intermarket"><span class="feature-icon">⇄</span><span class="feature-title">Intermarket</span><span class="feature-copy">Dollar, Edelmetalle & Zinsen</span></a>
-        <a class="feature-card feature-pink" href="#cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
-        <a class="feature-card feature-blue" href="#knowledge"><span class="feature-icon">ⓘ</span><span class="feature-title">Kennzahlen</span><span class="feature-copy">Finanz-Lexikon</span></a>
         <a class="feature-card feature-gold" href="#insider"><span class="feature-icon">◉</span><span class="feature-title">Insider-Aktivität</span><span class="feature-copy">Form-4-Käufe & Verkäufe</span></a>
         <a class="feature-card feature-teal" href="#quartalsvergleich"><span class="feature-icon">⇄</span><span class="feature-title">Quartalsvergleich</span><span class="feature-copy">Form 13F · Positionsänderungen</span></a>
+        <a class="feature-card feature-pink" href="#cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
+        <a class="feature-card feature-blue" href="#knowledge"><span class="feature-icon">ⓘ</span><span class="feature-title">Kennzahlen</span><span class="feature-copy">Finanz-Lexikon</span></a>
+        <a class="feature-card feature-cyan" href="#macro"><span class="feature-icon">⌁</span><span class="feature-title">Makro-Simulator</span><span class="feature-copy">Was-wäre-wenn-Szenarien</span></a>
+        <a class="feature-card feature-teal" href="#intermarket"><span class="feature-icon">⇄</span><span class="feature-title">Intermarket</span><span class="feature-copy">Dollar, Edelmetalle & Zinsen</span></a>
       </section>
       </div>
 
@@ -55,6 +55,14 @@
             <p>Nutze diesen Bereich als Vorlage für deine zukünftigen Käufe. Lege ETFs oder Aktien manuell an, trage den Betrag ein, den du investieren möchtest, und verteile deine gewünschte Zielgewichtung. Market Pulse zeigt dir die geplante Zusammensetzung, mögliche Konzentrationsrisiken und welche Beträge du anpassen müsstest, damit deine Planung den Zielgewichten entspricht.</p>
             <p class="purpose-note">Das ist ein frei erstellbarer Depotplan – keine Verbindung zu deinem Broker und kein automatisch aktualisiertes Echtgeld-Depot. Alle Werte und Annahmen gibst du selbst ein.</p>
           </div>
+        </article>
+        <article class="panel sample-portfolio">
+          <div class="panel-heading"><div><div class="panel-kicker">BEISPIELDEPOT</div><h3>Sechs Sektoren nach Marktkapitalisierung</h3></div></div>
+          <p class="panel-intro">18 Aktien, darunter sechs Magnificent Seven. Die Gewichte entsprechen dem Anteil der jeweiligen Marktkapitalisierung an der Summe der ausgewählten Unternehmen. Datenstand 21.12.2026.</p>
+          <div class="sample-controls"><label class="field"><span>Beispielbudget (€)</span><input id="sample-budget" type="number" min="1" max="1000000000" step="0.01" value="10000"></label><button class="button button-secondary" id="sample-load" type="button">In Wunschdepot übernehmen</button></div>
+          <div id="sample-sectors" class="assumption-note"></div>
+          <details class="sample-details"><summary>Alle Aktien und Gewichte ansehen</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>Aktie</th><th>Sektor</th><th>Marktwert (Mrd. USD)</th><th>Gewicht</th><th>Betrag</th></tr></thead><tbody id="sample-rows"></tbody></table></div></details>
+          <p class="panel-footnote">Die Gewichtung kann stark auf Technologie und Kommunikationsdienste konzentriert sein. Die Werte sind ein fester Beispieldatenstand und aktualisieren sich nicht automatisch. <a href="https://statranker.org/economy/investments/top-100-companies-by-market-capitalization-2026/" target="_blank" rel="noopener noreferrer">Quelle der Marktkapitalisierung ↗</a></p>
         </article>
         <div class="portfolio-layout">
           <article class="panel portfolio-main">
@@ -169,7 +177,7 @@
       </section>
 
       <section class="section-block" id="macro" aria-labelledby="macro-title">
-        <div class="section-heading"><div><div class="section-kicker">04 / MACRO FRAMEWORK</div><h2 id="macro-title">Makro-Szenario <span class="heading-muted">Simulator</span></h2></div><div class="section-hint">Wirkungsketten aus eigenen Annahmen – keine Live-Marktsignale</div></div>
+        <div class="section-heading"><div><div class="section-kicker">08 / MACRO FRAMEWORK</div><h2 id="macro-title">Makro-Szenario <span class="heading-muted">Simulator</span></h2></div><div class="section-hint">Wirkungsketten aus eigenen Annahmen – keine Live-Marktsignale</div></div>
         <article class="panel macro-simulator"><div class="form-grid macro-controls">
           <label class="field"><span>Zinsentwicklung</span><select id="macro-rates"><option value="fall">Sinkende Zinsen</option><option value="stable" selected>Stabile Zinsen</option><option value="rise">Steigende Zinsen</option></select></label>
           <label class="field"><span>Inflation</span><select id="macro-inflation"><option value="fall">Sinkende Inflation</option><option value="stable" selected>Stabile Inflation</option><option value="rise">Steigende Inflation</option></select></label>
@@ -182,7 +190,7 @@
       </section>
 
       <section class="section-block" id="intermarket" aria-labelledby="intermarket-title">
-        <div class="section-heading"><div><div class="section-kicker">05 / CROSS-ASSET MAP</div><h2 id="intermarket-title">Intermarket <span class="heading-muted">Zusammenhänge</span></h2></div><div class="section-hint">Wenn sich X bewegt, reagiert Y häufig so – aber nicht zwingend</div></div>
+        <div class="section-heading"><div><div class="section-kicker">09 / CROSS-ASSET MAP</div><h2 id="intermarket-title">Intermarket <span class="heading-muted">Zusammenhänge</span></h2></div><div class="section-hint">Wenn sich X bewegt, reagiert Y häufig so – aber nicht zwingend</div></div>
         <div class="relationship-grid">
           <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">$ ↓</span><span class="relation-arrow">→</span><span class="relation-symbol">Ag / Au ↑</span></div><h3>Schwächerer US-Dollar</h3><p>Gold und Silber erhalten häufig Unterstützung, weil sie in USD notiert sind und für Käufer anderer Währungen günstiger werden können.</p></article>
           <article class="relationship-card"><div class="relation-head"><span class="relation-symbol">Realzinsen ↓</span><span class="relation-arrow">→</span><span class="relation-symbol">Au ↑</span></div><h3>Sinkende Realrenditen</h3><p>Die Opportunitätskosten zinsloser Anlagen wie Gold sinken häufig. Das kann Edelmetalle stützen.</p></article>
@@ -230,7 +238,7 @@
       </section>
 
       <section class="section-block hidden" id="insider" aria-labelledby="insider-title" aria-hidden="true">
-        <div class="section-heading"><div><div class="section-kicker">08 / SEC OWNERSHIP FILINGS</div><h2 id="insider-title">Insider <span class="heading-muted">Aktivität</span></h2></div><div class="section-hint" id="insider-updated">SEC-Form-4-Daten werden geladen …</div></div>
+        <div class="section-heading"><div><div class="section-kicker">04 / SEC OWNERSHIP FILINGS</div><h2 id="insider-title">Insider <span class="heading-muted">Aktivität</span></h2></div><div class="section-hint" id="insider-updated">SEC-Form-4-Daten werden geladen …</div></div>
         <article class="portfolio-purpose insider-purpose"><div class="purpose-icon" aria-hidden="true">◉</div><div><h3>Gemeldete Insidertransaktionen im Überblick</h3><p>Die Übersicht wertet SEC-Form-4-Meldungen aus und zeigt Käufe (Code P) und Verkäufe (Code S). Filtere nach Transaktion und Zeitraum, sortiere nach gemeldetem Volumen und öffne die Originalmeldung bei der SEC.</p><p class="purpose-note">Die Daten gelten für SEC-Meldungen zu US-Unternehmen. Form 4 kann bis zu zwei Geschäftstage nach der Transaktion eingereicht werden. Die institutionellen Bestände findest du im eigenen Bereich Quartalsvergleich.</p></div></article>
         <div class="insider-kpis">
           <article class="stat-card"><span>KÄUFE (CODE P)</span><strong id="insider-buy-count">—</strong><small>Ausgewählte Zeitspanne</small></article>
@@ -248,7 +256,7 @@
         </article>
       </section>
       <section class="section-block hidden" id="quartalsvergleich" aria-labelledby="quarterly-title" aria-hidden="true">
-        <div class="section-heading"><div><div class="section-kicker">09 / FORM 13F</div><h2 id="quarterly-title">Institutioneller <span class="heading-muted">Quartalsvergleich</span></h2></div><div class="section-hint" id="quarterly-period">Berichtsquartale werden geladen …</div></div>
+        <div class="section-heading"><div><div class="section-kicker">05 / FORM 13F</div><h2 id="quarterly-title">Institutioneller <span class="heading-muted">Quartalsvergleich</span></h2></div><div class="section-hint" id="quarterly-period">Berichtsquartale werden geladen …</div></div>
         <article class="panel quarterly-panel">
           <div class="panel-heading"><div><div class="panel-kicker">POSITIONSÄNDERUNGEN</div><h3>Manager und Veränderungen</h3></div><button id="quarterly-refresh" class="button button-secondary" type="button">↻ Daten neu laden</button></div>
           <p class="insider-13f-intro">Vergleiche bis zu 50 ausgewählte Fondsmanager und 15 große Banken anhand ihrer gemeldeten 13F-Bestände. Die Bankrangfolge beruht auf dem gemeldeten 13F-Wert. Bekannte Personen stehen beim Manager, darunter auch Gründer und frühere Verantwortliche. Deine Favoriten kannst du über die Manager-Auswahl speichern.</p>
@@ -292,6 +300,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.0.0"></script><script src="app.js?v=5.3.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.1.0"></script><script src="app.js?v=5.4.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>
