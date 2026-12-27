@@ -657,31 +657,6 @@
       activeDepot().plannedBudget = value === '' ? '' : Math.max(0, Math.min(1e9, Number(value) || 0));
       savePortfolio(); renderPortfolio();
     });
-    $('depot-import').addEventListener('change', async event => {
-      const file = event.target.files?.[0]; if (!file) return;
-      try {
-        const payload = JSON.parse(await file.text());
-        if (payload.format !== 'market-pulse-depot' || ![1, 2].includes(Number(payload.version)) ||
-            payload.depot?.type !== 'market-pulse-depot-v1' || !Array.isArray(payload.depot.positions)) {
-          throw new Error('Bitte eine gültige Market-Pulse-Depotdatei auswählen.');
-        }
-        const imported = Core.normalizeDepots([payload.depot])[0];
-        serializeDepots();
-        const empty = depots.length === 1 && !depots[0].positions.length &&
-          depots[0].plannedBudget === '' && depots[0].currentTotal === '' && depots[0].id === 'depot-default';
-        if (empty) depots = [];
-        if (depots.some(depot => depot.id === imported.id)) imported.id = 'depot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
-        depots.push(imported); activeDepotId = imported.id; positionRows = imported.positions;
-        savePortfolio(); renderWorkspace(); setText('depot-status', 'Depotdatei importiert.');
-      } catch (error) { setText('depot-status', error.message || 'Depotdatei konnte nicht gelesen werden.'); }
-      event.target.value = '';
-    });
-    $('depot-export').addEventListener('click', () => {
-      const payload = { format: 'market-pulse-depot', version: 2, depot: serializeDepots().find(depot => depot.id === activeDepotId) };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob); const link = document.createElement('a');
-      link.href = url; link.download = 'market-pulse-depot.json'; link.click(); URL.revokeObjectURL(url);
-    });
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
       savePortfolio(); renderPortfolioRows(); renderPortfolio();
