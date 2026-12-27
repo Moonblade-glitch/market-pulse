@@ -25,8 +25,8 @@ for (const required of ['#portfolio', '#wealth', '#fx', '#macro', '#intermarket'
 assert.ok(html.includes('Harmonic Patterns'), 'Harmonic cheat sheet is missing.');
 assert.ok(html.includes('ABC-Korrekturen'), 'ABC correction cheat sheet is missing.');
 assert.ok(html.includes('Intermarket'), 'Intermarket section is missing.');
-assert.ok(html.includes('Baue dein persönliches Wunschdepot'), 'The portfolio purpose explanation is missing.');
-assert.ok(html.includes('geplanten Anlagebetrag'), 'The portfolio should be described as a manual purchase plan.');
+assert.ok(html.includes('Dein Wunschdepot und deine Ist-Verteilung'), 'The portfolio purpose explanation is missing.');
+assert.ok(html.includes('dein aktuelles Gewicht'), 'The portfolio should be described as a manual purchase plan.');
 assert.ok(!/marketpulse_import|CSV-Upload/i.test(html + app + coreSource), 'No CSV import controls or converter logic may remain.');
 assert.ok(html.includes('accept="application/json,.json"'), 'Only the workspace JSON backup importer should be present.');
 assert.ok(schema.includes('enable row level security') && schema.includes('auth.uid()'), 'Supabase schema must enforce per-user row-level access.');
@@ -117,7 +117,7 @@ assert.equal(elements.get('home-view').classList.contains('hidden'), false, 'Hom
 for (const id of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {
   assert.equal(elements.get(id).classList.contains('hidden'), true, `${id} should be hidden initially.`);
 }
-assert.ok(elements.get('depot-select').innerHTML.includes('Sektoren nach Marktkapitalisierung'));
+assert.ok(elements.get('depot-select').innerHTML.includes('Beispieldepot'));
 elements.get('depot-create').listeners.click();
 let savedDepots = JSON.parse(localStore.get('marketPulsePortfolioV4'));
 assert.equal(savedDepots.length, 2);
@@ -132,6 +132,20 @@ assert.equal(elements.get('portfolio-count').textContent, '18');
 elements.get('depot-select').listeners.change({ target: { value: savedDepots[1].id } });
 elements.get('depot-delete').listeners.click();
 assert.equal(JSON.parse(localStore.get('marketPulsePortfolioV4')).length, 1);
+const samplePositions = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0].positions;
+samplePositions.forEach((position, i) => {
+  const input = { dataset: { field: 'currentPct' }, value: i === 0 ? '60' : i === 1 ? '40' : '0',
+    closest: () => ({ dataset: { rowId: position.id } }) };
+  elements.get('portfolio-rows').listeners.input({ target: { closest: () => input } });
+});
+elements.get('depot-current-total').listeners.input({ target: { value: '10000' } });
+assert.ok(elements.get('target-status').textContent.includes('Beide Verteilungen sind vollständig'));
+assert.ok(elements.get('target-rows').innerHTML.includes('60,00 %'));
+assert.ok(elements.get('target-rows').innerHTML.includes('18,49 %'));
+const weightSaved = JSON.parse(localStore.get('marketPulsePortfolioV4'))[0];
+assert.equal(weightSaved.positions[0].currentPct, 60);
+assert.equal(weightSaved.positions[0].targetPct, 18.49);
+assert.equal(weightSaved.currentTotal, 10000);
 navigationLinks[0].listeners.click({ preventDefault() {} });
 assert.equal(elements.get('home-view').classList.contains('hidden'), true, 'Home overview should hide after choosing a tool.');
 assert.equal(elements.get('portfolio').classList.contains('hidden'), false, 'Selected portfolio view should be visible.');

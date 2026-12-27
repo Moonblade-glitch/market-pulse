@@ -4,11 +4,20 @@ const Core = require('../site/core.js');
 const initialDepots = Core.normalizeDepots([]);
 assert.equal(initialDepots.length, 1);
 assert.equal(initialDepots[0].positions.length, 18);
-assert.equal(Core.calculatePortfolio(initialDepots[0].positions).targetsValid, true);
+assert.equal(Core.calculateWeights(initialDepots[0].positions, '').targetValid, true);
+assert.equal(Core.calculateWeights(initialDepots[0].positions, '').currentValid, false);
+const weights = Core.calculateWeights([{name:'A', currentPct: 60, targetPct: 40}, {name:'B', currentPct: 40, targetPct: 60}], 10000);
+assert.equal(weights.currentValid, true);
+assert.equal(weights.targetValid, true);
+assert.equal(weights.positions[0].currentPct, 60);
+assert.equal(weights.positions[0].targetPct, 40);
+assert.equal(weights.total, 10000);
 const migratedDepots = Core.normalizeDepots([{ id: 'old', name: 'ETF', currentValue: 500, targetPct: 100 }]);
 assert.equal(migratedDepots.length, 2);
 assert.equal(migratedDepots[0].id, 'sample-cap-six-v1');
-assert.equal(migratedDepots[1].positions[0].currentValue, 500);
+assert.equal(migratedDepots[1].positions[0].plannedValue, 500);
+assert.equal(migratedDepots[1].positions[0].currentPct, '');
+assert.equal(migratedDepots[1].plannedBudget, 500);
 assert.deepEqual(Core.normalizeDepots(JSON.parse(JSON.stringify(migratedDepots))), migratedDepots);
 
 const portfolio = Core.calculatePortfolio([

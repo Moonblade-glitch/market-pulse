@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b16">
   <meta name="description" content="Market Pulse – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Market Pulse 5.2 · Finance & Strategy Lab</title>
-  <link rel="stylesheet" href="styles.css?v=5.6.0">
+  <link rel="stylesheet" href="styles.css?v=5.7.0">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -51,9 +51,9 @@
         <article class="portfolio-purpose">
           <div class="purpose-icon" aria-hidden="true">◒</div>
           <div>
-            <h3>Baue dein persönliches Wunschdepot</h3>
-            <p>Nutze diesen Bereich als Vorlage für deine zukünftigen Käufe. Lege ETFs oder Aktien manuell an, trage den Betrag ein, den du investieren möchtest, und verteile deine gewünschte Zielgewichtung. Market Pulse zeigt dir die geplante Zusammensetzung, mögliche Konzentrationsrisiken und welche Beträge du anpassen müsstest, damit deine Planung den Zielgewichten entspricht.</p>
-            <p class="purpose-note">Das ist ein frei erstellbarer Depotplan – keine Verbindung zu deinem Broker und kein automatisch aktualisiertes Echtgeld-Depot. Alle Werte und Annahmen gibst du selbst ein.</p>
+            <h3>Dein Wunschdepot und deine Ist-Verteilung</h3>
+            <p>Trage für jede Position dein aktuelles Gewicht und dein gewünschtes Zielgewicht getrennt ein. Der Vergleich zeigt die Abweichung in Prozentpunkten.</p>
+            <p class="purpose-note">Alle Gewichte und Depotwerte gibst du selbst ein. Es werden keine Kurse oder Marktdaten abgerufen.</p>
           </div>
         </article>
         <article class="panel depot-selector-panel">
@@ -65,40 +65,38 @@
             <button id="depot-create" class="button button-secondary" type="button">＋ Neues Depot</button>
             <button id="depot-delete" class="button button-quiet" type="button">Depot löschen</button>
           </div>
-          <p class="panel-footnote" id="depot-status" role="status" aria-live="polite">Jedes Wunschdepot hat eigene Positionen und Zielgewichte. Beim ersten Start ist das Beispieldepot an erster Stelle angelegt.</p>
+          <p class="panel-footnote" id="depot-status" role="status" aria-live="polite">Jedes Wunschdepot hat eigene Positionen und Zielgewichte. Beim ersten Start ist ein Beispieldepot angelegt.</p>
         </article>
         <article class="panel sample-portfolio">
-          <div class="panel-heading"><div><div class="panel-kicker">BEISPIELDEPOT</div><h3>Sechs Sektoren nach Marktkapitalisierung</h3></div></div>
-          <p class="panel-intro">18 Aktien, darunter sechs Magnificent Seven. Die Gewichte entsprechen dem Anteil der jeweiligen Marktkapitalisierung an der Summe der ausgewählten Unternehmen. Datenstand 21.12.2026.</p>
-          <div class="sample-controls"><label class="field"><span>Beispielbudget (€)</span><input id="sample-budget" type="number" min="1" max="1000000000" step="0.01" value="10000"></label><button class="button button-secondary" id="sample-load" type="button">In ausgewähltes Depot übernehmen</button></div>
-          <div id="sample-sectors" class="assumption-note"></div>
-          <details class="sample-details"><summary>Alle Aktien und Gewichte ansehen</summary><div class="table-scroll"><table class="data-table"><thead><tr><th>Aktie</th><th>Sektor</th><th>Marktwert (Mrd. USD)</th><th>Gewicht</th><th>Betrag</th></tr></thead><tbody id="sample-rows"></tbody></table></div></details>
-          <p class="panel-footnote">Die Gewichtung kann stark auf Technologie und Kommunikationsdienste konzentriert sein. Die Werte sind ein fester Beispieldatenstand und aktualisieren sich nicht automatisch. <a href="https://statranker.org/economy/investments/top-100-companies-by-market-capitalization-2026/" target="_blank" rel="noopener noreferrer">Quelle der Marktkapitalisierung ↗</a></p>
+          <div class="panel-heading"><div><div class="panel-kicker">BEISPIELDEPOT</div><h3>Beispielbudget</h3></div></div>
+          <div class="sample-controls"><label class="field"><span>Geplantes Budget (€)</span><input id="sample-budget" type="number" min="1" max="1000000000" step="0.01" value="10000"></label><button class="button button-secondary" id="sample-load" type="button">Beispielziele übernehmen</button></div>
+          <p class="panel-footnote">Übernimmt die fest hinterlegten Beispiel-Zielgewichte und das Budget in das ausgewählte Depot. Deine Ist-Gewichte bleiben erhalten.</p>
         </article>
         <div class="portfolio-layout">
           <article class="panel portfolio-main">
-            <div class="panel-heading"><div><div class="panel-kicker">YOUR TARGET PORTFOLIO</div><h3>Deine geplanten Positionen</h3></div><div class="button-row"><button class="button button-secondary" id="add-position" type="button">＋ Baustein</button><button class="button button-quiet" id="clear-portfolio" type="button">Zurücksetzen</button></div></div>
-            <p class="panel-intro">Trage für jeden Baustein den geplanten Anlagebetrag in Euro ein. Ergänze eine Zielgewichtung, um die Verteilung mit deinem Wunschmix zu vergleichen. Die Zielgewichte sollten zusammen 100&nbsp;% ergeben.</p>
-            <div class="table-scroll"><table class="data-table" aria-label="Wunschdepot-Bausteine"><thead><tr><th>Wertpapier / Baustein</th><th>Geplanter Betrag (€)</th><th>Zielgewichtung (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="4" class="empty-table">Noch keine Bausteine angelegt. Klicke auf „Baustein“.</td></tr></tbody></table></div>
+            <div class="panel-heading"><div><div class="panel-kicker">YOUR TARGET PORTFOLIO</div><h3>Positionen und Gewichte</h3></div><div class="button-row"><button class="button button-secondary" id="add-position" type="button">＋ Baustein</button><button class="button button-quiet" id="clear-portfolio" type="button">Zurücksetzen</button></div></div>
+            <p class="panel-intro">Gib die heutigen Gewichte und die Zielgewichte selbst ein. Beide Verteilungen sollten jeweils 100 % ergeben. Für nicht gehaltene Positionen trägst du als Ist-Gewicht 0 ein.</p>
+            <label class="field depot-total-field"><span>Aktueller Depotwert (€), optional für Betragsvergleich</span><input id="depot-current-total" type="number" min="0" max="1000000000" step="0.01" placeholder="Aktueller Gesamtwert"></label>
+            <div class="table-scroll"><table class="data-table" aria-label="Wunschdepot-Positionen"><thead><tr><th>Wertpapier / Position</th><th>Ist-Gewicht (%)</th><th>Zielgewicht (%)</th><th></th></tr></thead><tbody id="portfolio-rows"><tr><td colspan="4" class="empty-table">Noch keine Positionen.</td></tr></tbody></table></div>
             <div class="portfolio-footnote" id="portfolio-save-status">Dein Wunschdepot wird lokal in diesem Browser gespeichert. Es wird nicht übertragen.</div>
           </article>
           <aside class="portfolio-side">
             <div class="stat-grid">
-              <article class="stat-card"><span>GEPLANTES DEPOTVOLUMEN</span><strong id="portfolio-total">0 €</strong><small>Summe deiner geplanten Beträge</small></article>
-              <article class="stat-card"><span>BAUSTEINE</span><strong id="portfolio-count">0</strong><small>Geplante Wertpapiere</small></article>
+              <article class="stat-card"><span>AKTUELLER DEPOTWERT</span><strong id="portfolio-total">0 €</strong><small>Manuell eingegebener Gesamtwert</small></article>
+              <article class="stat-card"><span>BAUSTEINE</span><strong id="portfolio-count">0</strong><small>Erfasste Wertpapiere</small></article>
               <article class="stat-card"><span>GRÖSSTER BAUSTEIN</span><strong id="portfolio-top">—</strong><small id="portfolio-top-weight">Noch keine Allokation</small></article>
               <article class="stat-card"><span>TOP-3-ANTEIL</span><strong id="portfolio-top3">—</strong><small id="portfolio-concentration">Noch keine Daten</small></article>
             </div>
-            <article class="panel allocation-panel"><div class="panel-heading"><div><div class="panel-kicker">PLANNED ALLOCATION</div><h3>Geplante Verteilung</h3></div></div>
-              <div class="donut-wrap"><div id="portfolio-donut" class="donut"><div><strong id="donut-total">0 €</strong><span>Planwert</span></div></div></div>
+            <article class="panel allocation-panel"><div class="panel-heading"><div><div class="panel-kicker">IST-VERTEILUNG</div><h3>Aktuelle Verteilung</h3></div></div>
+              <div class="donut-wrap"><div id="portfolio-donut" class="donut"><div><strong id="donut-total">0 €</strong><span>Ist-Gewichte</span></div></div></div>
               <div id="portfolio-legend" class="allocation-legend"><span class="legend-empty">Positionen hinzufügen, um die Verteilung zu sehen.</span></div>
             </article>
           </aside>
         </div>
-        <article class="panel target-panel"><div class="panel-heading"><div><div class="panel-kicker">PLAN VS. TARGET</div><h3>Abgleich mit deiner Zielverteilung</h3></div><span class="tiny-tag">WUNSCHDEPOT-PLANUNG</span></div>
+        <article class="panel target-panel"><div class="panel-heading"><div><div class="panel-kicker">IST VS. ZIEL</div><h3>Abgleich mit deiner Zielverteilung</h3></div><span class="tiny-tag">WUNSCHDEPOT-PLANUNG</span></div>
           <div id="target-status" class="target-status">Hinterlege Zielgewichtungen für deine Bausteine. Die Summe sollte 100&nbsp;% ergeben.</div>
-          <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Baustein</th><th>Plan</th><th>Ziel</th><th>Abweichung</th><th>Betragsdifferenz</th><th>Visual</th></tr></thead><tbody id="target-rows"><tr><td colspan="6" class="empty-table">Noch keine Wunschdepot-Bausteine definiert.</td></tr></tbody></table></div>
-          <p class="panel-footnote">Betragsdifferenz = Zielbetrag minus dein geplanter Betrag, bezogen auf das gesamte geplante Depotvolumen. Positive Werte zeigen, um wie viel du einen Baustein in deiner Planung erhöhen müsstest; negative Werte zeigen eine entsprechende Reduzierung. Das ist eine Planungshilfe, keine Kaufempfehlung. Gebühren, Steuern und künftige Kursbewegungen sind nicht berücksichtigt.</p>
+          <div class="table-scroll"><table class="data-table target-table"><thead><tr><th>Baustein</th><th>Ist</th><th>Ziel</th><th>Ziel − Ist</th><th>Zielbetrag im Plan</th><th>Umschichtungsbetrag</th></tr></thead><tbody id="target-rows"><tr><td colspan="6" class="empty-table">Noch keine Wunschdepot-Bausteine definiert.</td></tr></tbody></table></div>
+          <p class="panel-footnote">Der Zielbetrag im Plan nutzt das Beispielbudget des ausgewählten Depots. Der Umschichtungsbetrag nutzt den eingegebenen aktuellen Depotwert und die Differenz zwischen Ziel und Ist. Er erscheint bei vollständigen Verteilungen.</p>
         </article>
         </div>
 
@@ -311,6 +309,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.2.0"></script><script src="app.js?v=5.5.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.3.0"></script><script src="app.js?v=5.6.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>

@@ -62,6 +62,9 @@
     $('depot-select').innerHTML = depots.map(depot => `<option value="${escapeHtml(depot.id)}">${escapeHtml(depot.name)}</option>`).join('');
     $('depot-select').value = activeDepotId;
     $('depot-name').value = activeDepot().name;
+    $('sample-budget').value = activeDepot().plannedBudget;
+    $('depot-current-total').value = activeDepot().currentTotal;
+    renderSamplePortfolio();
     $('depot-delete').disabled = depots.length <= 1;
   }
   function selectDepot(id) {
@@ -162,111 +165,89 @@
       renderWorkspace();
       setStorageLabel('KONTO SYNCHRONISIERT', true);
       setText('trade-save-status', 'Deine persönlichen Daten wurden aus deinem Konto geladen.');
-      if (!data.portfolio?.some?.(row => row?.type === 'market-pulse-depot-v1')) queueCloudSave();
+      if (!data.portfolio?.some?.(row => row?.type === 'market-pulse-depot-v1' && row.weightModel === 2)) queueCloudSave();
     } else {
       await syncWorkspaceToCloud();
     }
   }
   function newPosition() {
     positionCounter += 1;
-    return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentValue: 0, targetPct: '' };
+    return { id: `p-${Date.now()}-${positionCounter}`, name: '', currentPct: '', targetPct: '', plannedValue: 0 };
   }
   function renderSamplePortfolio() {
     const budget = numberValue('sample-budget');
-    const valid = budget >= 1 && budget <= 1e9;
-    const rows = Core.buildSamplePortfolio(valid ? budget : 0);
-    const sectors = new Map();
-    rows.forEach(row => sectors.set(row.sector, (sectors.get(row.sector) || 0) + row.targetPct));
-    $('sample-sectors').textContent = 'Sektoranteile · ' + [...sectors].map(([sector, weight]) => sector + ' ' + NUM2.format(weight) + ' %').join(' · ');
-    $('sample-rows').innerHTML = rows.map(row => `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.sector)}</td><td>${NUM2.format(row.marketCap)}</td><td>${NUM2.format(row.targetPct)} %</td><td>${EUR2.format(row.currentValue)}</td></tr>`).join('');
-    $('sample-load').disabled = !valid;
+    $('sample-load').disabled = budget < 1 || budget > 1e9;
   }
 
   function loadSamplePortfolio() {
     const budget = numberValue('sample-budget');
     if (budget < 1 || budget > 1e9) return;
-    if (positionRows.length && !window.confirm('Dein vorhandenes Wunschdepot durch das Beispieldepot ersetzen?')) return;
-    positionRows = Core.buildSamplePortfolio(budget).map(row => ({
-      ...newPosition(), name: row.name, currentValue: row.currentValue, targetPct: row.targetPct
-    }));
+    if (positionRows.length && !window.confirm('Beispiel-Zielgewichte und Budget übernehmen? Deine eingetragenen Ist-Gewichte bleiben erhalten.')) return;
+    const preset = Core.buildSamplePortfolio(budget);
+    const byName = new Map(preset.map(row => [row.name, row]));
+    const existing = new Set(positionRows.map(row => row.name));
+    positionRows.forEach(row => {
+      const match = byName.get(row.name);
+      row.targetPct = match ? match.targetPct : 0;
+      row.plannedValue = match ? match.plannedValue : 0;
+    });
+    preset.filter(row => !existing.has(row.name)).forEach(row => {
+      positionRows.push({ ...newPosition(), name: row.name, targetPct: row.targetPct, plannedValue: row.plannedValue });
+    });
+    activeDepot().plannedBudget = budget;
     savePortfolio(); renderPortfolioRows(); renderPortfolio();
   }
 
   function renderPortfolioRows() {
     const body = $('portfolio-rows');
     if (!positionRows.length) {
-      body.innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Bausteine angelegt. Klicke auf „Baustein“.</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="empty-table">Noch keine Positionen angelegt. Klicke auf „Position“.</td></tr>';
       return;
     }
-    body.innerHTML = positionRows.map((row) => `<tr data-row-id="${escapeHtml(row.id)}">
-      <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="z. B. MSCI World ETF" aria-label="Name der Position"></td>
-      <td><input class="position-input position-number" type="number" min="0" step="0.01" data-field="currentValue" value="${escapeHtml(row.currentValue)}" aria-label="Geplanter Betrag in Euro"></td>
-      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Optional" aria-label="Zielgewichtung in Prozent"></td>
-      <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen" title="Position entfernen">×</button></td>
-    </tr>`).join('');
+    body.innerHTML = positionRows.map(row => `<tr data-row-id="${escapeHtml(row.id)}">
+      <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="Aktie oder ETF" aria-label="Name der Position"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="currentPct" value="${escapeHtml(row.currentPct)}" placeholder="Ist %" aria-label="Aktuelles Gewicht in Prozent"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Ziel %" aria-label="Zielgewicht in Prozent"></td>
+      <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen">×</button></td></tr>`).join('');
   }
-  function renderPortfolio() {
-    const result = Core.calculatePortfolio(positionRows);
-    setText('portfolio-total', EUR.format(result.total));
-    setText('portfolio-count', String(result.count));
-    setText('donut-total', EUR.format(result.total));
-    if (result.top && result.top.currentValue > 0) {
-      setText('portfolio-top', result.top.name.length > 18 ? `${result.top.name.slice(0, 17)}…` : result.top.name);
-      setText('portfolio-top-weight', `${NUM2.format(result.top.currentPct)} % des Portfolios`);
-    } else {
-      setText('portfolio-top', '—');
-      setText('portfolio-top-weight', 'Noch keine Allokation');
-    }
-    setText('portfolio-top3', result.total > 0 ? `${NUM2.format(result.top3Pct)} %` : '—');
-    setText('portfolio-concentration', result.total > 0 ? (result.hhi >= 2500 ? 'Hohe Konzentration' : result.hhi >= 1500 ? 'Mittlere Konzentration' : 'Breit verteilt') : 'Noch keine Daten');
 
-    const invested = result.positions.filter((row) => row.currentValue > 0).sort((a, b) => b.currentValue - a.currentValue);
-    const total = invested.reduce((sum, row) => sum + row.currentValue, 0);
-    if (total > 0) {
+  function renderPortfolio() {
+    const result = Core.calculateWeights(positionRows, activeDepot().currentTotal);
+    const planned = activeDepot().plannedBudget;
+    setText('portfolio-total', result.total === null ? '—' : EUR.format(result.total));
+    setText('portfolio-count', String(result.positions.length));
+    setText('donut-total', result.currentValid ? '100 %' : '—');
+    setText('portfolio-top', result.top ? result.top.name : '—');
+    setText('portfolio-top-weight', result.top ? NUM2.format(result.top.currentPct) + ' % Ist' : 'Ist-Gewichte ergänzen');
+    setText('portfolio-top3', result.currentValid ? NUM2.format(result.top3) + ' %' : '—');
+    setText('portfolio-concentration', result.currentValid ? (result.hhi >= 2500 ? 'Hohe Konzentration' : result.hhi >= 1500 ? 'Mittlere Konzentration' : 'Breit verteilt') : 'Noch keine vollständigen Ist-Gewichte');
+    const invested = result.currentValid ? [...result.positions].filter(p => p.currentPct > 0).sort((a,b) => b.currentPct - a.currentPct) : [];
+    if (invested.length) {
       let cursor = 0;
-      const slices = invested.map((row) => {
-        const start = cursor;
-        cursor += row.currentPct;
-        return `${COLORS[invested.indexOf(row) % COLORS.length]} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`;
+      const slices = invested.map((row, i) => {
+        const start = cursor; cursor += row.currentPct;
+        return `${COLORS[i % COLORS.length]} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`;
       });
       $('portfolio-donut').style.background = `conic-gradient(${slices.join(',')})`;
-      $('portfolio-legend').innerHTML = invested.map((row, index) => `<div class="legend-item"><i style="background:${COLORS[index % COLORS.length]}"></i><span title="${escapeHtml(row.name)}">${escapeHtml(row.name.length > 18 ? `${row.name.slice(0, 17)}…` : row.name)}</span><b>${NUM2.format(row.currentPct)}%</b></div>`).join('');
+      $('portfolio-legend').innerHTML = invested.map((row, i) => `<div class="legend-item"><i style="background:${COLORS[i % COLORS.length]}"></i><span>${escapeHtml(row.name)}</span><b>${NUM2.format(row.currentPct)} %</b></div>`).join('');
     } else {
       $('portfolio-donut').style.background = 'conic-gradient(#2c3850 0 100%)';
-      $('portfolio-legend').innerHTML = '<span class="legend-empty">Positionen hinzufügen, um die Verteilung zu sehen.</span>';
+      $('portfolio-legend').textContent = 'Für die Ist-Verteilung alle aktuellen Gewichte mit zusammen 100 % eintragen.';
     }
-
-    const targetStatus = $('target-status');
-    if (!result.hasTargets) {
-      targetStatus.className = 'target-status';
-      targetStatus.textContent = 'Hinterlege Zielgewichtungen für deine Bausteine. Die Summe sollte 100 % ergeben.';
-    } else if (!result.targetsComplete) {
-      targetStatus.className = 'target-status warning';
-      targetStatus.textContent = 'Zielgewichtungen sind noch nicht für alle Bausteine hinterlegt. Ergänze die fehlenden Werte.';
-    } else if (!result.targetsValid) {
-      targetStatus.className = 'target-status warning';
-      targetStatus.textContent = `Deine Zielgewichtungen ergeben ${NUM2.format(result.targetSum)} %. Für einen korrekten Rebalancing-Vergleich müssen es 100 % sein.`;
-    } else {
-      targetStatus.className = 'target-status success';
-      targetStatus.textContent = 'Zielgewichtung vollständig: 100 %. Die Betragsdifferenzen zeigen, welche geplanten Bausteine du rechnerisch erhöhen oder reduzieren müsstest.';
-    }
-
-    const targetBody = $('target-rows');
-    const targetRows = result.positions.filter((row) => row.name || row.currentValue > 0);
-    if (!targetRows.length) {
-      targetBody.innerHTML = '<tr><td colspan="6" class="empty-table">Noch kein Zielportfolio definiert.</td></tr>';
-    } else {
-      targetBody.innerHTML = targetRows.map((row) => {
-        const target = row.targetPct === null ? null : row.targetPct;
-        const deviation = target === null || result.total <= 0 ? null : target - row.currentPct;
-        const gap = result.targetsValid && target !== null ? result.total * target / 100 - row.currentValue : null;
-        const width = deviation === null ? 0 : Math.min(100, Math.abs(deviation) * 2.2);
-        return `<tr><td>${escapeHtml(row.name)}</td><td>${NUM2.format(row.currentPct)} %</td><td>${target === null ? '—' : `${NUM2.format(target)} %`}</td>
-          <td class="${deviation === null ? '' : deviation >= 0 ? 'delta-positive' : 'delta-negative'}">${deviation === null ? '—' : `${signed(deviation)} pp`}</td>
-          <td class="${gap === null ? '' : gap >= 0 ? 'delta-positive' : 'delta-negative'}">${gap === null ? '—' : signed(gap, (n) => EUR2.format(n))}</td>
-          <td><div class="deviation-track" title="Abweichung ${deviation === null ? 'nicht verfügbar' : `${NUM2.format(deviation)} Prozentpunkte`}"><span style="width:${width}%"></span></div></td></tr>`;
-      }).join('');
-    }
+    const status = $('target-status');
+    status.className = 'target-status' + (result.currentValid && result.targetValid ? ' success' : ' warning');
+    status.textContent = 'Ist: ' + NUM2.format(result.currentSum) + ' % · Ziel: ' + NUM2.format(result.targetSum) + ' %. ' +
+      (result.currentValid && result.targetValid ? 'Beide Verteilungen sind vollständig.' : 'Für den vollständigen Vergleich beide Verteilungen auf 100 % ergänzen. Fehlende Ist-Werte bleiben offen.');
+    $('target-rows').innerHTML = result.positions.length ? result.positions.map(row => {
+      const current = row.currentPct === '' ? null : row.currentPct;
+      const target = row.targetPct === '' ? null : row.targetPct;
+      const delta = current === null || target === null ? null : target - current;
+      const gap = result.currentValid && result.targetValid && result.total !== null ? result.total * delta / 100 : null;
+      const plannedAmount = planned !== '' && target !== null ? planned * target / 100 : null;
+      return `<tr><td>${escapeHtml(row.name || 'Unbenannt')}</td><td>${current === null ? '—' : NUM2.format(current) + ' %'}</td>
+        <td>${target === null ? '—' : NUM2.format(target) + ' %'}</td><td>${delta === null ? '—' : signed(delta) + ' pp'}</td>
+        <td>${plannedAmount === null ? '—' : EUR2.format(plannedAmount)}</td><td>${gap === null ? '—' : signed(gap, n => EUR2.format(n))}</td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty-table">Noch keine Positionen vorhanden.</td></tr>';
   }
 
   const currencyFormatters = {};
@@ -682,7 +663,7 @@
       const id = 'depot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
       let n = 1;
       while (depots.some(depot => depot.name === 'Wunschdepot ' + n)) n++;
-      depots.push({ type: 'market-pulse-depot-v1', id, name: 'Wunschdepot ' + n, positions: [] });
+      depots.push({ type: 'market-pulse-depot-v1', weightModel: 2, id, name: 'Wunschdepot ' + n, plannedBudget: '', currentTotal: '', positions: [] });
       activeDepotId = id; positionRows = activeDepot().positions;
       savePortfolio(); renderWorkspace(); setText('depot-status', 'Neues Wunschdepot angelegt.');
     });
@@ -692,7 +673,15 @@
       activeDepotId = depots[0].id; positionRows = activeDepot().positions;
       savePortfolio(); renderWorkspace(); setText('depot-status', 'Depot gelöscht.');
     });
-    $('sample-budget').addEventListener('input', renderSamplePortfolio);
+    $('depot-current-total').addEventListener('input', event => {
+      activeDepot().currentTotal = event.target.value === '' ? '' : Math.max(0, Math.min(1e9, Number(event.target.value) || 0));
+      savePortfolio(); renderPortfolio();
+    });
+    $('sample-budget').addEventListener('input', event => {
+      const value = event.target.value;
+      activeDepot().plannedBudget = value === '' ? '' : Math.max(0, Math.min(1e9, Number(value) || 0));
+      renderSamplePortfolio(); savePortfolio(); renderPortfolio();
+    });
     $('sample-load').addEventListener('click', loadSamplePortfolio);
     $('add-position').addEventListener('click', () => {
       positionRows.push(newPosition());
@@ -715,7 +704,7 @@
       if (!row) return;
       const field = input.dataset.field;
       if (field === 'name') row.name = input.value;
-      if (field === 'currentValue') row.currentValue = Math.max(0, Number(input.value) || 0);
+      if (field === 'currentPct') row.currentPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
       if (field === 'targetPct') row.targetPct = input.value === '' ? '' : Math.max(0, Math.min(100, Number(input.value) || 0));
       savePortfolio(); renderPortfolio();
     });

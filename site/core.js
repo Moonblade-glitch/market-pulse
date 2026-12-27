@@ -11,26 +11,14 @@
     return Number.isFinite(number) ? number : fallback;
   }
 
-  // Market capitalization in USD billions, snapshot 21 December 2026.
+  // Fixed, editable example allocation. No market data is fetched or calculated offline.
   const sampleCompanies = [
-    ['Apple (AAPL)', 'Technologie', 4908.39],
-    ['Nvidia (NVDA)', 'Technologie', 3389.28],
-    ['Microsoft (MSFT)', 'Technologie', 3357.75],
-    ['Alphabet (GOOGL)', 'Kommunikationsdienste', 3425.23],
-    ['Meta (META)', 'Kommunikationsdienste', 1821.22],
-    ['Netflix (NFLX)', 'Kommunikationsdienste', 252.66],
-    ['Amazon (AMZN)', 'Zyklischer Konsum', 2858.78],
-    ['Home Depot (HD)', 'Zyklischer Konsum', 331.49],
-    ["McDonald’s (MCD)", 'Zyklischer Konsum', 199.45],
-    ['Berkshire Hathaway (BRK.B)', 'Finanzen', 1224.08],
-    ['JPMorgan Chase (JPM)', 'Finanzen', 807.92],
-    ['Visa (V)', 'Finanzen', 798.31],
-    ['Eli Lilly (LLY)', 'Gesundheit', 1171.33],
-    ['Johnson & Johnson (JNJ)', 'Gesundheit', 611.72],
-    ['AbbVie (ABBV)', 'Gesundheit', 504.07],
-    ['General Electric (GE)', 'Industrie', 350.76],
-    ['RTX (RTX)', 'Industrie', 272.18],
-    ['Caterpillar (CAT)', 'Industrie', 261.34]
+    ['Apple (AAPL)', 18.49], ['Nvidia (NVDA)', 12.77], ['Microsoft (MSFT)', 12.65],
+    ['Alphabet (GOOGL)', 12.90], ['Meta (META)', 6.86], ['Netflix (NFLX)', 0.95],
+    ['Amazon (AMZN)', 10.77], ['Home Depot (HD)', 1.25], ['McDonald’s (MCD)', 0.75],
+    ['Berkshire Hathaway (BRK.B)', 4.61], ['JPMorgan Chase (JPM)', 3.04], ['Visa (V)', 3.01],
+    ['Eli Lilly (LLY)', 4.41], ['Johnson & Johnson (JNJ)', 2.30], ['AbbVie (ABBV)', 1.90],
+    ['General Electric (GE)', 1.32], ['RTX (RTX)', 1.03], ['Caterpillar (CAT)', 0.99]
   ];
 
   function allocateUnits(weights, units) {
@@ -46,26 +34,31 @@
 
   function buildSamplePortfolio(budget) {
     const amount = Math.max(0, Math.min(1e9, finiteNumber(budget)));
-    const caps = sampleCompanies.map(row => row[2]);
-    const basisPoints = allocateUnits(caps, 10000);
+    const basisPoints = sampleCompanies.map(row => Math.round(row[1] * 100));
     const cents = allocateUnits(basisPoints, Math.round(amount * 100));
-    return sampleCompanies.map(([name, sector, marketCap], i) => ({
-      name, sector, marketCap, targetPct: basisPoints[i] / 100, currentValue: cents[i] / 100
+    return sampleCompanies.map(([name, weight], i) => ({
+      name, targetPct: weight, plannedValue: cents[i] / 100
     }));
   }
 
   function sampleDepot() {
-    return { type: 'market-pulse-depot-v1', id: 'sample-cap-six-v1', name: 'Sektoren nach Marktkapitalisierung',
+    return { type: 'market-pulse-depot-v1', weightModel: 2, id: 'sample-cap-six-v1', name: 'Beispieldepot',
+      plannedBudget: 10000, currentTotal: '',
       positions: buildSamplePortfolio(10000).map((row, i) => ({
-        id: 'sample-position-' + i, name: row.name, currentValue: row.currentValue, targetPct: row.targetPct
+        id: 'sample-position-' + i, name: row.name, currentPct: '', targetPct: row.targetPct, plannedValue: row.plannedValue
       })) };
   }
 
-  function normalizeDepotPositions(rows) {
+  function optionalNumber(value, max = 1e9) {
+    return value === '' || value == null ? '' : Math.max(0, Math.min(max, finiteNumber(value)));
+  }
+
+  function normalizeDepotPositions(rows, oldModel = false) {
     return (Array.isArray(rows) ? rows : []).filter(row => row && typeof row === 'object').map((row, i) => ({
       id: String(row.id || 'position-' + i), name: String(row.name || ''),
-      currentValue: Math.max(0, finiteNumber(row.currentValue)),
-      targetPct: row.targetPct === '' || row.targetPct == null ? '' : Math.max(0, Math.min(100, finiteNumber(row.targetPct)))
+      currentPct: oldModel ? '' : optionalNumber(row.currentPct, 100),
+      targetPct: optionalNumber(row.targetPct, 100),
+      plannedValue: Math.max(0, finiteNumber(row.plannedValue ?? (oldModel ? row.currentValue : 0)))
     }));
   }
 
@@ -77,15 +70,36 @@
         let id = String(row.id || 'depot-' + i);
         while (seen.has(id)) id += '-copy';
         seen.add(id);
-        return { type: 'market-pulse-depot-v1', id, name: String(row.name || 'Wunschdepot').slice(0, 80),
-          positions: normalizeDepotPositions(row.positions) };
+        const old = row.weightModel !== 2;
+        const positions = normalizeDepotPositions(row.positions, old);
+        const oldBudget = positions.reduce((sum, p) => sum + p.plannedValue, 0);
+        return { type: 'market-pulse-depot-v1', weightModel: 2, id,
+          name: id === 'sample-cap-six-v1' && row.name === 'Sektoren nach Marktkapitalisierung' ? 'Beispieldepot' : String(row.name || 'Wunschdepot').slice(0, 80),
+          plannedBudget: optionalNumber(row.plannedBudget ?? (oldBudget || '')),
+          currentTotal: optionalNumber(row.currentTotal), positions };
       });
       return depots.length ? depots : [sampleDepot()];
     }
     const depots = [sampleDepot()];
-    const positions = normalizeDepotPositions(rows);
-    if (positions.length) depots.push({ type: 'market-pulse-depot-v1', id: 'legacy-depot', name: 'Bisheriges Wunschdepot', positions });
+    const positions = normalizeDepotPositions(rows, true);
+    if (positions.length) depots.push({ type: 'market-pulse-depot-v1', weightModel: 2, id: 'legacy-depot', name: 'Bisheriges Wunschdepot',
+      plannedBudget: positions.reduce((sum, p) => sum + p.plannedValue, 0) || '', currentTotal: '', positions });
     return depots;
+  }
+
+  function calculateWeights(rows, totalValue) {
+    const positions = normalizeDepotPositions(rows).filter(row => row.name || row.currentPct !== '' || row.targetPct !== '');
+    const currentSum = positions.reduce((sum, p) => sum + (p.currentPct === '' ? 0 : p.currentPct), 0);
+    const targetSum = positions.reduce((sum, p) => sum + (p.targetPct === '' ? 0 : p.targetPct), 0);
+    const currentComplete = positions.length > 0 && positions.every(p => p.currentPct !== '');
+    const targetComplete = positions.length > 0 && positions.every(p => p.targetPct !== '');
+    const currentValid = currentComplete && Math.abs(currentSum - 100) < 0.0051;
+    const targetValid = targetComplete && Math.abs(targetSum - 100) < 0.0051;
+    const total = totalValue === '' || totalValue == null ? null : Math.max(0, finiteNumber(totalValue));
+    const sorted = currentValid ? [...positions].sort((a, b) => b.currentPct - a.currentPct) : [];
+    return { positions, currentSum, targetSum, currentComplete, targetComplete, currentValid, targetValid, total,
+      top: sorted[0] || null, top3: sorted.slice(0, 3).reduce((sum, p) => sum + p.currentPct, 0),
+      hhi: sorted.reduce((sum, p) => sum + p.currentPct ** 2, 0) };
   }
 
   function calculatePortfolio(rows) {
@@ -258,5 +272,5 @@
     }));
   }
 
-  return { buildSamplePortfolio, sampleDepot, normalizeDepots, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
+  return { buildSamplePortfolio, sampleDepot, normalizeDepots, calculateWeights, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });

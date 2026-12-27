@@ -97,3 +97,5 @@ a{color:inherit;text-decoration:none}.app-shell{max-width:1540px;margin:0 auto;p
 .sample-portfolio{margin-bottom:14px}.sample-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}.sample-controls .field{max-width:180px}.sample-details{margin-top:12px}.sample-details summary{cursor:pointer;color:var(--text);font-size:12px}.sample-details .table-scroll{margin-top:10px}
 
 .depot-selector-panel{margin-bottom:14px}.depot-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.depot-controls .field{flex:1 1 190px}.depot-controls button{min-height:37px}
+
+.depot-total-field{margin:12px 0;max-width:340px}
