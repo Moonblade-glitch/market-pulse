@@ -30,18 +30,27 @@ BANK_CIKS = {
 # A curated set of active, value, growth, macro and quantitative managers.
 # Each entry is a distinct 13F filer, and is included only when it reports.
 FUND_CIKS = {
-    "315066", "1423053", "1422849", "902219", "354204", "850529",
-    "1167557", "1109448", "1067983", "1273087", "1164508", "1009207",
-    "200217", "53417", "763212", "1465109", "1179392", "1729829",
-    "1318757", "1758720", "1759654", "1088875", "1603466", "1218710",
-    "1037389", "1135730", "1697233", "1510387", "1647251", "1103804",
-    "1747057", "2026053", "1791786", "1036325", "1350694", "1167483",
-    "1697748", "1061165", "1387322", "1541617", "1034524", "1595082",
-    "1029160", "1656456", "1418814", "1138995", "1602189", "1517137",
-    "1040273", "1112520", "1709323", "1345471", "1056831", "1061768",
-    "1536411",
+    "1423053", "1167557", "1067983", "1273087", "1164508", "1009207",
+    "200217", "763212", "1179392", "1729829", "1318757", "1758720",
+    "1759654", "1088875", "1603466", "1218710", "1037389", "1135730",
+    "1697233", "1510387", "1647251", "1103804", "1747057", "2026053",
+    "1791786", "1036325", "1350694", "1167483", "1697748", "1061165",
+    "1387322", "1541617", "1034524", "1595082", "1029160", "1656456",
+    "1418814", "1138995", "1602189", "1517137", "1040273", "1112520",
+    "1709323", "1345471", "1056831", "1061768", "1536411",
+    "2045724", "1562087", "1765681",
 }
-SELECTION_VERSION = 1
+# Publicly indexed references to historical Wall St Engine posts.
+WALL_ST_ENGINE_REFERENCES = {
+    "1536411": "https://fourweekmba.com/ai-druckenmiller-cut-tsmc-94-5-in-q3-added-seagate-13f-shows/",
+    "1067983": "https://deepnewz.com/stocks/berkshire-hathaway-exits-citigroup-nu-boosts-constellation-brands-to-6-6-12-5cadf34e",
+    "1656456": "https://nitter.gq/Dr_XiaolinChen",
+    "1037389": "https://fourweekmba.com/ai-renaissance-cut-nvidia-99-7-in-q3-new-621m-spacex-stake/",
+    "2045724": "https://www.nitter.gq/sethjkramer",
+    "1562087": "https://nitter.cf/wallstengine/highlights?sort=popular",
+    "1765681": "https://teapawt.org/kongbaest?cursor=DAAHCgABHXSHst7__-4LAAIAAAATMjEyMTQxMjcyNzk1MjMxMDUyMAgAAwAAAAIAAA",
+}
+SELECTION_VERSION = 2
 
 
 class Links(html.parser.HTMLParser):
@@ -210,6 +219,8 @@ def main() -> None:
         for rank, manager in enumerate(group, 1):
             manager["category"] = category
             manager["rank"] = rank
+            if category == "fund" and manager["cik"] in WALL_ST_ENGINE_REFERENCES:
+                manager["wallStEngineReference"] = WALL_ST_ENGINE_REFERENCES[manager["cik"]]
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     holdings_dir = OUTPUT.parent / "13f"
     holdings_dir.mkdir(parents=True, exist_ok=True)

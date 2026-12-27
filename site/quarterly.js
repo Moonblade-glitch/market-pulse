@@ -13,6 +13,10 @@
   let loaded = false;
   let searchTimer;
 
+  function matchesCategory(manager, category) {
+    return category === 'all' || (category === 'featured' ? Boolean(manager.wallStEngineReference) : manager.category === category);
+  }
+
   function render() {
     if (!loaded) return;
     const manager = $('quarterly-manager').value;
@@ -21,7 +25,7 @@
     const direction = $('quarterly-direction').value === 'asc' ? 1 : -1;
     const query = $('quarterly-search').value.trim().toLocaleLowerCase('de-DE');
     const category = $('quarterly-category').value;
-    const selected = comparisons.filter((m) => (category === 'all' || m.category === category) && (manager === 'all' || m.cik === manager));
+    const selected = comparisons.filter((m) => (matchesCategory(m, category)) && (manager === 'all' || m.cik === manager));
     const missing = selected.filter((m) => !m.comparable).length;
     const rows = selected.flatMap((m) => m.rows).filter((r) => {
       if (status === 'buy' && !['new', 'increase'].includes(r.status)) return false;
@@ -45,6 +49,10 @@
       return direction * difference || a.issuer.localeCompare(b.issuer, 'de') || a.managerName.localeCompare(b.managerName, 'de');
     });
     $('quarterly-summary').textContent = `${number.format(rows.length)} passende Positionen · ${selected.length} Manager${missing ? ` · ${missing} ohne vergleichbare Bestände` : ''}. Die Sortierung nach Volumen verwendet geschätzte Quartalswerte.`;
+    const reference = $('quarterly-reference');
+    const selectedManager = (metadata.managers || []).find((m) => m.cik === manager);
+    reference.hidden = !selectedManager?.wallStEngineReference;
+    if (selectedManager?.wallStEngineReference) reference.href = selectedManager.wallStEngineReference;
     const body = $('quarterly-rows');
     body.innerHTML = rows.length ? rows.slice(0, limit).map((r) => {
       const link = `https://www.sec.gov/Archives/edgar/data/${encodeURIComponent(r.cik)}/${encodeURIComponent(r.accession.replace(/-/g, ''))}/`;
@@ -60,9 +68,9 @@
     const category = $('quarterly-category').value;
     const selector = $('quarterly-manager');
     const previous = selector.value;
-    const managers = (metadata.managers || []).filter((m) => category === 'all' || m.category === category);
+    const managers = (metadata.managers || []).filter((m) => matchesCategory(m, category));
     selector.innerHTML = '<option value="all">Alle ausgewählten Manager</option>' + managers.map((m) =>
-      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}</option>`).join('');
+      `<option value="${escape(m.cik)}">${m.category === 'bank' ? 'Bank' : 'Fonds'} #${m.rank} · ${escape(m.name)}${m.wallStEngineReference ? ' · Wall St Engine' : ''}</option>`).join('');
     selector.value = [...selector.options].some((option) => option.value === previous) ? previous : 'all';
   }
 
@@ -83,7 +91,7 @@
       metadata = nextMeta;
       const managers = new Map((metadata.managers || []).map((m) => [m.cik, m]));
       comparisons = (data.managers || []).map((m) => ({
-        cik: m.cik, comparable: m.comparable, category: managers.get(m.cik)?.category,
+        cik: m.cik, comparable: m.comparable, category: managers.get(m.cik)?.category, wallStEngineReference: managers.get(m.cik)?.wallStEngineReference,
         rows: (m.rows || []).map(([issuer, cusip, className, putCall, status, previous, current, volume, accession]) => ({
           cik: m.cik, managerName: managers.get(m.cik)?.name || m.cik, issuer: String(issuer || ''), cusip: String(cusip || ''),
           className, putCall, status, previous, current, delta: current - previous, volume, accession: String(accession || '')
