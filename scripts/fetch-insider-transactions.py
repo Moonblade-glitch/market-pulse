@@ -1,201 +1,222 @@
 #!/usr/bin/env python3
-"""Build the static SEC Form 4 P/S transaction dataset for Market Pulse."""
+"""Build Market Pulse's SEC Form 4 transaction history from daily EDGAR indexes."""
 from __future__ import annotations
 
 import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
-from html.parser import HTMLParser
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urljoin
 
-FEED_URL = (
-    "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&CIK=&type=4"
-    "&company=&dateb=&owner=only&start=0&count=100&output=atom"
-)
 USER_AGENT = os.environ.get("SEC_USER_AGENT", "").strip()
 OUTPUT = Path(__file__).resolve().parents[1] / "site" / "data" / "insider-transactions.json"
 PREVIOUS_DATA_URL = os.environ.get("PREVIOUS_DATA_URL", "").strip()
+LOOKBACK_DAYS = max(1, int(os.environ.get("FORM4_LOOKBACK_DAYS", "7")))
+BACKFILL_DAYS = max(LOOKBACK_DAYS, int(os.environ.get("FORM4_BACKFILL_DAYS", "90")))
+ARCHIVES = "https://www.sec.gov/Archives"
+_last_sec_request = 0.0
 
 
-def get(url: str, require_sec_identity: bool = True) -> bytes:
-    if require_sec_identity and not USER_AGENT:
-        raise RuntimeError("SEC_USER_AGENT is missing. Set it to the dashboard name and a contact email.")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT or "MarketPulseInsiderDashboard/1.0", "Accept": "application/atom+xml,application/xml,text/html,*/*"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+def get(url: str, sec: bool = True) -> bytes:
+    global _last_sec_request
+    if sec and not USER_AGENT:
+        raise RuntimeError("SEC_USER_AGENT is missing")
+    request = urllib.request.Request(url, headers={
+        "User-Agent": USER_AGENT or "MarketPulse/1.0",
+        "Accept": "application/xml,text/plain,application/json,*/*",
+    })
+    for attempt in range(3):
+        if sec:
+            time.sleep(max(0, 0.14 - (time.monotonic() - _last_sec_request)))
+            _last_sec_request = time.monotonic()
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code not in {429, 500, 502, 503, 504} or attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+    raise RuntimeError("Request failed")
 
 
-def text(node: ET.Element | None, name: str) -> str:
+def field(node: ET.Element | None, name: str) -> str:
     if node is None:
         return ""
     for child in node.iter():
-        if child.tag.rsplit("}", 1)[-1] == name and child.text:
-            return child.text.strip()
+        if child.tag.rsplit("}", 1)[-1] != name:
+            continue
+        value = next((part.text.strip() for part in child.iter()
+                      if part.tag.rsplit("}", 1)[-1] == "value" and part.text and part.text.strip()), "")
+        return value or (child.text or "").strip()
     return ""
 
 
-class Links(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.values: list[str] = []
+def index_filings(raw: bytes) -> list[dict[str, str]]:
+    if b"CIK|Company Name|Form Type|Date Filed|File Name" not in raw:
+        raise ValueError("SEC response is not a daily master index")
+    filings = {}
+    for line in raw.decode("latin-1").splitlines():
+        parts = line.split("|")
+        if len(parts) != 5 or parts[2] not in {"4", "4/A"}:
+            continue
+        cik, _, form, date, path = parts
+        match = re.fullmatch(r"edgar/data/[0-9]+/([0-9]{10}-[0-9]{2}-[0-9]{6})\.txt", path)
+        if not match or not cik.isdigit():
+            continue
+        accession = match.group(1)
+        # The master index can list the same submission under both owner and issuer.
+        filings.setdefault(accession, {"cik": cik, "accession": accession, "date": date, "form": form})
+    return list(filings.values())
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.lower() == "a":
-            href = dict(attrs).get("href")
-            if href and href.lower().endswith(".xml"):
-                self.values.append(href)
 
-
-def parse_filing(filing_url: str, filing_date: str, accession: str) -> list[dict[str, object]]:
-    page = get(filing_url).decode("utf-8", "replace")
-    parser = Links()
-    parser.feed(page)
-    xml_links = [urljoin(filing_url, link) for link in parser.values]
-    primary = next((link for link in xml_links if re.search(r"primary_doc\.xml$", link, re.I)), None)
-    if primary is None:
-        # The SEC index page lists both an XSL-rendered companion XML and the
-        # original ownership XML. Prefer the original; some XSL companions are
-        # not well-formed XML and cannot be parsed by ElementTree.
-        primary = next((link for link in xml_links if not re.search(r"/xsl[^/]+/", link, re.I)), None)
-    if primary is None:
-        primary = next((link for link in xml_links if "ownership" in link.lower()), None)
-    if primary is None and xml_links:
-        primary = xml_links[0]
-    if not primary:
-        return []
-    root = ET.fromstring(get(primary))
-    issuer = next((node for node in root.iter() if node.tag.rsplit("}", 1)[-1] == "issuer"), None)
-    company = text(issuer, "issuerName")
-    symbol = text(issuer, "issuerTradingSymbol")
-    owners = [node for node in root.iter() if node.tag.rsplit("}", 1)[-1] == "reportingOwner"]
-    owner_names = [text(owner, "rptOwnerName") for owner in owners]
-    roles: list[str] = []
+def parse_submission(raw: bytes, filing: dict[str, str]) -> list[dict[str, object]]:
+    match = re.search(rb"<ownershipDocument\b.*?</ownershipDocument>", raw, re.I | re.S)
+    if not match:
+        raise ValueError("Ownership XML missing from SEC submission")
+    root = ET.fromstring(match.group())
+    issuer = next((n for n in root.iter() if n.tag.rsplit("}", 1)[-1] == "issuer"), None)
+    if issuer is None:
+        raise ValueError("Issuer missing from ownership XML")
+    owners = [n for n in root.iter() if n.tag.rsplit("}", 1)[-1] == "reportingOwner"]
+    names = list(dict.fromkeys(field(owner, "rptOwnerName") for owner in owners))
+    roles = []
     for owner in owners:
         relationship = next((n for n in owner.iter() if n.tag.rsplit("}", 1)[-1] == "reportingOwnerRelationship"), None)
-        if relationship is not None:
-            title = text(relationship, "officerTitle")
-            flags = []
-            if text(relationship, "isDirector") == "1": flags.append("Director")
-            if text(relationship, "isOfficer") == "1": flags.append("Officer")
-            if text(relationship, "isTenPercentOwner") == "1": flags.append("10%-Owner")
-            roles.extend(([title] if title else []) + flags)
-    insider = ", ".join(dict.fromkeys(name for name in owner_names if name))
-    role = ", ".join(dict.fromkeys(roles))
-    results: list[dict[str, object]] = []
+        title = field(relationship, "officerTitle")
+        if title:
+            roles.append(title)
+        for key, label in (("isDirector", "Director"), ("isOfficer", "Officer"), ("isTenPercentOwner", "10%-Owner")):
+            if field(relationship, key) == "1":
+                roles.append(label)
+    accession = filing["accession"]
+    base = f"{ARCHIVES}/edgar/data/{filing['cik']}/{accession.replace('-', '')}"
+    results = []
     for transaction in root.iter():
         if transaction.tag.rsplit("}", 1)[-1] != "nonDerivativeTransaction":
             continue
-        code = text(transaction, "transactionCode")
+        code = field(transaction, "transactionCode")
         if code not in {"P", "S"}:
             continue
-        shares_raw = text(transaction, "transactionShares")
-        price_raw = text(transaction, "transactionPricePerShare")
-        date = text(transaction, "transactionDate")
+        date = field(transaction, "transactionDate")
         try:
-            shares = float(shares_raw) if shares_raw else 0.0
+            datetime.strptime(date, "%Y-%m-%d")
+            shares = float(field(transaction, "transactionShares"))
+            price_raw = field(transaction, "transactionPricePerShare")
             price = float(price_raw) if price_raw else None
         except ValueError:
             continue
-        if shares <= 0 or not date:
+        if shares <= 0:
             continue
-        value = shares * price if price is not None else 0.0
         results.append({
-            "id": f"{accession}-{len(results) + 1}", "code": code,
-            "company": company, "symbol": symbol, "insider": insider,
-            "role": role, "transactionDate": date, "filingDate": filing_date,
-            "shares": shares, "priceUsd": price, "valueUsd": value,
-            "filingUrl": filing_url,
+            "id": f"{accession.replace('-', '')}-{len(results) + 1}",
+            "code": code, "company": field(issuer, "issuerName"),
+            "symbol": field(issuer, "issuerTradingSymbol"),
+            "insider": ", ".join(n for n in names if n),
+            "role": ", ".join(dict.fromkeys(roles)),
+            "transactionDate": date,
+            "filingDate": datetime.strptime(filing["date"], "%Y%m%d").date().isoformat(),
+            "shares": shares, "priceUsd": price,
+            "valueUsd": round(shares * price, 2) if price is not None else None,
+            "formType": filing["form"], "filingUrl": f"{base}/{accession}-index.htm",
         })
     return results
 
 
 def main() -> None:
-    previous: dict[str, object] = {}
+    previous = {}
+    local = {}
+    if OUTPUT.exists():
+        try:
+            local = json.loads(OUTPUT.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
     if PREVIOUS_DATA_URL:
         try:
-            previous = json.loads(get(PREVIOUS_DATA_URL, require_sec_identity=False))
-            if not isinstance(previous, dict):
-                previous = {}
-            if previous:
-                OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-                OUTPUT.write_text(json.dumps(previous, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        except (OSError, ValueError, ET.ParseError) as error:
-            print(f"Could not load previous published dataset: {error}")
+            previous = json.loads(get(PREVIOUS_DATA_URL, sec=False))
+        except (OSError, ValueError) as error:
+            print(f"::warning::Could not load published history: {error}")
+    if not isinstance(previous, dict):
+        previous = {}
+    if isinstance(local, dict) and str(local.get("generatedAt") or "") > str(previous.get("generatedAt") or ""):
+        previous = local
     if not USER_AGENT:
-        print("::warning::SEC_USER_AGENT is missing. The last published data is retained; add the secret with a dashboard name and contact email.")
+        print("::warning::SEC_USER_AGENT missing. Keeping existing data.")
         return
-    try:
-        feed = ET.fromstring(get(FEED_URL))
-    except Exception as error:
-        print(f"::warning::SEC feed refresh failed; retaining the last published dataset: {error}")
-        return
-    entries: list[tuple[str, str]] = []
-    for entry in feed.iter():
-        if entry.tag.rsplit("}", 1)[-1] != "entry":
+
+    today = datetime.now(timezone.utc).date()
+    cutoff = (today - timedelta(days=180)).isoformat()
+    indexed = set(previous.get("indexedDates", []))
+    pending = {f["accession"]: f for f in previous.get("pendingFilings", [])
+               if isinstance(f, dict) and "accession" in f}
+    rows = {r["id"]: r for r in previous.get("transactions", [])
+            if isinstance(r, dict) and r.get("id") and str(r.get("transactionDate", "")) >= cutoff}
+    index_errors = []
+    # Today's index can still change while EDGAR accepts filings.
+    for offset in range(LOOKBACK_DAYS - 1, 0, -1):
+        day = today - timedelta(days=offset)
+        key = day.strftime("%Y%m%d")
+        if day.weekday() >= 5 or key in indexed:
             continue
-        filing_url = ""
-        for link in entry:
-            if link.tag.rsplit("}", 1)[-1] == "link" and link.attrib.get("href", "").endswith("-index.htm"):
-                filing_url = link.attrib["href"]
-                break
-        if not filing_url:
-            continue
-        # EDGAR archive URLs include an accession directory and a hyphenated
-        # accession in the index filename, e.g. /1601074/000162828026081197/
-        # 0001628280-26-081197-index.htm.
-        match = re.search(
-            r"/([0-9]+)/[0-9]{18}/([0-9]{10}-[0-9]{2}-[0-9]{6})-index\.htm$",
-            filing_url,
-        )
-        if not match:
-            continue
-        filing_date = next((child.text[:10] for child in entry if child.tag.rsplit("}", 1)[-1] in {"updated", "published"} and child.text), "")
-        accession = match.group(2).replace("-", "")
-        entries.append((filing_url, filing_date))
-    transactions: list[dict[str, object]] = []
-    seen: set[str] = set()
-    errors = 0
-    for filing_url, filing_date in entries:
-        if filing_url in seen:
-            continue
-        seen.add(filing_url)
-        accession_match = re.search(r"/([0-9]{10}-[0-9]{2}-[0-9]{6})-index\.htm$", filing_url)
-        accession = accession_match.group(1).replace("-", "") if accession_match else filing_url.rsplit("/", 1)[-1]
+        quarter = (day.month - 1) // 3 + 1
+        url = f"{ARCHIVES}/edgar/daily-index/{day.year}/QTR{quarter}/master.{key}.idx"
         try:
-            transactions.extend(parse_filing(filing_url, filing_date, accession))
-        except (OSError, ET.ParseError, ValueError, TimeoutError) as error:
-            errors += 1
-            print(f"Skipped one SEC filing: {error}")
-        time.sleep(0.12)
-    previous_rows = previous.get("transactions", [])
-    if not isinstance(previous_rows, list):
-        previous_rows = []
-    merged = {str(row.get("id", "")): row for row in previous_rows if isinstance(row, dict) and row.get("id")}
-    merged.update({str(row["id"]): row for row in transactions})
-    cutoff = (datetime.now(timezone.utc).date().toordinal() - 180)
-    retained = []
-    for row in merged.values():
-        try:
-            if datetime.strptime(str(row.get("transactionDate", "")), "%Y-%m-%d").date().toordinal() >= cutoff:
-                retained.append(row)
-        except ValueError:
+            filings = index_filings(get(url))
+        except (OSError, ValueError) as error:
+            index_errors.append(key)
+            print(f"::warning::Daily index {key} unavailable: {error}")
             continue
-    transactions = retained
-    transactions.sort(key=lambda row: (str(row["transactionDate"]), float(row["valueUsd"])), reverse=True)
+        for filing in filings:
+            pending.setdefault(filing["accession"], filing)
+        indexed.add(key)
+        print(f"Indexed {key}: {len(filings)} unique Form 4 submissions.", flush=True)
+
+    # Backfill one older available day per run to keep SEC traffic manageable.
+    for offset in range(LOOKBACK_DAYS, BACKFILL_DAYS):
+        day = today - timedelta(days=offset)
+        key = day.strftime("%Y%m%d")
+        if day.weekday() >= 5 or key in indexed:
+            continue
+        quarter = (day.month - 1) // 3 + 1
+        try:
+            filings = index_filings(get(f"{ARCHIVES}/edgar/daily-index/{day.year}/QTR{quarter}/master.{key}.idx"))
+        except (OSError, ValueError):
+            continue
+        for filing in filings:
+            pending.setdefault(filing["accession"], filing)
+        indexed.add(key)
+        print(f"Backfilled {key}: {len(filings)} unique Form 4 submissions.", flush=True)
+        break
+
+    attempted = len(pending)
+    for accession, filing in list(pending.items()):
+        url = f"{ARCHIVES}/edgar/data/{filing['cik']}/{accession.replace('-', '')}/{accession}.txt"
+        try:
+            extracted = parse_submission(get(url), filing)
+            for row in extracted:
+                rows[str(row["id"])] = row
+            del pending[accession]
+        except (OSError, ValueError, ET.ParseError) as error:
+            print(f"::warning::Form 4 {accession} will be retried: {error}", flush=True)
+
+    transactions = sorted(rows.values(), key=lambda r: (str(r["transactionDate"]), float(r.get("valueUsd") or 0)), reverse=True)
+    indexed = sorted(day for day in indexed if day >= (today - timedelta(days=180)).strftime("%Y%m%d"))
     payload = {
         "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "source": "SEC EDGAR Form 4; latest 100 filings per refresh, merged with up to 180 days of published history",
-        "filingsRead": len(seen), "filingsSkipped": errors,
+        "source": "SEC EDGAR daily master indexes and Form 4 ownership XML",
+        "indexedDates": indexed, "pendingFilings": list(pending.values()),
+        "indexErrors": index_errors, "filingsAttempted": attempted,
+        "filingsParsed": attempted - len(pending), "filingsSkipped": len(pending),
         "transactions": transactions,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(transactions)} Form 4 P/S transactions from {len(seen)} filings; skipped {errors}.")
+    temporary = OUTPUT.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(OUTPUT)
+    print(f"Published {len(transactions)} P/S rows. Parsed {attempted - len(pending)}/{attempted} submissions, {len(pending)} pending.", flush=True)
 
 
 if __name__ == "__main__":
