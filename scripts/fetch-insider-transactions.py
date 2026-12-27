@@ -140,7 +140,13 @@ def main() -> None:
                 break
         if not filing_url:
             continue
-        match = re.search(r"/([0-9]+)/([0-9]{18})-index\.htm$", filing_url)
+        # EDGAR archive URLs include an accession directory and a hyphenated
+        # accession in the index filename, e.g. /1601074/000162828026081197/
+        # 0001628280-26-081197-index.htm.
+        match = re.search(
+            r"/([0-9]+)/[0-9]{18}/([0-9]{10}-[0-9]{2}-[0-9]{6})-index\.htm$",
+            filing_url,
+        )
         if not match:
             continue
         filing_date = next((child.text[:10] for child in entry if child.tag.rsplit("}", 1)[-1] in {"updated", "published"} and child.text), "")
@@ -153,7 +159,7 @@ def main() -> None:
         if filing_url in seen:
             continue
         seen.add(filing_url)
-        accession_match = re.search(r"/([0-9]{18})-index\.htm$", filing_url)
+        accession_match = re.search(r"/([0-9]{10}-[0-9]{2}-[0-9]{6})-index\.htm$", filing_url)
         accession = accession_match.group(1).replace("-", "") if accession_match else filing_url.rsplit("/", 1)[-1]
         try:
             transactions.extend(parse_filing(filing_url, filing_date, accession))

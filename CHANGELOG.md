@@ -1,5 +1,9 @@
 # Changelog – Market Pulse 5.0.0
 
+## 5.1.1 – SEC-Abruf repariert
+- Insider-Bereich direkt in die obere Navigation aufgenommen.
+- SEC-Form-4-Parser an das tatsächliche EDGAR-URL-Format mit Bindestrichen in der Accession Number angepasst.
+
 ## 5.0.0 – Investment Lab und Konto-Grundlage
 - Portfolio-Bereich in Wunschdepot, Strategie-Journal und Strategie-Wiki unterteilt.
 - Manuelle Trade-Erfassung mit Asset, optionalem Ticker, Strategie, Kaufdatum/-kurs, Stückzahl, Gebühren, Währung und optionalem Verkaufsdatum/-kurs.
