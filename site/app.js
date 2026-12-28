@@ -325,7 +325,8 @@
     let draft = [];
     const today = () => todayISO();
     function draw() {
-      $('trade-transactions').innerHTML = draft.map((t, i) => `<div class="form-grid" data-entry="${i}">
+      $('trade-transactions').innerHTML = draft.map((t, i) => `<div class="form-grid booking-entry ${t.type === 'sell' ? 'sell' : 'buy'}" data-entry="${i}">
+        <div class="booking-entry-title">Buchung ${i + 1}</div>
         <label class="field"><span>Buchung</span><select data-part="type"><option value="buy" ${t.type === 'buy' ? 'selected' : ''}>Kauf</option><option value="sell" ${t.type === 'sell' ? 'selected' : ''}>Verkauf</option></select></label>
         <label class="field"><span>Datum</span><input data-part="date" type="date" required value="${escapeHtml(t.date)}"></label>
         <label class="field"><span>Menge</span><input data-part="quantity" type="number" min="0.000000001" step="any" required value="${escapeHtml(t.quantity)}"></label>
@@ -347,6 +348,11 @@
     draft = [{ type:'buy', date:today(), quantity:'', price:'' }]; draw();
     $('trade-add-buy').addEventListener('click', () => add('buy'));
     $('trade-add-sell').addEventListener('click', () => add('sell'));
+    $('trade-transactions').addEventListener('change', event => {
+      if (event.target.dataset.part !== 'type') return;
+      const card = event.target.closest('[data-entry]');
+      if (card) { card.classList.toggle('buy', event.target.value === 'buy'); card.classList.toggle('sell', event.target.value === 'sell'); }
+    });
     $('trade-transactions').addEventListener('click', event => {
       const button = event.target.closest('[data-remove-entry]');
       if (!button) return;

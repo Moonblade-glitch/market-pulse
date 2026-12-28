@@ -7,7 +7,7 @@
   <meta name="description" content="Market Pulse – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Market Pulse 5.2 · Finance & Strategy Lab</title>
   <link rel="stylesheet" href="styles.css?v=5.7.0">
-  <link rel="stylesheet" href="bookings.css?v=1">
+  <link rel="stylesheet" href="bookings.css?v=2">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -117,6 +117,7 @@
             <article class="panel journal-form-panel">
               <div class="panel-heading"><div><div class="panel-kicker">NEW TRADE RECORD</div><h3>Trade manuell erfassen</h3></div><span class="tiny-tag">OHNE KURSDATEN-API</span></div>
               <form id="trade-form" class="journal-form">
+  <fieldset class="journal-section"><legend>01 · Wertpapier</legend>
   <div class="form-grid">
     <label class="field"><span>Wertpapier *</span><input id="trade-asset" required maxlength="80" placeholder="Aktie oder Zertifikat"></label>
     <label class="field"><span>Ticker / ISIN (optional)</span><input id="trade-symbol" maxlength="24"></label>
@@ -124,11 +125,18 @@
     <label class="field"><span>Währung</span><select id="trade-currency"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></label>
     <label class="field"><span>Strategie (optional)</span><input id="trade-strategy" list="strategy-options" maxlength="60"><datalist id="strategy-options"></datalist></label>
   </div>
+  </fieldset>
+  <fieldset class="journal-section"><legend>02 · Buchungen</legend>
   <div id="trade-transactions"></div>
-  <button class="button button-secondary" id="trade-add-buy" type="button">+ Kauf hinzufügen</button>
-  <button class="button button-secondary" id="trade-add-sell" type="button">+ Verkauf hinzufügen</button>
+  <div class="booking-add-actions">
+  <button class="button booking-add-buy" id="trade-add-buy" type="button">+ Kauf hinzufügen</button>
+  <button class="button booking-add-sell" id="trade-add-sell" type="button">+ Verkauf hinzufügen</button>
+  </div>
   <p class="panel-footnote">Jede Buchung enthält Datum, Menge und Stückpreis. Verkäufe werden nach FIFO den ältesten Käufen zugeordnet. Ein Restbestand bleibt offen.</p>
+  </fieldset>
+  <fieldset class="journal-section"><legend>03 · Notizen</legend>
   <label class="field"><span>Notizen</span><textarea id="trade-notes" rows="3" maxlength="2000"></textarea></label>
+  </fieldset>
   <div class="journal-form-footer"><span id="trade-form-status" class="form-status"></span><div class="button-row"><button class="button button-quiet hidden" id="trade-cancel" type="button">Abbrechen</button><button class="button button-primary" id="trade-submit" type="submit">Trade speichern</button></div></div>
 </form>
             </article>
@@ -328,6 +336,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=6.0.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=6.1.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=6.0.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=6.2.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>

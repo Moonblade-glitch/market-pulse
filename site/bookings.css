@@ -72,3 +72,52 @@
 .booking-card.sell { background: #39232e; border-color: #a85069; color: #ffb7c5; }
 .booking-card span:nth-child(2) { text-align: right; }
 .booking-card b { text-align: right; }
+.journal-section {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #33425c;
+  border-radius: 12px;
+  background: #111a2b;
+}
+.journal-section legend {
+  padding: 0 7px;
+  color: #b8aaff;
+  font-size: 12px;
+  font-weight: 700;
+}
+#trade-transactions { display: grid; gap: 12px; }
+.booking-entry {
+  border: 1px solid #355b50;
+  border-left: 4px solid #4fcb99;
+  border-radius: 10px;
+  padding: 12px;
+  background: #142a28;
+}
+.booking-entry.sell {
+  border-color: #70404f;
+  border-left-color: #ee7892;
+  background: #30212c;
+}
+.booking-entry-title {
+  grid-column: 1 / -1;
+  color: #a4efd1;
+  font-weight: 700;
+  font-size: 12px;
+}
+.booking-entry.sell .booking-entry-title { color: #ffb7c5; }
+.booking-entry [data-remove-entry] { justify-self: start; }
+.booking-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+.booking-add-buy { background: #194b39; color: #a9f3d0; border: 1px solid #368c66; }
+.booking-add-sell { background: #4a2534; color: #ffc0ce; border: 1px solid #a34a67; }
+.booking-add-buy:hover, .booking-add-sell:hover { filter: brightness(1.18); }
+.journal-section > .panel-footnote { margin-bottom: 0; }
+.journal-form-footer {
+  border-top: 1px solid #33425c;
+  padding-top: 13px;
+}
