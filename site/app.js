@@ -186,9 +186,9 @@
     }
     body.innerHTML = positionRows.map(row => `<tr data-row-id="${escapeHtml(row.id)}">
       <td><input class="position-input" type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="Aktie oder ETF" aria-label="Name der Position"></td>
-      <td><input class="position-input position-number" type="number" min="0" max="1000000000" step="0.01" data-field="actualValue" value="${escapeHtml(row.actualValue ?? '')}" placeholder="Euro" aria-label="Aktueller Positionswert in Euro"></td>
-      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="currentPct" readonly placeholder="Ist %" aria-label="Berechnetes Ist-Gewicht in Prozent"></td>
-      <td><input class="position-input position-number" type="number" min="0" max="100" step="0.01" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Ziel %" aria-label="Zielgewicht in Prozent"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="1000000000" step="any" data-field="actualValue" value="${escapeHtml(row.actualValue ?? '')}" placeholder="Euro" aria-label="Aktueller Positionswert in Euro"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="any" data-field="currentPct" readonly placeholder="Ist %" aria-label="Berechnetes Ist-Gewicht in Prozent"></td>
+      <td><input class="position-input position-number" type="number" min="0" max="100" step="any" data-field="targetPct" value="${escapeHtml(row.targetPct)}" placeholder="Ziel %" aria-label="Zielgewicht in Prozent"></td>
       <td><button class="remove-row" type="button" data-remove="${escapeHtml(row.id)}" aria-label="Position entfernen">×</button></td></tr>`).join('');
   }
 

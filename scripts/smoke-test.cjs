@@ -9,6 +9,10 @@ const coreSource = fs.readFileSync(path.join(root, 'site/core.js'), 'utf8');
 const authSource = fs.readFileSync(path.join(root, 'site/auth.js'), 'utf8');
 const schema = fs.readFileSync(path.join(root, 'supabase/schema.sql'), 'utf8');
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+for (const tag of (html + app).match(/<input\b[^>]*\btype="number"[^>]*>/g) || []) {
+  if (tag.includes('id="compound-years"')) continue;
+  assert.ok(tag.includes('step="any"'), 'Decimal number input must allow arbitrary steps: ' + tag);
+}
 assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs.');
 for (const required of ['home-view', 'portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge', 'portfolio-planner', 'portfolio-journal', 'portfolio-wiki', 'trade-form', 'wiki-form', 'account-dialog', 'auth-recovery']) {
   assert.ok(html.includes(`id="${required}"`), `Missing section/view ${required}.`);
