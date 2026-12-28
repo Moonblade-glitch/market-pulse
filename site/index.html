@@ -121,19 +121,22 @@
                   <label class="field"><span>Strategie *</span><input id="trade-strategy" list="strategy-options" required maxlength="60" placeholder="z. B. Trendfolge"><datalist id="strategy-options"></datalist></label>
                   <label class="field"><span>Währung</span><select id="trade-currency"><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="CHF">CHF</option></select></label>
                   <label class="field"><span>Richtung</span><select id="trade-direction"><option value="long">Long</option><option value="short">Short</option></select></label>
+                  <details class="full-field"><summary>Optionale Angaben und manuelles Ergebnis</summary><div class="form-grid">
                   <label class="field"><span>Hebel beim Einstieg (optional)</span><input id="trade-leverage" type="number" min="1" step="any" placeholder="z. B. 5"></label>
                   <label class="field"><span>Aktueller / letzter Hebel (optional)</span><input id="trade-last-leverage" type="number" min="1" step="any" placeholder="z. B. 4,2"></label>
                   <label class="field"><span>Ergebnisberechnung</span><select id="trade-mode"><option value="auto">Aus Kursen berechnen</option><option value="manual">Manuell eintragen</option></select></label>
                   <label class="field"><span>Manueller Gewinn / Verlust (in Trade-Währung)</span><input id="trade-manual-pnl" type="number" step="any" placeholder="z. B. -120"></label>
                   <label class="field"><span>Manuelle Rendite (%) optional</span><input id="trade-manual-return" type="number" step="any" placeholder="z. B. -12"></label>
+                  </div></details>
                   <label class="field"><span>Kaufdatum *</span><input id="trade-buy-date" type="date" required></label>
-                  <label class="field"><span>Einstiegskurs je Einheit</span><input id="trade-buy-price" type="number" min="0.000001" step="any" placeholder="135,00"></label>
-                  <label class="field"><span>Anzahl Einheiten</span><input id="trade-quantity" type="number" min="0.000001" step="any" placeholder="10"></label>
+                  <label class="field" id="trade-stake-field"><span>Einsatz im Zertifikat</span><input id="trade-stake" type="number" min="0" step="any" placeholder="z. B. 1.000"></label>
+                  <label class="field"><span>Kaufkurs des Zertifikats</span><input id="trade-buy-price" type="number" min="0.000001" step="any" placeholder="z. B. 0,50"></label>
+                  <label class="field hidden" id="trade-quantity-field"><span>Anzahl Einheiten (Altbestand)</span><input id="trade-quantity" type="number" min="0.000001" step="any" placeholder="10"></label>
                   <label class="field"><span>Gesamte Gebühren</span><input id="trade-fees" type="number" min="0" step="any" value="0"></label>
                   <label class="field"><span>Verkaufsdatum (leer = offen)</span><input id="trade-sell-date" type="date"></label>
-                  <label class="field"><span>Verkaufskurs je Aktie (leer = offen)</span><input id="trade-sell-price" type="number" min="0.000001" step="any" placeholder="175,00"></label>
+                  <label class="field"><span>Verkaufskurs des Zertifikats (leer = offen)</span><input id="trade-sell-price" type="number" min="0" step="any" placeholder="z. B. 1,50"></label>
                 </div>
-                <p class="panel-footnote">Im manuellen Modus gilt ein Trade mit Ausstiegsdatum als geschlossen. Der Hebel wird dokumentiert. Bei der Kursberechnung entspricht die Stückzahl den tatsächlichen Einheiten. Die Rendite bezieht sich bei angegebenem Einstiegshebel auf die geschätzte Anfangsmargin.</p>
+                <p class="panel-footnote">Long/Short beschreibt deine Markterwartung. Die Stückzahl wird aus Einsatz und Kaufkurs berechnet. Der Hebel steckt bereits im Zertifikatspreis. Gebühren werden vom Ergebnis abgezogen.</p>
                 <label class="field"><span>Notiz / Begründung (optional)</span><textarea id="trade-notes" rows="2" maxlength="1000" placeholder="Warum wäre ich eingestiegen? Welche Regel hat den Ausstieg ausgelöst?"></textarea></label>
                 <div class="journal-form-footer"><span id="trade-form-status" class="form-status">* Pflichtfelder. Verkaufskurs und Verkaufsdatum gemeinsam eintragen oder beide leer lassen.</span><div class="button-row"><button class="button button-quiet hidden" id="trade-cancel" type="button">Abbrechen</button><button class="button button-primary" id="trade-submit" type="submit">＋ Trade speichern</button></div></div>
               </form>
@@ -328,6 +331,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.8.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=5.14.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.9.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=5.15.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>

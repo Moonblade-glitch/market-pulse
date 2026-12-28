@@ -2,6 +2,9 @@ const assert = require('node:assert/strict');
 const Core = require('../site/core.js');
 
 const initialDepots = Core.normalizeDepots([]);
+const certificate = Core.calculateTrade({ instrument:'certificate', direction:'short', stake:1000, buyPrice:0.5, sellPrice:1.5, quantity:2000, leverage:5, sellDate:'2026-01-02' });
+assert.equal(certificate.pnl, 2000);
+assert.equal(certificate.returnPct, 200);
 const shortTrade = Core.calculateTrade({ direction:'short', buyPrice:100, sellPrice:90, quantity:2, sellDate:'2026-01-02', leverage:5 });
 assert.equal(shortTrade.pnl, 20);
 assert.equal(shortTrade.returnPct, 50);

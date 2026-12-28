@@ -25,6 +25,7 @@
   let cloudUser = null;
   let cloudSaveTimer = null;
   let editingTradeId = null;
+  let editingInstrument = 'certificate';
   let editingWikiId = null;
 
   function escapeHtml(value) {
@@ -80,6 +81,8 @@
       symbol: String(row?.symbol || '').slice(0, 24), strategy: String(row?.strategy || 'Ohne Strategie').slice(0, 60),
       currency: ['EUR', 'USD', 'GBP', 'CHF'].includes(String(row?.currency || 'EUR').toUpperCase()) ? String(row?.currency || 'EUR').toUpperCase() : 'EUR',
       direction: row?.direction === 'short' ? 'short' : 'long', mode: row?.mode === 'manual' ? 'manual' : 'auto',
+      instrument: row?.instrument === 'certificate' ? 'certificate' : 'legacy',
+      stake: Math.max(0, Number(row?.stake) || 0),
       leverage: row?.leverage === '' || row?.leverage == null ? '' : Math.max(1, Number(row.leverage) || 1),
       lastLeverage: row?.lastLeverage === '' || row?.lastLeverage == null ? '' : Math.max(1, Number(row.lastLeverage) || 1),
       manualPnl: row?.manualPnl === '' || row?.manualPnl == null ? '' : (Number(row.manualPnl) || 0),
@@ -312,6 +315,8 @@
       const previousStrategy = preserveDefaults ? $('trade-strategy').value : '';
       const previousCurrency = preserveDefaults ? $('trade-currency').value : 'EUR';
       editingTradeId = null;
+      editingInstrument = 'certificate';
+      $('trade-stake-field').classList.remove('hidden'); $('trade-quantity-field').classList.add('hidden');
       $('trade-form').reset();
       $('trade-direction').value = 'long'; $('trade-mode').value = 'auto';
       $('trade-strategy').value = previousStrategy; $('trade-currency').value = previousCurrency; $('trade-fees').value = '0';
@@ -325,14 +330,15 @@
       const buyDateValue = $('trade-buy-date').value;
       const sellDateValue = $('trade-sell-date').value;
       const sellPriceRaw = $('trade-sell-price').value;
-      const buyPrice = numberValue('trade-buy-price', 0), quantity = numberValue('trade-quantity', 0), fees = numberValue('trade-fees', 0);
+      const buyPrice = numberValue('trade-buy-price', 0), stake = numberValue('trade-stake', 0), fees = numberValue('trade-fees', 0);
+      const quantity = editingInstrument === 'certificate' ? (buyPrice > 0 ? stake / buyPrice : 0) : numberValue('trade-quantity', 0);
       const mode = $('trade-mode').value, manualPnl = $('trade-manual-pnl').value, manualReturn = $('trade-manual-return').value;
       if (!buyDateValue || !$('trade-asset').value.trim() || !$('trade-strategy').value.trim() || (mode !== 'manual' && (buyPrice <= 0 || quantity <= 0))) { setText('trade-form-status', 'Bitte die Angaben zum Einstieg vollständig ausfüllen.'); return; }
       if (mode === 'manual' && manualPnl === '') { setText('trade-form-status', 'Bitte Gewinn oder Verlust manuell eintragen.'); return; }
       if (mode !== 'manual' && Boolean(sellDateValue) !== Boolean(sellPriceRaw)) { setText('trade-form-status', 'Bitte Ausstiegskurs und Ausstiegsdatum gemeinsam eintragen.'); return; }
-      if (sellDateValue && (sellDateValue < buyDateValue || (mode !== 'manual' && Number(sellPriceRaw) <= 0))) { setText('trade-form-status', 'Bitte Ausstiegsdatum und Ausstiegskurs prüfen.'); return; }
+      if (sellDateValue && (sellDateValue < buyDateValue || (mode !== 'manual' && Number(sellPriceRaw) < 0))) { setText('trade-form-status', 'Bitte Ausstiegsdatum und Ausstiegskurs prüfen.'); return; }
       const existing = editingTradeId;
-      const trade = normalizeTrade({ id: existing || `trade-${Date.now()}-${strategyTrades.length}`, asset: $('trade-asset').value.trim(), symbol: $('trade-symbol').value.trim(), strategy: $('trade-strategy').value.trim(), currency: $('trade-currency').value, direction: $('trade-direction').value, mode, leverage: $('trade-leverage').value, lastLeverage: $('trade-last-leverage').value, manualPnl, manualReturn, buyDate: buyDateValue, buyPrice, quantity, fees, sellDate: sellDateValue, sellPrice: sellPriceRaw === '' ? '' : Number(sellPriceRaw), notes: $('trade-notes').value.trim() });
+      const trade = normalizeTrade({ id: existing || `trade-${Date.now()}-${strategyTrades.length}`, asset: $('trade-asset').value.trim(), symbol: $('trade-symbol').value.trim(), strategy: $('trade-strategy').value, currency: $('trade-currency').value, direction: $('trade-direction').value, instrument: editingInstrument, stake, mode, leverage: $('trade-leverage').value, lastLeverage: $('trade-last-leverage').value, manualPnl, manualReturn, buyDate: buyDateValue, buyPrice, quantity, fees, sellDate: sellDateValue, sellPrice: sellPriceRaw === '' ? '' : Number(sellPriceRaw), notes: $('trade-notes').value.trim() });
       if (existing) { const index = strategyTrades.findIndex(item => item.id === existing); if (index >= 0) strategyTrades[index] = trade; }
       else strategyTrades.push(trade);
       saveTrades(); renderTrades(); resetTradeForm();
@@ -345,6 +351,10 @@
         const trade = strategyTrades.find(item => item.id === editButton.dataset.editTrade);
         if (!trade) return;
         editingTradeId = trade.id;
+        editingInstrument = trade.instrument;
+        $('trade-stake-field').classList.toggle('hidden', editingInstrument !== 'certificate');
+        $('trade-quantity-field').classList.toggle('hidden', editingInstrument === 'certificate');
+        $('trade-stake').value = String(trade.stake || '');
         $('trade-asset').value = trade.asset; $('trade-symbol').value = trade.symbol; $('trade-strategy').value = trade.strategy;
         $('trade-currency').value = trade.currency; $('trade-buy-date').value = trade.buyDate; $('trade-buy-price').value = String(trade.buyPrice);
         $('trade-direction').value = trade.direction; $('trade-mode').value = trade.mode;

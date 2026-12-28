@@ -149,9 +149,10 @@
     const hasManual = trade?.manualPnl !== '' && trade?.manualPnl != null;
     const leverage = Math.max(1, finiteNumber(trade?.leverage, 1));
     const closed = sellDate.length > 0 && (manual ? hasManual : sellPrice !== null);
-    const invested = buyPrice * quantity / leverage + fees / 2;
+    const certificate = trade?.instrument === 'certificate';
+    const invested = certificate ? Math.max(0, finiteNumber(trade?.stake)) + fees / 2 : buyPrice * quantity / leverage + fees / 2;
     const pnl = manual ? (hasManual ? finiteNumber(trade.manualPnl) : null)
-      : closed ? (sellPrice - buyPrice) * quantity * (trade?.direction === 'short' ? -1 : 1) - fees : null;
+      : closed ? (sellPrice - buyPrice) * quantity * (!certificate && trade?.direction === 'short' ? -1 : 1) - fees : null;
     const hasManualReturn = trade?.manualReturn !== '' && trade?.manualReturn != null;
     const returnPct = manual && hasManualReturn ? finiteNumber(trade.manualReturn)
       : pnl !== null && invested > 0 ? pnl / invested * 100 : null;
