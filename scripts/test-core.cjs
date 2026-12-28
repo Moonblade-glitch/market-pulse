@@ -2,6 +2,14 @@ const assert = require('node:assert/strict');
 const Core = require('../site/core.js');
 
 const initialDepots = Core.normalizeDepots([]);
+const shortTrade = Core.calculateTrade({ direction:'short', buyPrice:100, sellPrice:90, quantity:2, sellDate:'2026-01-02', leverage:5 });
+assert.equal(shortTrade.pnl, 20);
+assert.equal(shortTrade.returnPct, 50);
+const manualTrade = { asset:'Test', mode:'manual', manualPnl:-25, sellDate:'2026-01-02', currency:'EUR' };
+assert.equal(Core.calculateTrade(manualTrade).pnl, -25);
+const assetResults = Core.analyzeTrades([manualTrade, { ...manualTrade, manualPnl:50 }]);
+assert.equal(assetResults.assetStats[0].winRate, 50);
+assert.equal(assetResults.assetStats[0].losses, 1);
 assert.equal(initialDepots.length, 1);
 assert.equal(initialDepots[0].positions.length, 0);
 const weights = Core.calculateWeights([{name:'A', currentPct: 60, targetPct: 40}, {name:'B', currentPct: 40, targetPct: 60}], 10000);

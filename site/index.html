@@ -107,6 +107,7 @@
             <article class="stat-card"><span>ERFASSTE TRADES</span><strong id="journal-count">0</strong><small>Alle dokumentierten Ein- und Ausstiege</small></article>
             <article class="stat-card"><span>GESCHLOSSEN</span><strong id="journal-closed">0</strong><small>Mit Kauf und Verkaufskurs</small></article>
             <article class="stat-card"><span>GEWINNQUOTE</span><strong id="journal-winrate">—</strong><small>Gewinntrades / geschlossene Trades</small></article>
+            <article class="stat-card"><span>PLUS / MINUS / NEUTRAL</span><strong id="journal-outcomes">0 / 0 / 0</strong><small>Geschlossene Trades</small></article>
             <article class="stat-card"><span>Ø RENDITE</span><strong id="journal-average">—</strong><small>Durchschnitt je geschlossenem Trade</small></article>
             <article class="stat-card"><span>ERGEBNIS</span><strong id="journal-pnl">—</strong><small>Nach Währung getrennt</small></article>
           </div>
@@ -119,20 +120,32 @@
                   <label class="field"><span>Ticker / ISIN (optional)</span><input id="trade-symbol" maxlength="24" placeholder="z. B. NVDA"></label>
                   <label class="field"><span>Strategie *</span><input id="trade-strategy" list="strategy-options" required maxlength="60" placeholder="z. B. Trendfolge"><datalist id="strategy-options"></datalist></label>
                   <label class="field"><span>Währung</span><select id="trade-currency"><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="CHF">CHF</option></select></label>
+                  <label class="field"><span>Richtung</span><select id="trade-direction"><option value="long">Long</option><option value="short">Short</option></select></label>
+                  <label class="field"><span>Hebel beim Einstieg (optional)</span><input id="trade-leverage" type="number" min="1" step="any" placeholder="z. B. 5"></label>
+                  <label class="field"><span>Aktueller / letzter Hebel (optional)</span><input id="trade-last-leverage" type="number" min="1" step="any" placeholder="z. B. 4,2"></label>
+                  <label class="field"><span>Ergebnisberechnung</span><select id="trade-mode"><option value="auto">Aus Kursen berechnen</option><option value="manual">Manuell eintragen</option></select></label>
+                  <label class="field"><span>Manueller Gewinn / Verlust (in Trade-Währung)</span><input id="trade-manual-pnl" type="number" step="any" placeholder="z. B. -120"></label>
+                  <label class="field"><span>Manuelle Rendite (%) optional</span><input id="trade-manual-return" type="number" step="any" placeholder="z. B. -12"></label>
                   <label class="field"><span>Kaufdatum *</span><input id="trade-buy-date" type="date" required></label>
-                  <label class="field"><span>Kaufkurs je Aktie *</span><input id="trade-buy-price" type="number" min="0.000001" step="0.0001" required placeholder="135,00"></label>
-                  <label class="field"><span>Anzahl Aktien *</span><input id="trade-quantity" type="number" min="0.000001" step="0.0001" required placeholder="10"></label>
+                  <label class="field"><span>Einstiegskurs je Einheit</span><input id="trade-buy-price" type="number" min="0.000001" step="0.0001" placeholder="135,00"></label>
+                  <label class="field"><span>Anzahl Einheiten</span><input id="trade-quantity" type="number" min="0.000001" step="0.0001" placeholder="10"></label>
                   <label class="field"><span>Gesamte Gebühren</span><input id="trade-fees" type="number" min="0" step="0.01" value="0"></label>
                   <label class="field"><span>Verkaufsdatum (leer = offen)</span><input id="trade-sell-date" type="date"></label>
                   <label class="field"><span>Verkaufskurs je Aktie (leer = offen)</span><input id="trade-sell-price" type="number" min="0.000001" step="0.0001" placeholder="175,00"></label>
                 </div>
+                <p class="panel-footnote">Im manuellen Modus gilt ein Trade mit Ausstiegsdatum als geschlossen. Der Hebel wird dokumentiert. Bei der Kursberechnung entspricht die Stückzahl den tatsächlichen Einheiten. Die Rendite bezieht sich bei angegebenem Einstiegshebel auf die geschätzte Anfangsmargin.</p>
                 <label class="field"><span>Notiz / Begründung (optional)</span><textarea id="trade-notes" rows="2" maxlength="1000" placeholder="Warum wäre ich eingestiegen? Welche Regel hat den Ausstieg ausgelöst?"></textarea></label>
                 <div class="journal-form-footer"><span id="trade-form-status" class="form-status">* Pflichtfelder. Verkaufskurs und Verkaufsdatum gemeinsam eintragen oder beide leer lassen.</span><div class="button-row"><button class="button button-quiet hidden" id="trade-cancel" type="button">Abbrechen</button><button class="button button-primary" id="trade-submit" type="submit">＋ Trade speichern</button></div></div>
               </form>
             </article>
             <article class="panel journal-summary-panel"><div class="panel-heading"><div><div class="panel-kicker">RESULTS BY STRATEGY</div><h3>Strategievergleich</h3></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Strategie</th><th>Trades</th><th>Gewinnquote</th><th>Ø Rendite</th><th>Profit Factor</th><th>Ergebnis</th></tr></thead><tbody id="strategy-performance-rows"><tr><td colspan="6" class="empty-table">Noch keine geschlossenen Trades.</td></tr></tbody></table></div><div class="assumption-note">Ergebnisbeträge werden je Währung getrennt dargestellt. Rendite- und Gewinnquoten sind pro Trade berechnet und dadurch auch bei unterschiedlichen Handelswährungen vergleichbar.</div></article>
           </div>
-          <article class="panel trade-history-panel"><div class="panel-heading"><div><div class="panel-kicker">TRADE HISTORY</div><h3>Deine dokumentierten Trades</h3></div><div class="button-row"><button class="button button-secondary" id="export-workspace" type="button">↓ Backup exportieren</button><label class="button button-quiet import-label" for="import-workspace">↑ Backup importieren<input id="import-workspace" type="file" accept="application/json,.json" hidden></label></div></div><div class="table-scroll"><table class="data-table trade-table"><thead><tr><th>Wertpapier</th><th>Strategie</th><th>Kauf</th><th>Verkauf</th><th>Stück</th><th>Ergebnis</th><th>Rendite</th><th>Status</th><th></th></tr></thead><tbody id="trade-rows"><tr><td colspan="9" class="empty-table">Noch keine Trades erfasst.</td></tr></tbody></table></div><p class="panel-footnote" id="trade-save-status">Die Trades werden aktuell lokal in diesem Browser gespeichert. Mit einem verbundenen Nutzerkonto können sie später sicher synchronisiert werden.</p></article>
+          <article class="panel trade-history-panel"><div class="panel-heading"><div><div class="panel-kicker">AKTIEN-AUSWERTUNG</div><h3>Trefferquote je Wertpapier</h3></div></div>
+            <p>Beste Quote <strong id="trade-asset-best">—</strong> · Niedrigste Quote <strong id="trade-asset-worst">—</strong></p>
+            <div class="table-scroll"><table class="data-table"><thead><tr><th>Wertpapier</th><th>Trades</th><th>Plus</th><th>Minus</th><th>Neutral</th><th>Trefferquote</th><th>Ergebnis</th></tr></thead><tbody id="trade-asset-rows"><tr><td colspan="7">Noch keine geschlossenen Trades.</td></tr></tbody></table></div>
+            <p class="panel-footnote">Die Trefferquote zählt profitable geschlossene Trades geteilt durch alle geschlossenen Trades. Kleine Stichproben können stark schwanken.</p>
+          </article>
+          <article class="panel trade-history-panel"><div class="panel-heading"><div><div class="panel-kicker">TRADE HISTORY</div><h3>Deine dokumentierten Trades</h3></div><div class="button-row"><button class="button button-secondary" id="export-workspace" type="button">↓ Backup exportieren</button><label class="button button-quiet import-label" for="import-workspace">↑ Backup importieren<input id="import-workspace" type="file" accept="application/json,.json" hidden></label></div></div><div class="table-scroll"><table class="data-table trade-table"><thead><tr><th>Wertpapier</th><th>Strategie</th><th>Einstieg</th><th>Ausstieg</th><th>Stück</th><th>Ergebnis</th><th>Rendite</th><th>Status</th><th></th></tr></thead><tbody id="trade-rows"><tr><td colspan="9" class="empty-table">Noch keine Trades erfasst.</td></tr></tbody></table></div><p class="panel-footnote" id="trade-save-status">Die Trades werden aktuell lokal in diesem Browser gespeichert.</p></article>
         </div>
 
         <div id="portfolio-wiki" class="portfolio-tab-panel hidden" role="tabpanel" aria-labelledby="tab-wiki">
@@ -315,6 +328,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.7.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=5.12.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.8.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=5.13.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>

@@ -145,10 +145,16 @@
     const sellPrice = trade?.sellPrice === '' || trade?.sellPrice === null || trade?.sellPrice === undefined
       ? null : Math.max(0, finiteNumber(trade.sellPrice));
     const sellDate = trade?.sellDate ? String(trade.sellDate) : '';
-    const closed = sellPrice !== null && sellDate.length > 0;
-    const invested = buyPrice * quantity + fees / 2;
-    const pnl = closed ? (sellPrice - buyPrice) * quantity - fees : null;
-    const returnPct = closed && invested > 0 ? pnl / invested * 100 : null;
+    const manual = trade?.mode === 'manual';
+    const hasManual = trade?.manualPnl !== '' && trade?.manualPnl != null;
+    const leverage = Math.max(1, finiteNumber(trade?.leverage, 1));
+    const closed = sellDate.length > 0 && (manual ? hasManual : sellPrice !== null);
+    const invested = buyPrice * quantity / leverage + fees / 2;
+    const pnl = manual ? (hasManual ? finiteNumber(trade.manualPnl) : null)
+      : closed ? (sellPrice - buyPrice) * quantity * (trade?.direction === 'short' ? -1 : 1) - fees : null;
+    const hasManualReturn = trade?.manualReturn !== '' && trade?.manualReturn != null;
+    const returnPct = manual && hasManualReturn ? finiteNumber(trade.manualReturn)
+      : pnl !== null && invested > 0 ? pnl / invested * 100 : null;
     let holdingDays = null;
     if (closed && trade?.buyDate) {
       const start = Date.parse(`${trade.buyDate}T00:00:00Z`);
@@ -163,6 +169,19 @@
     const closed = rows.filter((trade) => trade.metrics.closed);
     const winners = closed.filter((trade) => trade.metrics.pnl > 0);
     const losers = closed.filter((trade) => trade.metrics.pnl < 0);
+    const assetMap = new Map();
+    closed.forEach(trade => {
+      const name = String(trade.asset || 'Unbekannt').trim();
+      const key = name.toLocaleLowerCase() + '|' + trade.metrics.currency;
+      if (!assetMap.has(key)) assetMap.set(key, { name, currency: trade.metrics.currency, trades: 0, wins: 0, losses: 0, flat: 0, pnl: 0 });
+      const a = assetMap.get(key);
+      a.trades++; a.pnl += trade.metrics.pnl;
+      if (trade.metrics.pnl > 0) a.wins++;
+      else if (trade.metrics.pnl < 0) a.losses++;
+      else a.flat++;
+    });
+    const assetStats = [...assetMap.values()].map(a => ({ ...a, winRate: a.wins / a.trades * 100 }))
+      .sort((a,b) => b.winRate - a.winRate || b.trades - a.trades || a.name.localeCompare(b.name));
     const currencies = {};
     closed.forEach((trade) => {
       const currency = trade.metrics.currency;
@@ -177,18 +196,18 @@
     closed.forEach((trade) => {
       const name = String(trade.strategy || 'Ohne Strategie').trim() || 'Ohne Strategie';
       const key = `${name.toLocaleLowerCase()}|${trade.metrics.currency}`;
-      if (!strategyMap.has(key)) strategyMap.set(key, { strategy: name, currency: trade.metrics.currency, trades: 0, winners: 0, pnl: 0, returnTotal: 0, grossProfit: 0, grossLoss: 0 });
+      if (!strategyMap.has(key)) strategyMap.set(key, { strategy: name, currency: trade.metrics.currency, trades: 0, winners: 0, pnl: 0, returnTotal: 0, returnCount: 0, grossProfit: 0, grossLoss: 0 });
       const group = strategyMap.get(key);
       group.trades += 1;
       group.pnl += trade.metrics.pnl;
-      group.returnTotal += trade.metrics.returnPct;
+      if (trade.metrics.returnPct !== null) { group.returnTotal += trade.metrics.returnPct; group.returnCount++; }
       if (trade.metrics.pnl > 0) { group.winners += 1; group.grossProfit += trade.metrics.pnl; }
       if (trade.metrics.pnl < 0) group.grossLoss += Math.abs(trade.metrics.pnl);
     });
     const strategies = [...strategyMap.values()].map((group) => ({
       ...group,
       winRate: group.trades ? group.winners / group.trades * 100 : 0,
-      averageReturn: group.trades ? group.returnTotal / group.trades : 0,
+      averageReturn: group.returnCount ? group.returnTotal / group.returnCount : null,
       profitFactor: group.grossLoss > 0 ? group.grossProfit / group.grossLoss : null
     })).sort((a, b) => a.strategy.localeCompare(b.strategy));
     return {
@@ -198,11 +217,11 @@
       winners: winners.length,
       losers: losers.length,
       winRate: closed.length ? winners.length / closed.length * 100 : null,
-      averageReturn: closed.length ? closed.reduce((sum, trade) => sum + trade.metrics.returnPct, 0) / closed.length : null,
-      bestTrade: closed.length ? closed.reduce((best, trade) => trade.metrics.returnPct > best.metrics.returnPct ? trade : best) : null,
-      worstTrade: closed.length ? closed.reduce((worst, trade) => trade.metrics.returnPct < worst.metrics.returnPct ? trade : worst) : null,
+      averageReturn: closed.some(t => t.metrics.returnPct !== null) ? closed.filter(t => t.metrics.returnPct !== null).reduce((sum, trade) => sum + trade.metrics.returnPct, 0) / closed.filter(t => t.metrics.returnPct !== null).length : null,
+      bestTrade: closed.filter(t => t.metrics.returnPct !== null).reduce((best, t) => !best || t.metrics.returnPct > best.metrics.returnPct ? t : best, null),
+      worstTrade: closed.filter(t => t.metrics.returnPct !== null).reduce((worst, t) => !worst || t.metrics.returnPct < worst.metrics.returnPct ? t : worst, null),
       currencies: Object.values(currencies),
-      strategies,
+      strategies, assetStats,
       rows
     };
   }
