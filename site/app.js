@@ -439,35 +439,7 @@
     $('compound-scenario-summary').innerHTML = series.map((item) => `<div class="scenario-result"><span>${item.name} · ${NUM2.format(item.rate)} % p. a.</span><strong>${EUR.format(item.result.finalValue)}</strong><small>Wertzuwachs ${EUR.format(item.result.gain)}</small></div>`).join('');
   }
 
-  function renderFx() {
-    const input = {
-      eurAmount: Math.max(0, numberValue('fx-eur', 1000)),
-      buyRate: numberValue('fx-buy', 1.15),
-      sellRate: numberValue('fx-sell', 1.10),
-      feePct: Math.max(0, Math.min(10, numberValue('fx-fee', 0)))
-    };
-    if (input.buyRate <= 0 || input.sellRate <= 0) {
-      setText('fx-explanation', 'Bitte gib für Kauf- und Verkaufskurs jeweils einen Wert größer als 0 ein.');
-      return;
-    }
-    const result = Core.convertEurUsd(input);
-    setText('fx-start-value', EUR2.format(result.eurStart));
-    setText('fx-usd-value', USD2.format(result.usdReceived));
-    setText('fx-end-value', EUR2.format(result.eurReturned));
-    const profit = $('fx-profit');
-    profit.textContent = signed(result.profit, (n) => EUR2.format(n));
-    profit.classList.toggle('negative', result.profit < 0);
-    const pct = $('fx-profit-pct');
-    pct.textContent = signed(result.profitPct, (n) => `${NUM2.format(n)} %`);
-    pct.classList.toggle('negative', result.profitPct < 0);
-    if (input.sellRate < input.buyRate) {
-      setText('fx-explanation', `EUR/USD ist von ${NUM2.format(input.buyRate)} auf ${NUM2.format(input.sellRate)} gefallen (${signed(result.rateMovePct, (n) => `${NUM2.format(n)} %`)}). Der Euro ist schwächer geworden. Dein USD-Guthaben ist beim Rücktausch mehr Euro wert; der reine Währungseffekt beträgt ${signed(result.profitPct, (n) => `${NUM2.format(n)} %`)} nach den eingestellten Gebühren.`);
-    } else if (input.sellRate > input.buyRate) {
-      setText('fx-explanation', `EUR/USD ist von ${NUM2.format(input.buyRate)} auf ${NUM2.format(input.sellRate)} gestiegen (${signed(result.rateMovePct, (n) => `${NUM2.format(n)} %`)}). Der Euro ist stärker geworden. Dein USD-Guthaben ist beim Rücktausch weniger Euro wert.`);
-    } else {
-      setText('fx-explanation', input.feePct > 0 ? `Der Wechselkurs ist unverändert. Der Unterschied entsteht nur durch die eingestellten Gebühren von ${NUM2.format(input.feePct)} % je Umtausch.` : 'Der Wechselkurs ist unverändert. Ohne Gebühren entsteht weder ein Währungsgewinn noch ein Währungsverlust.');
-    }
-  }
+  function renderFx() { window.MarketPulseFx?.render(); }
 
   function renderMacro() {
     const result = Core.macroBias({ rates: $('macro-rates').value, inflation: $('macro-inflation').value, growth: $('macro-growth').value });

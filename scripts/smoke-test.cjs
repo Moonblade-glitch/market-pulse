@@ -112,6 +112,7 @@ const context = {
   },
   Intl, Math, Number, String, Array, Object, JSON, Date, Set, console
 };
+vm.runInNewContext(fs.readFileSync(path.join(root, 'site/fx.js'), 'utf8'), context, { timeout: 5000 });
 vm.runInNewContext(app, context, { timeout: 5000 });
 assert.equal(elements.get('home-view').classList.contains('hidden'), false, 'Home overview should be visible initially.');
 for (const id of ['portfolio', 'wealth', 'fx', 'macro', 'intermarket', 'cheatsheets', 'knowledge']) {

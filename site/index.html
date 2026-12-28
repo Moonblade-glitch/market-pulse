@@ -30,7 +30,7 @@
       <section class="feature-grid" aria-label="Werkzeugübersicht">
         <a class="feature-card feature-purple" href="#portfolio"><span class="feature-icon">◒</span><span class="feature-title">Portfolio</span><span class="feature-copy">Wunschdepot & Zielgewichte</span></a>
         <a class="feature-card feature-green" href="#wealth"><span class="feature-icon">↗</span><span class="feature-title">Vermögensaufbau</span><span class="feature-copy">Zinseszins & Szenarien</span></a>
-        <a class="feature-card feature-orange" href="#fx"><span class="feature-icon">€ ↔ $</span><span class="feature-title">Währungsrechner</span><span class="feature-copy">EUR/USD-Auswirkung</span></a>
+        <a class="feature-card feature-orange" href="#fx"><span class="feature-icon">€ ↔ $</span><span class="feature-title">Währungsrechner</span><span class="feature-copy">Währungseffekt vergleichen</span></a>
         <a class="feature-card feature-gold" href="#insider"><span class="feature-icon">◉</span><span class="feature-title">Insider-Aktivität</span><span class="feature-copy">Form-4-Käufe & Verkäufe</span></a>
         <a class="feature-card feature-teal" href="#quartalsvergleich"><span class="feature-icon">⇄</span><span class="feature-title">Quartalsvergleich</span><span class="feature-copy">Form 13F · Positionsänderungen</span></a>
         <a class="feature-card feature-pink" href="#cheatsheets"><span class="feature-icon">⌘</span><span class="feature-title">Cheat Sheets</span><span class="feature-copy">ABC & Harmonics</span></a>
@@ -167,23 +167,28 @@
       </section>
 
       <section class="section-block" id="fx" aria-labelledby="fx-title">
-        <div class="section-heading"><div><div class="section-kicker">03 / CURRENCY EFFECT</div><h2 id="fx-title">EUR / USD <span class="heading-muted">Währungsrechner</span></h2></div><div class="section-hint">Verstehe, wie der Wechselkurs deinen Euro-Wert verändert</div></div>
+        <div class="section-heading"><div><div class="section-kicker">03 / CURRENCY EFFECT</div><h2 id="fx-title">Währungsrechner</h2></div><div class="section-hint">Vergleiche Kauf- und Verkaufskurs für deine Anlage</div></div>
         <div class="fx-layout">
-          <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">BUY USD · SELL USD</div><h3>Dein Wechselkurs-Szenario</h3></div></div>
+          <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">WÄHRUNGSVERGLEICH</div><h3>Dein Szenario</h3></div></div>
             <div class="form-grid">
-              <label class="field"><span>Startbetrag (EUR)</span><input id="fx-eur" type="number" min="0" step="100" value="1000"></label>
-              <label class="field"><span>Kaufkurs EUR/USD</span><input id="fx-buy" type="number" min="0.01" step="0.0001" value="1.15"></label>
-              <label class="field"><span>Verkaufskurs EUR/USD</span><input id="fx-sell" type="number" min="0.01" step="0.0001" value="1.10"></label>
+              <label class="field"><span>Heimatwährung</span><select id="fx-base"></select></label>
+              <label class="field"><span>Anlagewährung</span><select id="fx-quote"></select></label>
+              <label class="field"><span id="fx-amount-label">Startbetrag (EUR)</span><input id="fx-eur" type="number" min="0" step="100" value="1000"></label>
+              <label class="field"><span>Kaufkurs</span><input id="fx-buy" type="number" min="0.000001" step="any" placeholder="Kurs beim Kauf"></label>
+              <label class="field"><span>Verkaufskurs</span><input id="fx-sell" type="number" min="0.000001" step="any" placeholder="Kurs beim Verkauf"></label>
               <label class="field"><span>Gebühr je Umtausch (%)</span><input id="fx-fee" type="number" min="0" max="10" step="0.01" value="0"></label>
             </div>
-            <div class="assumption-note">EUR/USD gibt an, wie viele US-Dollar du für einen Euro bekommst. Fällt EUR/USD, wird der Euro schwächer und der US-Dollar stärker. Gebühren werden bei beiden Umtauschvorgängen abgezogen.</div>
+            <p id="fx-rate-note" class="assumption-note"></p>
+            <p id="fx-rate-status" class="panel-footnote" role="status">Referenzkurs wird geladen.</p>
+            <p id="fx-reference" class="assumption-note"></p>
+            <button type="button" class="button button-secondary" id="fx-use-rate">Referenzkurs als Verkaufskurs übernehmen</button>
           </article>
-          <article class="panel fx-result-panel"><div class="fx-flow"><div><span>DU STARTEST MIT</span><strong id="fx-start-value">1.000,00 €</strong></div><span class="flow-arrow">→</span><div><span>DU ERHÄLTST</span><strong id="fx-usd-value">1.150,00 $</strong></div><span class="flow-arrow">→</span><div><span>ZURÜCK IN EUR</span><strong id="fx-end-value">1.045,45 €</strong></div></div>
-            <div class="fx-profit-row"><div><span id="fx-profit-label">Währungsgewinn / -verlust</span><strong id="fx-profit">+45,45 €</strong></div><div class="fx-percent" id="fx-profit-pct">+4,55 %</div></div>
-            <div class="fx-explanation" id="fx-explanation">Der Euro ist von 1,15 auf 1,10 USD gefallen. Deine gehaltenen US-Dollar sind beim Rücktausch in Euro mehr wert.</div>
+          <article class="panel fx-result-panel"><div class="fx-flow"><div><span>STARTBETRAG</span><strong id="fx-start-value">—</strong></div><span class="flow-arrow">→</span><div><span>ANLAGEWÄHRUNG</span><strong id="fx-usd-value">—</strong></div><span class="flow-arrow">→</span><div><span>HEIMATWÄHRUNG</span><strong id="fx-end-value">—</strong></div></div>
+            <div class="fx-profit-row"><div><span>Währungseffekt inklusive Gebühren</span><strong id="fx-profit">—</strong></div><div class="fx-percent" id="fx-profit-pct">—</div></div>
+            <div class="fx-explanation" id="fx-explanation">Bitte Kauf- und Verkaufskurs eintragen.</div>
           </article>
         </div>
-        <div class="info-strip"><strong>Merksatz:</strong> Kaufst du US-Anlagen bei EUR/USD 1,15 und verkaufst sie später bei 1,10, ist das – bei unverändertem USD-Anlagewert – ein positiver Währungseffekt für dich in Euro. Der Euro ist schwächer geworden, dein Dollar-Guthaben kauft mehr Euro.</div>
+        <div class="info-strip">Die Kurse geben Einheiten der Anlagewährung je Einheit der Heimatwährung an. Die Rechnung hält den Anlagewert in Fremdwährung konstant und zeigt den Währungseffekt einschließlich der eingestellten Gebühren.</div>
       </section>
 
       <section class="section-block" id="macro" aria-labelledby="macro-title">
@@ -310,6 +315,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.7.0"></script><script src="app.js?v=5.11.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.7.0"></script><script src="fx.js?v=1"></script><script src="app.js?v=5.12.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>
