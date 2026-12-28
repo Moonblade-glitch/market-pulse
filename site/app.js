@@ -292,8 +292,10 @@
         const pnl = m.pnl !== null ? money(m.pnl, m.currency) : '—';
         const ret = m.returnPct !== null ? `${signed(m.returnPct, n => `${NUM2.format(n)} %`)}` : '—';
         if (Array.isArray(row.transactions)) {
-          const entries = row.transactions.map(t => '<li>' + (t.type === 'sell' ? 'Verkauf' : 'Kauf') + ' · ' + escapeHtml(t.date) + ' · ' + NUM2.format(t.quantity) + ' × ' + money(t.price, m.currency) + '</li>').join('');
-          return `<tr><td><strong>${escapeHtml(row.asset)}</strong><span class="trade-detail">${escapeHtml(row.symbol || '')} · ${row.instrument === 'certificate' ? 'Zertifikat' : 'Aktie'}</span><details><summary>Buchungen</summary><ul>${entries}</ul></details>${row.notes ? '<span class="trade-detail">' + escapeHtml(row.notes) + '</span>' : ''}</td><td>${escapeHtml(row.strategy || '—')}</td><td>${escapeHtml(row.buyDate)}</td><td>${m.closed ? escapeHtml(row.sellDate) : '—'}</td><td>${NUM2.format(m.remaining || 0)} offen</td><td>${pnl}</td><td>${ret}</td><td>${status}</td><td><button class="edit-trade" data-edit-trade="${escapeHtml(row.id)}" type="button">Bearbeiten</button> <button class="remove-row" data-delete-trade="${escapeHtml(row.id)}" type="button">×</button></td></tr>`;
+          return `<tr><td><div class="trade-name-line"><strong>${escapeHtml(row.asset)}</strong><span class="instrument-badge ${row.instrument === 'certificate' ? 'certificate' : 'stock'}">${row.instrument === 'certificate' ? 'Zertifikat' : 'Aktie'}</span></div>
+          <span class="trade-detail">${escapeHtml(row.symbol || '')}</span><button type="button" class="bookings-open" data-bookings="${escapeHtml(row.id)}">Buchungen · ${row.transactions.length}</button>
+          ${row.notes ? '<span class="trade-detail">' + escapeHtml(row.notes) + '</span>' : ''}</td><td>${escapeHtml(row.strategy || '—')}</td><td>${escapeHtml(row.buyDate)}</td><td>${m.closed ? escapeHtml(row.sellDate) : '—'}</td><td>${NUM2.format(m.remaining || 0)} offen</td><td>${pnl}</td><td>${ret}</td><td>${status}</td>
+          <td><div class="trade-actions"><button class="edit-trade" data-edit-trade="${escapeHtml(row.id)}" type="button" aria-label="Eintrag bearbeiten">↗</button><button class="remove-row" data-delete-trade="${escapeHtml(row.id)}" type="button" aria-label="Eintrag löschen">×</button></div></td></tr>`;
         }
         return `<tr data-trade-id="${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.asset)}</strong><span class="trade-detail">${escapeHtml(row.symbol || '—')} · ${row.direction === 'short' ? 'Short' : 'Long'}${row.leverage ? ' · ' + NUM2.format(row.leverage) + '×' : ''}${row.lastLeverage ? ' → ' + NUM2.format(row.lastLeverage) + '×' : ''}</span>${row.notes ? `<span class="trade-detail">${escapeHtml(row.notes)}</span>` : ''}</td><td>${escapeHtml(row.strategy)}</td><td>${escapeHtml(row.buyDate)}<span class="trade-detail">${money(row.buyPrice, m.currency)}</span></td><td>${m.closed ? `${escapeHtml(row.sellDate)}<span class="trade-detail">${row.sellPrice !== '' ? money(Number(row.sellPrice), m.currency) : 'Manuell'}</span>` : '—'}</td><td>${NUM2.format(row.quantity)}</td><td class="${m.pnl !== null && m.pnl < 0 ? 'trade-negative' : 'trade-positive'}">${pnl}</td><td>${ret}</td><td class="${m.closed ? 'trade-closed' : 'trade-open'}">${status}${m.closed && m.holdingDays !== null ? `<span class="trade-detail">${m.holdingDays} Tage</span>` : ''}</td><td><div class="trade-actions"><button class="edit-trade" type="button" data-edit-trade="${escapeHtml(row.id)}" aria-label="Trade bearbeiten">↗</button><button class="remove-row" type="button" data-delete-trade="${escapeHtml(row.id)}" aria-label="Trade löschen">×</button></div></td></tr>`;
       }).join('');
@@ -351,6 +353,7 @@
       read(); draft.splice(Number(button.dataset.removeEntry), 1); draw();
     });
     $('trade-search').addEventListener('input', renderTrades);
+    $('bookings-close').addEventListener('click', () => $('trade-bookings-dialog').close());
     $('trade-form').addEventListener('submit', event => {
       event.preventDefault(); read();
       if (!$('trade-asset').value.trim() || !draft.length || !draft.some(t => t.type === 'buy') || draft.some(t => t.price === '' || t.quantity === '')) {
@@ -372,6 +375,16 @@
     });
     $('trade-cancel').addEventListener('click', reset);
     $('trade-rows').addEventListener('click', event => {
+      const bookings = event.target.closest('[data-bookings]');
+      if (bookings) {
+        const t = strategyTrades.find(r => r.id === bookings.dataset.bookings);
+        if (!t || !Array.isArray(t.transactions)) return;
+        setText('bookings-title', 'Buchungen · ' + t.asset);
+        $('bookings-list').innerHTML = t.transactions.map(entry => `<article class="booking-card ${entry.type === 'sell' ? 'sell' : 'buy'}">
+          <strong>${entry.type === 'sell' ? 'Verkauf' : 'Kauf'}</strong><span>${escapeHtml(entry.date)}</span>
+          <span>${escapeHtml(String(entry.quantity))} Stück</span><b>${money(entry.price, t.currency)} je Stück</b></article>`).join('');
+        $('trade-bookings-dialog').showModal(); return;
+      }
       const edit = event.target.closest('button[data-edit-trade]');
       if (edit) {
         const t = strategyTrades.find(r => r.id === edit.dataset.editTrade);

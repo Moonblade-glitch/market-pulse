@@ -7,6 +7,7 @@
   <meta name="description" content="Market Pulse – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Market Pulse 5.2 · Finance & Strategy Lab</title>
   <link rel="stylesheet" href="styles.css?v=5.7.0">
+  <link rel="stylesheet" href="bookings.css?v=1">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -319,9 +320,14 @@
     <div id="auth-signed-in" class="hidden"><div class="signed-in-box"><span class="account-status-dot"></span><div><strong id="auth-user-email">Angemeldet</strong><small>Dein persönlicher Workspace ist verbunden.</small></div></div><button class="button button-secondary" id="auth-logout" type="button">Abmelden</button></div>
     <div class="auth-status" id="auth-status" role="status" aria-live="polite"></div>
   </dialog>
+  <dialog id="trade-bookings-dialog" class="bookings-dialog" aria-labelledby="bookings-title">
+    <div class="account-dialog-head"><div><div class="panel-kicker">HANDELSJOURNAL</div><h2 id="bookings-title">Buchungen</h2></div>
+      <button id="bookings-close" class="button button-quiet" type="button">Schließen</button></div>
+    <div id="bookings-list" class="bookings-list"></div>
+  </dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=6.0.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=6.0.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=6.0.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=6.1.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>

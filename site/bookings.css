@@ -1,0 +1,74 @@
+.trade-name-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.instrument-badge {
+  display: inline-flex;
+  border: 1px solid;
+  border-radius: 20px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.instrument-badge.stock {
+  color: #8ad9f4;
+  background: #17364b;
+  border-color: #285672;
+}
+.instrument-badge.certificate {
+  color: #d3baff;
+  background: #32234d;
+  border-color: #58417d;
+}
+.trade-table td:last-child, .trade-table th:last-child { min-width: 76px; }
+.trade-table .trade-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+}
+.trade-table .trade-actions button {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+}
+.bookings-open {
+  margin-top: 6px;
+  border: 1px solid #394b67;
+  border-radius: 7px;
+  padding: 5px 9px;
+  color: #b6c8e5;
+  background: #1b2940;
+  font: inherit;
+  cursor: pointer;
+}
+.bookings-dialog {
+  width: min(460px, calc(100vw - 28px));
+  max-height: min(75vh, 650px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid #35445e;
+  border-radius: 16px;
+  background: #11182a;
+  color: #e4ecfa;
+  box-shadow: 0 20px 70px #0008;
+}
+.bookings-dialog::backdrop { background: #050914aa; }
+.bookings-list { display: grid; gap: 10px; }
+.booking-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  padding: 13px;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.booking-card.buy { background: #14332d; border-color: #31896a; color: #a4efd1; }
+.booking-card.sell { background: #39232e; border-color: #a85069; color: #ffb7c5; }
+.booking-card span:nth-child(2) { text-align: right; }
+.booking-card b { text-align: right; }
