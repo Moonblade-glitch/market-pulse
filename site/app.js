@@ -25,7 +25,6 @@
   let cloudUser = null;
   let cloudSaveTimer = null;
   let editingTradeId = null;
-  let editingInstrument = 'certificate';
   let editingWikiId = null;
 
   function escapeHtml(value) {
@@ -77,6 +76,9 @@
   }
   function normalizeTrade(row, index = 0) {
     return {
+      ...(Array.isArray(row?.transactions) ? { transactions: row.transactions.map(t => ({
+        type: t.type === 'sell' ? 'sell' : 'buy', date: String(t.date || ''), price: Number(t.price), quantity: Number(t.quantity)
+      })), instrument: row.instrument === 'certificate' ? 'certificate' : 'stock' } : {}),
       id: String(row?.id || `trade-${index}`), asset: String(row?.asset || '').slice(0, 80),
       symbol: String(row?.symbol || '').slice(0, 24), strategy: String(row?.strategy || 'Ohne Strategie').slice(0, 60),
       currency: ['EUR', 'USD', 'GBP', 'CHF'].includes(String(row?.currency || 'EUR').toUpperCase()) ? String(row?.currency || 'EUR').toUpperCase() : 'EUR',
@@ -90,7 +92,7 @@
       buyDate: String(row?.buyDate || ''), buyPrice: Math.max(0, Number(row?.buyPrice) || 0), quantity: Math.max(0, Number(row?.quantity) || 0),
       fees: Math.max(0, Number(row?.fees) || 0), sellDate: String(row?.sellDate || ''),
       sellPrice: row?.sellPrice === '' || row?.sellPrice === null || row?.sellPrice === undefined ? '' : Math.max(0, Number(row.sellPrice) || 0),
-      notes: String(row?.notes || '').slice(0, 1000)
+      notes: String(row?.notes || '').slice(0, 2000)
     };
   }
   function normalizeWikiEntry(row, index = 0) {
@@ -253,7 +255,9 @@
     return currencyFormatters[code].format(value);
   }
   function renderTrades() {
-    const result = Core.analyzeTrades(strategyTrades);
+    const query = ($('trade-search')?.value || '').trim().toLocaleLowerCase();
+    const matching = strategyTrades.filter(t => !query || (String(t.asset) + ' ' + String(t.symbol || '')).toLocaleLowerCase().includes(query));
+    const result = Core.analyzeTrades(matching);
     setText('journal-count', String(result.total));
     setText('journal-closed', String(result.closed));
     setText('journal-outcomes', result.winners + ' / ' + result.losers + ' / ' + (result.closed - result.winners - result.losers));
@@ -261,6 +265,9 @@
     setText('journal-average', result.averageReturn === null ? '—' : `${signed(result.averageReturn, n => `${NUM2.format(n)} %`)}`);
     const pnlNode = $('journal-pnl');
     if (pnlNode) pnlNode.textContent = result.currencies.length ? result.currencies.map(item => money(item.pnl, item.currency)).join(' / ') : '—';
+    const realized = {};
+    result.rows.forEach(t => { if (t.metrics.pnl !== null) realized[t.metrics.currency] = (realized[t.metrics.currency] || 0) + t.metrics.pnl; });
+    setText('journal-realized', Object.keys(realized).length ? Object.entries(realized).map(([c, n]) => money(n, c)).join(' / ') : '—');
 
     const strategyBody = $('strategy-performance-rows');
     if (strategyBody) {
@@ -281,9 +288,13 @@
       const sorted = [...result.rows].sort((a, b) => String(b.buyDate).localeCompare(String(a.buyDate)));
       body.innerHTML = sorted.map(row => {
         const m = row.metrics;
-        const status = m.closed ? 'Geschlossen' : 'Offen';
+        const status = m.closed ? 'Geschlossen' : m.sold > 0 ? 'Teilverkauft · Rest ' + NUM2.format(m.remaining) : 'Offen';
         const pnl = m.pnl !== null ? money(m.pnl, m.currency) : '—';
         const ret = m.returnPct !== null ? `${signed(m.returnPct, n => `${NUM2.format(n)} %`)}` : '—';
+        if (Array.isArray(row.transactions)) {
+          const entries = row.transactions.map(t => '<li>' + (t.type === 'sell' ? 'Verkauf' : 'Kauf') + ' · ' + escapeHtml(t.date) + ' · ' + NUM2.format(t.quantity) + ' × ' + money(t.price, m.currency) + '</li>').join('');
+          return `<tr><td><strong>${escapeHtml(row.asset)}</strong><span class="trade-detail">${escapeHtml(row.symbol || '')} · ${row.instrument === 'certificate' ? 'Zertifikat' : 'Aktie'}</span><details><summary>Buchungen</summary><ul>${entries}</ul></details>${row.notes ? '<span class="trade-detail">' + escapeHtml(row.notes) + '</span>' : ''}</td><td>${escapeHtml(row.strategy || '—')}</td><td>${escapeHtml(row.buyDate)}</td><td>${m.closed ? escapeHtml(row.sellDate) : '—'}</td><td>${NUM2.format(m.remaining || 0)} offen</td><td>${pnl}</td><td>${ret}</td><td>${status}</td><td><button class="edit-trade" data-edit-trade="${escapeHtml(row.id)}" type="button">Bearbeiten</button> <button class="remove-row" data-delete-trade="${escapeHtml(row.id)}" type="button">×</button></td></tr>`;
+        }
         return `<tr data-trade-id="${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.asset)}</strong><span class="trade-detail">${escapeHtml(row.symbol || '—')} · ${row.direction === 'short' ? 'Short' : 'Long'}${row.leverage ? ' · ' + NUM2.format(row.leverage) + '×' : ''}${row.lastLeverage ? ' → ' + NUM2.format(row.lastLeverage) + '×' : ''}</span>${row.notes ? `<span class="trade-detail">${escapeHtml(row.notes)}</span>` : ''}</td><td>${escapeHtml(row.strategy)}</td><td>${escapeHtml(row.buyDate)}<span class="trade-detail">${money(row.buyPrice, m.currency)}</span></td><td>${m.closed ? `${escapeHtml(row.sellDate)}<span class="trade-detail">${row.sellPrice !== '' ? money(Number(row.sellPrice), m.currency) : 'Manuell'}</span>` : '—'}</td><td>${NUM2.format(row.quantity)}</td><td class="${m.pnl !== null && m.pnl < 0 ? 'trade-negative' : 'trade-positive'}">${pnl}</td><td>${ret}</td><td class="${m.closed ? 'trade-closed' : 'trade-open'}">${status}${m.closed && m.holdingDays !== null ? `<span class="trade-detail">${m.holdingDays} Tage</span>` : ''}</td><td><div class="trade-actions"><button class="edit-trade" type="button" data-edit-trade="${escapeHtml(row.id)}" aria-label="Trade bearbeiten">↗</button><button class="remove-row" type="button" data-delete-trade="${escapeHtml(row.id)}" aria-label="Trade löschen">×</button></div></td></tr>`;
       }).join('');
     }
@@ -309,69 +320,84 @@
     ['planner', 'journal', 'wiki'].forEach(key => $(`tab-${key}`)?.addEventListener('click', () => activatePortfolioTab(key)));
   }
   function bindJournal() {
-    const buyDate = $('trade-buy-date');
-    if (buyDate && !buyDate.value) buyDate.value = todayISO();
-    function resetTradeForm(preserveDefaults = true) {
-      const previousStrategy = preserveDefaults ? $('trade-strategy').value : '';
-      const previousCurrency = preserveDefaults ? $('trade-currency').value : 'EUR';
-      editingTradeId = null;
-      editingInstrument = 'certificate';
-      $('trade-stake-field').classList.remove('hidden'); $('trade-quantity-field').classList.add('hidden');
-      $('trade-form').reset();
-      $('trade-direction').value = 'long'; $('trade-mode').value = 'auto';
-      $('trade-strategy').value = previousStrategy; $('trade-currency').value = previousCurrency; $('trade-fees').value = '0';
-      if (buyDate) buyDate.value = todayISO();
-      setText('trade-submit', '＋ Trade speichern');
-      $('trade-cancel')?.classList.add('hidden');
-      setText('trade-form-status', '* Pflichtfelder. Verkaufskurs und Verkaufsdatum gemeinsam eintragen oder beide leer lassen.');
+    let draft = [];
+    const today = () => todayISO();
+    function draw() {
+      $('trade-transactions').innerHTML = draft.map((t, i) => `<div class="form-grid" data-entry="${i}">
+        <label class="field"><span>Buchung</span><select data-part="type"><option value="buy" ${t.type === 'buy' ? 'selected' : ''}>Kauf</option><option value="sell" ${t.type === 'sell' ? 'selected' : ''}>Verkauf</option></select></label>
+        <label class="field"><span>Datum</span><input data-part="date" type="date" required value="${escapeHtml(t.date)}"></label>
+        <label class="field"><span>Menge</span><input data-part="quantity" type="number" min="0.000000001" step="any" required value="${escapeHtml(t.quantity)}"></label>
+        <label class="field"><span>Preis je Stück</span><input data-part="price" type="number" min="0" step="any" required value="${escapeHtml(t.price)}"></label>
+        <button type="button" class="button button-quiet" data-remove-entry="${i}">Buchung entfernen</button></div>`).join('');
     }
-    $('trade-form')?.addEventListener('submit', event => {
-      event.preventDefault();
-      const buyDateValue = $('trade-buy-date').value;
-      const sellDateValue = $('trade-sell-date').value;
-      const sellPriceRaw = $('trade-sell-price').value;
-      const buyPrice = numberValue('trade-buy-price', 0), stake = numberValue('trade-stake', 0), fees = numberValue('trade-fees', 0);
-      const quantity = editingInstrument === 'certificate' ? (buyPrice > 0 ? stake / buyPrice : 0) : numberValue('trade-quantity', 0);
-      const mode = $('trade-mode').value, manualPnl = $('trade-manual-pnl').value, manualReturn = $('trade-manual-return').value;
-      if (!buyDateValue || !$('trade-asset').value.trim() || !$('trade-strategy').value.trim() || (mode !== 'manual' && (buyPrice <= 0 || quantity <= 0))) { setText('trade-form-status', 'Bitte die Angaben zum Einstieg vollständig ausfüllen.'); return; }
-      if (mode === 'manual' && manualPnl === '') { setText('trade-form-status', 'Bitte Gewinn oder Verlust manuell eintragen.'); return; }
-      if (mode !== 'manual' && Boolean(sellDateValue) !== Boolean(sellPriceRaw)) { setText('trade-form-status', 'Bitte Ausstiegskurs und Ausstiegsdatum gemeinsam eintragen.'); return; }
-      if (sellDateValue && (sellDateValue < buyDateValue || (mode !== 'manual' && Number(sellPriceRaw) < 0))) { setText('trade-form-status', 'Bitte Ausstiegsdatum und Ausstiegskurs prüfen.'); return; }
-      const existing = editingTradeId;
-      const trade = normalizeTrade({ id: existing || `trade-${Date.now()}-${strategyTrades.length}`, asset: $('trade-asset').value.trim(), symbol: $('trade-symbol').value.trim(), strategy: $('trade-strategy').value, currency: $('trade-currency').value, direction: $('trade-direction').value, instrument: editingInstrument, stake, mode, leverage: $('trade-leverage').value, lastLeverage: $('trade-last-leverage').value, manualPnl, manualReturn, buyDate: buyDateValue, buyPrice, quantity, fees, sellDate: sellDateValue, sellPrice: sellPriceRaw === '' ? '' : Number(sellPriceRaw), notes: $('trade-notes').value.trim() });
-      if (existing) { const index = strategyTrades.findIndex(item => item.id === existing); if (index >= 0) strategyTrades[index] = trade; }
-      else strategyTrades.push(trade);
-      saveTrades(); renderTrades(); resetTradeForm();
-      setText('trade-form-status', existing ? 'Trade wurde aktualisiert.' : 'Trade wurde gespeichert.');
-    });
-    $('trade-cancel')?.addEventListener('click', resetTradeForm);
-    $('trade-rows')?.addEventListener('click', event => {
-      const editButton = event.target.closest('button[data-edit-trade]');
-      if (editButton) {
-        const trade = strategyTrades.find(item => item.id === editButton.dataset.editTrade);
-        if (!trade) return;
-        editingTradeId = trade.id;
-        editingInstrument = trade.instrument;
-        $('trade-stake-field').classList.toggle('hidden', editingInstrument !== 'certificate');
-        $('trade-quantity-field').classList.toggle('hidden', editingInstrument === 'certificate');
-        $('trade-stake').value = String(trade.stake || '');
-        $('trade-asset').value = trade.asset; $('trade-symbol').value = trade.symbol; $('trade-strategy').value = trade.strategy;
-        $('trade-currency').value = trade.currency; $('trade-buy-date').value = trade.buyDate; $('trade-buy-price').value = String(trade.buyPrice);
-        $('trade-direction').value = trade.direction; $('trade-mode').value = trade.mode;
-        $('trade-leverage').value = trade.leverage; $('trade-last-leverage').value = trade.lastLeverage;
-        $('trade-manual-pnl').value = trade.manualPnl; $('trade-manual-return').value = trade.manualReturn;
-        $('trade-quantity').value = String(trade.quantity); $('trade-fees').value = String(trade.fees);
-        $('trade-sell-date').value = trade.sellDate; $('trade-sell-price').value = trade.sellPrice === '' ? '' : String(trade.sellPrice); $('trade-notes').value = trade.notes;
-        setText('trade-submit', 'Änderungen speichern'); $('trade-cancel')?.classList.remove('hidden');
-        setText('trade-form-status', 'Du bearbeitest einen bestehenden Trade. Speichern überschreibt diesen Eintrag.');
-        $('trade-form').scrollIntoView?.({ behavior: 'smooth', block: 'start' }); return;
-      }
-      const button = event.target.closest('button[data-delete-trade]');
+    function read() {
+      $('trade-transactions').querySelectorAll('[data-entry]').forEach((row, i) => {
+        for (const field of row.querySelectorAll('[data-part]')) draft[i][field.dataset.part] = field.value;
+      });
+    }
+    function add(type) { read(); draft.push({ type, date:today(), quantity:'', price:'' }); draw(); }
+    function reset() {
+      editingTradeId = null; $('trade-form').reset();
+      draft = [{ type:'buy', date:today(), quantity:'', price:'' }]; draw();
+      $('trade-cancel').classList.add('hidden'); setText('trade-submit', 'Trade speichern');
+      setText('trade-form-status', '');
+    }
+    draft = [{ type:'buy', date:today(), quantity:'', price:'' }]; draw();
+    $('trade-add-buy').addEventListener('click', () => add('buy'));
+    $('trade-add-sell').addEventListener('click', () => add('sell'));
+    $('trade-transactions').addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-entry]');
       if (!button) return;
-      const trade = strategyTrades.find(item => item.id === button.dataset.deleteTrade);
-      if (!trade || !window.confirm(`Trade „${trade.asset}“ wirklich löschen?`)) return;
-      strategyTrades = strategyTrades.filter(item => item.id !== button.dataset.deleteTrade); saveTrades(); renderTrades();
-      if (editingTradeId === button.dataset.deleteTrade) resetTradeForm();
+      read(); draft.splice(Number(button.dataset.removeEntry), 1); draw();
+    });
+    $('trade-search').addEventListener('input', renderTrades);
+    $('trade-form').addEventListener('submit', event => {
+      event.preventDefault(); read();
+      if (!$('trade-asset').value.trim() || !draft.length || !draft.some(t => t.type === 'buy') || draft.some(t => t.price === '' || t.quantity === '')) {
+        setText('trade-form-status', 'Bitte Wertpapier und mindestens einen vollständigen Kauf eintragen.'); return;
+      }
+      const result = Core.calculateTransactions(draft);
+      if (result.error) { setText('trade-form-status', result.error); return; }
+      const sorted = result.entries;
+      const buys = sorted.filter(t => t.type === 'buy'), sells = sorted.filter(t => t.type === 'sell');
+      const record = normalizeTrade({ id:editingTradeId || 'trade-' + Date.now(), asset:$('trade-asset').value.trim(),
+        symbol:$('trade-symbol').value.trim(), strategy:$('trade-strategy').value.trim() || 'Ohne Strategie',
+        currency:$('trade-currency').value, instrument:$('trade-instrument').value, transactions:draft,
+        buyDate:buys[0].date, buyPrice:buys[0].price, quantity:result.bought,
+        sellDate:result.remaining < 1e-9 && sells.length ? sells[sells.length-1].date : '',
+        sellPrice:sells.length ? sells[sells.length-1].price : '', notes:$('trade-notes').value.trim() });
+      const i = strategyTrades.findIndex(t => t.id === editingTradeId);
+      if (i >= 0) strategyTrades[i] = record; else strategyTrades.push(record);
+      saveTrades(); renderTrades(); reset(); setText('trade-form-status', 'Gespeichert.');
+    });
+    $('trade-cancel').addEventListener('click', reset);
+    $('trade-rows').addEventListener('click', event => {
+      const edit = event.target.closest('button[data-edit-trade]');
+      if (edit) {
+        const t = strategyTrades.find(r => r.id === edit.dataset.editTrade);
+        if (!t) return;
+        if (!Array.isArray(t.transactions) && (t.mode === 'manual' || t.fees > 0 || (t.direction === 'short' && t.instrument !== 'certificate'))) {
+          setText('trade-form-status', 'Dieser ältere Eintrag mit manueller Berechnung, Gebühren oder Short bleibt unverändert. Er kann als neuer Eintrag erfasst werden.');
+          return;
+        }
+        if (!Array.isArray(t.transactions) && !window.confirm('Diesen älteren Eintrag beim nächsten Speichern in einzelne Buchungen umwandeln?')) return;
+        editingTradeId = t.id;
+        draft = Array.isArray(t.transactions) ? t.transactions.map(x => ({ ...x })) : [
+          { type:'buy', date:t.buyDate, quantity:t.quantity, price:t.buyPrice },
+          ...(t.sellDate && t.sellPrice !== '' ? [{ type:'sell', date:t.sellDate, quantity:t.quantity, price:t.sellPrice }] : [])
+        ];
+        draw();
+        $('trade-asset').value = t.asset; $('trade-symbol').value = t.symbol; $('trade-strategy').value = t.strategy;
+        $('trade-currency').value = t.currency; $('trade-instrument').value = t.instrument === 'certificate' ? 'certificate' : 'stock'; $('trade-notes').value = t.notes;
+        $('trade-cancel').classList.remove('hidden'); setText('trade-submit', 'Änderungen speichern');
+        $('trade-form').scrollIntoView?.({ behavior:'smooth' }); return;
+      }
+      const del = event.target.closest('button[data-delete-trade]');
+      if (!del) return;
+      const t = strategyTrades.find(r => r.id === del.dataset.deleteTrade);
+      if (!t || !window.confirm('Trade wirklich löschen?')) return;
+      strategyTrades = strategyTrades.filter(r => r.id !== t.id); if (editingTradeId === t.id) reset();
+      saveTrades(); renderTrades();
     });
     function resetWikiForm() {
       editingWikiId = null; $('wiki-form').reset(); setText('wiki-submit', '＋ Strategie speichern'); $('wiki-cancel')?.classList.add('hidden');

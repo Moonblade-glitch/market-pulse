@@ -2,6 +2,16 @@ const assert = require('node:assert/strict');
 const Core = require('../site/core.js');
 
 const initialDepots = Core.normalizeDepots([]);
+const bookings = [
+  {type:'buy', date:'2026-01-01', quantity:10, price:2},
+  {type:'buy', date:'2026-01-02', quantity:10, price:3},
+  {type:'sell', date:'2026-01-03', quantity:5, price:4},
+  {type:'sell', date:'2026-01-04', quantity:15, price:5}
+];
+assert.equal(Core.calculateTrade({transactions:bookings}).pnl, 45);
+assert.equal(Core.calculateTrade({transactions:bookings}).closed, true);
+assert.equal(Core.calculateTrade({transactions:bookings.slice(0,3)}).remaining, 15);
+assert.ok(Core.calculateTransactions([{type:'sell',date:'2026-01-01',quantity:1,price:2}]).error);
 const certificate = Core.calculateTrade({ instrument:'certificate', direction:'short', stake:1000, buyPrice:0.5, sellPrice:1.5, quantity:2000, leverage:5, sellDate:'2026-01-02' });
 assert.equal(certificate.pnl, 2000);
 assert.equal(certificate.returnPct, 200);

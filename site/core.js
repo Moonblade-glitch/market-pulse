@@ -138,7 +138,44 @@
     return { positions, total, count: positions.length, top, top3Pct, hhi, targetSum, hasTargets, targetsComplete, targetsValid };
   }
 
+  function calculateTransactions(transactions) {
+    const entries = (Array.isArray(transactions) ? transactions : []).map((t, i) => ({
+      type: t.type === 'sell' ? 'sell' : 'buy', date: String(t.date || ''), price: Number(t.price), quantity: Number(t.quantity), index: i
+    })).sort((a,b) => a.date.localeCompare(b.date) || a.index - b.index);
+    const lots = [];
+    let remaining = 0, realized = 0, soldCost = 0, sold = 0, bought = 0;
+    for (const t of entries) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date) || !(t.price >= 0) || !(t.quantity > 0) || !Number.isFinite(t.price * t.quantity))
+        return { error: 'Bitte Datum, Preis und Menge jeder Buchung prüfen.' };
+      if (t.type === 'buy') {
+        if (t.price <= 0) return { error: 'Der Kaufpreis muss größer als 0 sein.' };
+        lots.push({ quantity: t.quantity, price: t.price }); remaining += t.quantity; bought += t.quantity;
+      } else {
+        if (t.quantity > remaining + 1e-9) return { error: 'Es können nur bereits gekaufte Einheiten verkauft werden.' };
+        let toSell = t.quantity;
+        while (toSell > 1e-9 && lots.length) {
+          const lot = lots[0], count = Math.min(toSell, lot.quantity);
+          soldCost += count * lot.price; realized += count * (t.price - lot.price);
+          lot.quantity -= count; toSell -= count;
+          if (lot.quantity < 1e-9) lots.shift();
+        }
+        remaining = Math.max(0, remaining - t.quantity); sold += t.quantity;
+      }
+    }
+    return { entries, remaining, realized, soldCost, sold, bought };
+  }
+
   function calculateTrade(trade) {
+    if (Array.isArray(trade?.transactions)) {
+      const t = calculateTransactions(trade.transactions);
+      if (t.error) return { closed:false, invested:0, pnl:null, returnPct:null, holdingDays:null, currency:trade.currency || 'EUR' };
+      const closed = t.sold > 0 && t.remaining < 1e-9;
+      const start = t.entries[0]?.date, end = t.entries[t.entries.length - 1]?.date;
+      const days = closed ? Math.round((Date.parse(end) - Date.parse(start)) / 86400000) : null;
+      return { closed, invested:t.soldCost, pnl:t.sold > 0 ? t.realized : null,
+        returnPct:t.soldCost > 0 ? t.realized / t.soldCost * 100 : null,
+        holdingDays:days, currency:trade.currency || 'EUR', remaining:t.remaining, sold:t.sold, bought:t.bought };
+    }
     const buyPrice = Math.max(0, finiteNumber(trade?.buyPrice));
     const quantity = Math.max(0, finiteNumber(trade?.quantity));
     const fees = Math.max(0, finiteNumber(trade?.fees));
@@ -174,7 +211,7 @@
     closed.forEach(trade => {
       const name = String(trade.asset || 'Unbekannt').trim();
       const key = name.toLocaleLowerCase() + '|' + trade.metrics.currency;
-      if (!assetMap.has(key)) assetMap.set(key, { name, currency: trade.metrics.currency, trades: 0, wins: 0, losses: 0, flat: 0, pnl: 0 });
+      if (!assetMap.has(key)) assetMap.set(key, { name, symbol:trade.symbol || '', currency: trade.metrics.currency, trades: 0, wins: 0, losses: 0, flat: 0, pnl: 0 });
       const a = assetMap.get(key);
       a.trades++; a.pnl += trade.metrics.pnl;
       if (trade.metrics.pnl > 0) a.wins++;
@@ -296,5 +333,5 @@
     }));
   }
 
-  return { emptyDepot, normalizeDepots, calculateWeights, calculatePlan, calculatePortfolio, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
+  return { emptyDepot, normalizeDepots, calculateWeights, calculatePlan, calculatePortfolio, calculateTransactions, calculateTrade, analyzeTrades, simulateCompound, convertEurUsd, macroBias };
 });
