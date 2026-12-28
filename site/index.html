@@ -171,9 +171,9 @@
         <div class="fx-layout">
           <article class="panel calculator-inputs"><div class="panel-heading"><div><div class="panel-kicker">WÄHRUNGSVERGLEICH</div><h3>Dein Szenario</h3></div></div>
             <div class="form-grid">
-              <label class="field"><span>Heimatwährung</span><select id="fx-base"></select></label>
+              <label class="field"><span>Heimatwährung</span><input id="fx-base" value="EUR · Euro" readonly></label>
               <label class="field"><span>Anlagewährung</span><select id="fx-quote"></select></label>
-              <label class="field"><span id="fx-amount-label">Startbetrag (EUR)</span><input id="fx-eur" type="number" min="0" step="100" value="1000"></label>
+              <label class="field"><span id="fx-amount-label">Investierter Betrag (EUR)</span><input id="fx-eur" type="number" min="0" step="any" placeholder="Betrag in Euro"></label>
               <label class="field"><span>Kaufkurs</span><input id="fx-buy" type="number" min="0.000001" step="any" placeholder="Kurs beim Kauf"></label>
               <label class="field"><span>Verkaufskurs</span><input id="fx-sell" type="number" min="0.000001" step="any" placeholder="Kurs beim Verkauf"></label>
               <label class="field"><span>Gebühr je Umtausch (%)</span><input id="fx-fee" type="number" min="0" max="10" step="0.01" value="0"></label>
@@ -181,7 +181,7 @@
             <p id="fx-rate-note" class="assumption-note"></p>
             <p id="fx-rate-status" class="panel-footnote" role="status">Referenzkurs wird geladen.</p>
             <p id="fx-reference" class="assumption-note"></p>
-            <button type="button" class="button button-secondary" id="fx-use-rate">Referenzkurs als Verkaufskurs übernehmen</button>
+            <button type="button" class="button button-secondary" id="fx-use-rate">Kurs aktualisieren</button>
           </article>
           <article class="panel fx-result-panel"><div class="fx-flow"><div><span>STARTBETRAG</span><strong id="fx-start-value">—</strong></div><span class="flow-arrow">→</span><div><span>ANLAGEWÄHRUNG</span><strong id="fx-usd-value">—</strong></div><span class="flow-arrow">→</span><div><span>HEIMATWÄHRUNG</span><strong id="fx-end-value">—</strong></div></div>
             <div class="fx-profit-row"><div><span>Währungseffekt inklusive Gebühren</span><strong id="fx-profit">—</strong></div><div class="fx-percent" id="fx-profit-pct">—</div></div>
@@ -315,6 +315,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=5.7.0"></script><script src="fx.js?v=1"></script><script src="app.js?v=5.12.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=5.7.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=5.12.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>
