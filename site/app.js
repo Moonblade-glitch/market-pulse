@@ -300,8 +300,17 @@
         return `<tr data-trade-id="${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.asset)}</strong><span class="trade-detail">${escapeHtml(row.symbol || '—')} · ${row.direction === 'short' ? 'Short' : 'Long'}${row.leverage ? ' · ' + NUM2.format(row.leverage) + '×' : ''}${row.lastLeverage ? ' → ' + NUM2.format(row.lastLeverage) + '×' : ''}</span>${row.notes ? `<span class="trade-detail">${escapeHtml(row.notes)}</span>` : ''}</td><td>${escapeHtml(row.strategy)}</td><td>${escapeHtml(row.buyDate)}<span class="trade-detail">${money(row.buyPrice, m.currency)}</span></td><td>${m.closed ? `${escapeHtml(row.sellDate)}<span class="trade-detail">${row.sellPrice !== '' ? money(Number(row.sellPrice), m.currency) : 'Manuell'}</span>` : '—'}</td><td>${NUM2.format(row.quantity)}</td><td class="${m.pnl !== null && m.pnl < 0 ? 'trade-negative' : 'trade-positive'}">${pnl}</td><td>${ret}</td><td class="${m.closed ? 'trade-closed' : 'trade-open'}">${status}${m.closed && m.holdingDays !== null ? `<span class="trade-detail">${m.holdingDays} Tage</span>` : ''}</td><td><div class="trade-actions"><button class="edit-trade" type="button" data-edit-trade="${escapeHtml(row.id)}" aria-label="Trade bearbeiten">↗</button><button class="remove-row" type="button" data-delete-trade="${escapeHtml(row.id)}" aria-label="Trade löschen">×</button></div></td></tr>`;
       }).join('');
     }
-    const select = $('strategy-options');
-    if (select) select.innerHTML = [...new Set(strategyWiki.map(item => item.name).filter(Boolean))].map(name => `<option value="${escapeHtml(name)}"></option>`).join('');
+    const select = $('trade-strategy');
+    if (select) {
+      const selected = select.value;
+      const names = new Map();
+      [...strategyWiki.map(s => s.name), ...strategyTrades.map(t => t.strategy)].filter(Boolean).forEach(name => {
+        const key = name.trim().toLocaleLowerCase();
+        if (key && !names.has(key)) names.set(key, name.trim());
+      });
+      select.innerHTML = '<option value="">Strategie auswählen</option>' + [...names.values()].sort((a,b) => a.localeCompare(b, 'de')).map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      select.value = [...names.values()].find(name => name.toLocaleLowerCase() === String(selected || '').toLocaleLowerCase()) || '';
+    }
   }
   function renderWiki() {
     const list = $('wiki-list');
@@ -322,6 +331,25 @@
     ['planner', 'journal', 'wiki'].forEach(key => $(`tab-${key}`)?.addEventListener('click', () => activatePortfolioTab(key)));
   }
   function bindJournal() {
+    $('strategy-create').addEventListener('click', () => {
+      $('strategy-create-form').reset();
+      setText('strategy-create-status', '');
+      $('strategy-create-dialog').showModal();
+    });
+    $('strategy-create-cancel').addEventListener('click', () => $('strategy-create-dialog').close());
+    $('strategy-create-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const name = $('strategy-create-name').value.trim();
+      if (!name) { setText('strategy-create-status', 'Bitte einen Namen eingeben.'); return; }
+      const existing = [...strategyWiki.map(s => s.name), ...strategyTrades.map(t => t.strategy)]
+        .find(s => s && s.trim().toLocaleLowerCase() === name.toLocaleLowerCase());
+      if (!existing) {
+        strategyWiki.push(normalizeWikiEntry({ id:'wiki-' + Date.now(), name, entry:$('strategy-create-entry').value.trim() }));
+        saveTrades(); renderWiki(); renderTrades();
+      }
+      $('trade-strategy').value = existing || name;
+      $('strategy-create-dialog').close();
+    });
     let draft = [];
     const today = () => todayISO();
     function draw() {

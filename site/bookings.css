@@ -121,3 +121,11 @@
   border-top: 1px solid #33425c;
   padding-top: 13px;
 }
+.strategy-picker {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.strategy-picker .field { flex: 1 1 130px; }
+.strategy-picker .button { white-space: nowrap; }
