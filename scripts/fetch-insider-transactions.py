@@ -191,8 +191,11 @@ def main() -> None:
         print(f"Backfilled {key}: {len(filings)} unique Form 4 submissions.", flush=True)
         break
 
-    attempted = len(pending)
-    for accession, filing in list(pending.items()):
+    # Keep each run bounded and prioritize the most recent filings.
+    batch_size = max(1, int(os.environ.get("FORM4_BATCH_SIZE", "500")))
+    batch = sorted(pending.items(), key=lambda item: (item[1].get("date", ""), item[0]), reverse=True)[:batch_size]
+    attempted = len(batch)
+    for accession, filing in batch:
         url = f"{ARCHIVES}/edgar/data/{filing['cik']}/{accession.replace('-', '')}/{accession}.txt"
         try:
             extracted = parse_submission(get(url), filing)
@@ -209,14 +212,14 @@ def main() -> None:
         "source": "SEC EDGAR daily master indexes and Form 4 ownership XML",
         "indexedDates": indexed, "pendingFilings": list(pending.values()),
         "indexErrors": index_errors, "filingsAttempted": attempted,
-        "filingsParsed": attempted - len(pending), "filingsSkipped": len(pending),
+        "filingsParsed": sum(1 for accession, _ in batch if accession not in pending), "filingsSkipped": len(pending),
         "transactions": transactions,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     temporary = OUTPUT.with_suffix(".tmp")
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary.replace(OUTPUT)
-    print(f"Published {len(transactions)} P/S rows. Parsed {attempted - len(pending)}/{attempted} submissions, {len(pending)} pending.", flush=True)
+    print(f"Published {len(transactions)} P/S rows. Parsed {payload['filingsParsed']}/{attempted} submissions, {len(pending)} pending.", flush=True)
 
 
 if __name__ == "__main__":

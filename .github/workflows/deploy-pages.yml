@@ -5,7 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '30 23 * * 1-5'
+    # 03:00 UTC Tue-Sat follows the US trading day and evening EDGAR index.
+    - cron: '0 3 * * 2-6'
+    # 12:00 UTC Mon-Fri is before the US cash market opens.
+    - cron: '0 12 * * 1-5'
 
 permissions:
   contents: write
@@ -26,7 +29,7 @@ jobs:
           ref: main
 
       - name: Refresh SEC Form 4 P/S transactions
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[refresh-sec]')
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           PREVIOUS_DATA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data/insider-transactions.json
@@ -34,30 +37,29 @@ jobs:
 
       - name: Refresh SEC Form 13F manager holdings
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        continue-on-error: true
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            month=$(date -u +%m)
-            day=$(date -u +%d)
-            if [[ ! "$month" =~ ^(02|05|08|11)$ || "$day" -lt 20 || "$day" -gt 22 ]]; then
-              echo "SEC publishes quarterly 13F datasets; next scheduled check is near a reporting-window release."
+            if [[ "$(date -u +%u)" != 1 ]]; then
+              echo "SEC 13F datasets are checked weekly on Mondays."
               exit 0
             fi
           fi
           python3 scripts/fetch-13f-managers.py
           python3 scripts/build-13f-comparison.py
 
-      - name: Save updated SEC 13F snapshot
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+      - name: Save updated SEC snapshots
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || contains(github.event.head_commit.message, '[refresh-sec]')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/13f-managers.json site/data/13f/ site/data/13f-comparison.json
+          git add site/data/insider-transactions.json site/data/13f-managers.json site/data/13f/ site/data/13f-comparison.json
           if git diff --cached --quiet; then
-            echo "No new SEC 13F snapshot to save."
+            echo "No new SEC snapshot to save."
           else
-            git commit -m "Refresh SEC 13F manager snapshot"
+            git commit -m "Refresh SEC insider and manager snapshots"
             git push origin HEAD:main
           fi
 
