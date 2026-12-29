@@ -129,3 +129,14 @@
 }
 .strategy-picker .field { flex: 1 1 130px; }
 .strategy-picker .button { white-space: nowrap; }
+.strategy-manage-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #33425c;
+  border-radius: 9px;
+  background: #182238;
+}
+.strategy-manage-row .button { color: #ff9aaf; }

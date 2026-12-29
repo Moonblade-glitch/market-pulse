@@ -96,7 +96,22 @@
     };
   }
   function normalizeWikiEntry(row, index = 0) {
-    return { id: String(row?.id || `wiki-${index}`), name: String(row?.name || '').slice(0, 60), market: String(row?.market || '').slice(0, 60), entry: String(row?.entry || '').slice(0, 1200), exit: String(row?.exit || '').slice(0, 1200), risk: String(row?.risk || '').slice(0, 1200), notes: String(row?.notes || '').slice(0, 2000) };
+    return { id: String(row?.id || `wiki-${index}`), name: String(row?.name || '').slice(0, 60), archived: row?.archived === true, market: String(row?.market || '').slice(0, 60), entry: String(row?.entry || '').slice(0, 1200), exit: String(row?.exit || '').slice(0, 1200), risk: String(row?.risk || '').slice(0, 1200), notes: String(row?.notes || '').slice(0, 2000) };
+  }
+  function strategyKey(name) { return String(name || '').trim().toLocaleLowerCase(); }
+  function availableStrategies() {
+    const archived = new Set(strategyWiki.filter(s => s.archived).map(s => strategyKey(s.name)));
+    const names = new Map();
+    [...strategyWiki.filter(s => !s.archived).map(s => s.name), ...strategyTrades.map(t => t.strategy)].filter(Boolean).forEach(name => {
+      const key = strategyKey(name);
+      if (key && !archived.has(key) && !names.has(key)) names.set(key, name.trim());
+    });
+    return [...names.values()].sort((a,b) => a.localeCompare(b, 'de'));
+  }
+  function archiveStrategy(name) {
+    const key = strategyKey(name);
+    strategyWiki = strategyWiki.filter(s => strategyKey(s.name) !== key);
+    strategyWiki.push(normalizeWikiEntry({ id:'archived-' + Date.now(), name, archived:true }));
   }
   function loadCollection(key, normalizer) {
     try { const raw = localStorage.getItem(key); const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed.filter(row => row && typeof row === 'object').map(normalizer) : []; }
@@ -303,21 +318,18 @@
     const select = $('trade-strategy');
     if (select) {
       const selected = select.value;
-      const names = new Map();
-      [...strategyWiki.map(s => s.name), ...strategyTrades.map(t => t.strategy)].filter(Boolean).forEach(name => {
-        const key = name.trim().toLocaleLowerCase();
-        if (key && !names.has(key)) names.set(key, name.trim());
-      });
-      select.innerHTML = '<option value="">Strategie auswählen</option>' + [...names.values()].sort((a,b) => a.localeCompare(b, 'de')).map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
-      select.value = [...names.values()].find(name => name.toLocaleLowerCase() === String(selected || '').toLocaleLowerCase()) || '';
+      const names = availableStrategies();
+      select.innerHTML = '<option value="">Strategie auswählen</option>' + names.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      select.value = names.find(name => strategyKey(name) === strategyKey(selected)) || '';
     }
   }
   function renderWiki() {
     const list = $('wiki-list');
     if (!list) return;
-    setText('wiki-count', `${strategyWiki.length} STRATEGIEN`);
-    if (!strategyWiki.length) { list.innerHTML = '<div class="empty-state">Noch keine Strategien dokumentiert.</div>'; return; }
-    list.innerHTML = strategyWiki.map(item => `<article class="wiki-card" data-wiki-id="${escapeHtml(item.id)}"><div class="wiki-card-head"><div><h4>${escapeHtml(item.name)}</h4><small>${escapeHtml(item.market || 'Markt nicht festgelegt')}</small></div><div class="trade-actions"><button class="edit-trade" type="button" data-edit-wiki="${escapeHtml(item.id)}" aria-label="Strategie bearbeiten" title="Strategie bearbeiten">↗</button><button class="remove-row" type="button" data-delete-wiki="${escapeHtml(item.id)}" aria-label="Strategie löschen" title="Strategie löschen">×</button></div></div>${item.entry ? `<strong>Einstiegsregel</strong><p>${escapeHtml(item.entry)}</p>` : ''}${item.exit ? `<strong>Ausstiegsregel</strong><p>${escapeHtml(item.exit)}</p>` : ''}${item.risk ? `<strong>Risikoregel</strong><p>${escapeHtml(item.risk)}</p>` : ''}${item.notes ? `<strong>Beobachtungen</strong><p>${escapeHtml(item.notes)}</p>` : ''}</article>`).join('');
+    const active = strategyWiki.filter(s => !s.archived);
+    setText('wiki-count', `${active.length} STRATEGIEN`);
+    if (!active.length) { list.innerHTML = '<div class="empty-state">Noch keine Strategien dokumentiert.</div>'; return; }
+    list.innerHTML = active.map(item => `<article class="wiki-card" data-wiki-id="${escapeHtml(item.id)}"><div class="wiki-card-head"><div><h4>${escapeHtml(item.name)}</h4><small>${escapeHtml(item.market || 'Markt nicht festgelegt')}</small></div><div class="trade-actions"><button class="edit-trade" type="button" data-edit-wiki="${escapeHtml(item.id)}" aria-label="Strategie bearbeiten" title="Strategie bearbeiten">↗</button><button class="remove-row" type="button" data-delete-wiki="${escapeHtml(item.id)}" aria-label="Strategie löschen" title="Strategie löschen">×</button></div></div>${item.entry ? `<strong>Einstiegsregel</strong><p>${escapeHtml(item.entry)}</p>` : ''}${item.exit ? `<strong>Ausstiegsregel</strong><p>${escapeHtml(item.exit)}</p>` : ''}${item.risk ? `<strong>Risikoregel</strong><p>${escapeHtml(item.risk)}</p>` : ''}${item.notes ? `<strong>Beobachtungen</strong><p>${escapeHtml(item.notes)}</p>` : ''}</article>`).join('');
   }
   function activatePortfolioTab(tab) {
     const active = ['planner', 'journal', 'wiki'].includes(tab) ? tab : 'planner';
@@ -331,6 +343,20 @@
     ['planner', 'journal', 'wiki'].forEach(key => $(`tab-${key}`)?.addEventListener('click', () => activatePortfolioTab(key)));
   }
   function bindJournal() {
+    function renderStrategyManager() {
+      const names = availableStrategies();
+      $('strategy-manage-list').innerHTML = names.length ? names.map(name => `<div class="strategy-manage-row"><strong>${escapeHtml(name)}</strong><button type="button" class="button button-quiet" data-remove-strategy="${escapeHtml(name)}">Löschen</button></div>`).join('')
+        : '<p class="form-status">Keine Strategien zur Auswahl vorhanden.</p>';
+    }
+    $('strategy-manage').addEventListener('click', () => { renderStrategyManager(); $('strategy-manage-dialog').showModal(); });
+    $('strategy-manage-close').addEventListener('click', () => $('strategy-manage-dialog').close());
+    $('strategy-manage-list').addEventListener('click', event => {
+      const button = event.target.closest('[data-remove-strategy]');
+      if (!button) return;
+      const name = button.dataset.removeStrategy;
+      if (!window.confirm('Strategie „' + name + '“ löschen? Bestehende Trades bleiben erhalten.')) return;
+      archiveStrategy(name); saveTrades(); renderWiki(); renderTrades(); renderStrategyManager();
+    });
     $('strategy-create').addEventListener('click', () => {
       $('strategy-create-form').reset();
       setText('strategy-create-status', '');
@@ -341,9 +367,10 @@
       event.preventDefault();
       const name = $('strategy-create-name').value.trim();
       if (!name) { setText('strategy-create-status', 'Bitte einen Namen eingeben.'); return; }
-      const existing = [...strategyWiki.map(s => s.name), ...strategyTrades.map(t => t.strategy)]
+      const existing = availableStrategies()
         .find(s => s && s.trim().toLocaleLowerCase() === name.toLocaleLowerCase());
       if (!existing) {
+        strategyWiki = strategyWiki.filter(s => !s.archived || strategyKey(s.name) !== strategyKey(name));
         strategyWiki.push(normalizeWikiEntry({ id:'wiki-' + Date.now(), name, entry:$('strategy-create-entry').value.trim() }));
         saveTrades(); renderWiki(); renderTrades();
       }
@@ -456,6 +483,7 @@
       if (!name) { setText('wiki-status', 'Bitte gib einen Strategienamen ein.'); return; }
       const id = editingWikiId || `wiki-${Date.now()}-${strategyWiki.length}`;
       const item = normalizeWikiEntry({ id, name, market: $('wiki-market').value.trim(), entry: $('wiki-entry').value.trim(), exit: $('wiki-exit').value.trim(), risk: $('wiki-risk').value.trim(), notes: $('wiki-notes').value.trim() });
+      strategyWiki = strategyWiki.filter(s => !s.archived || strategyKey(s.name) !== strategyKey(name));
       if (editingWikiId) { const index = strategyWiki.findIndex(row => row.id === editingWikiId); if (index >= 0) strategyWiki[index] = item; }
       else strategyWiki.push(item);
       const wasEditing = Boolean(editingWikiId);
@@ -473,7 +501,7 @@
       if (!button) return;
       const item = strategyWiki.find(row => row.id === button.dataset.deleteWiki);
       if (!item || !window.confirm(`Strategie „${item.name}“ wirklich löschen? Trades bleiben erhalten.`)) return;
-      strategyWiki = strategyWiki.filter(row => row.id !== button.dataset.deleteWiki); saveTrades(); renderWiki(); renderTrades();
+      archiveStrategy(item.name); saveTrades(); renderWiki(); renderTrades();
       if (editingWikiId === button.dataset.deleteWiki) resetWikiForm();
     });
     $('export-workspace')?.addEventListener('click', () => {

@@ -7,7 +7,7 @@
   <meta name="description" content="Aktionär Allrounder – Investment-, Portfolio- und Marktanalysewerkzeuge mit täglicher SEC-Form-4- und quartalsweiser Form-13F-Übersicht.">
   <title>Aktionär Allrounder</title>
   <link rel="stylesheet" href="styles.css?v=5.7.0">
-  <link rel="stylesheet" href="bookings.css?v=4">
+  <link rel="stylesheet" href="bookings.css?v=5">
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -123,7 +123,7 @@
     <label class="field"><span>Ticker / ISIN (optional)</span><input id="trade-symbol" maxlength="24"></label>
     <label class="field"><span>Art</span><select id="trade-instrument"><option value="stock">Aktie</option><option value="certificate">Zertifikat</option></select></label>
     <label class="field"><span>Währung</span><select id="trade-currency"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option></select></label>
-    <div class="strategy-picker"><label class="field"><span>Strategie (optional)</span><select id="trade-strategy"><option value="">Strategie auswählen</option></select></label><button class="button button-secondary" id="strategy-create" type="button">+ Strategie</button></div>
+    <div class="strategy-picker"><label class="field"><span>Strategie (optional)</span><select id="trade-strategy"><option value="">Strategie auswählen</option></select></label><button class="button button-secondary" id="strategy-create" type="button">+ Strategie</button><button class="button button-quiet" id="strategy-manage" type="button">Verwalten</button></div>
   </div>
   </fieldset>
   <fieldset class="journal-section"><legend>02 · Buchungen</legend>
@@ -328,6 +328,11 @@
     <div id="auth-signed-in" class="hidden"><div class="signed-in-box"><span class="account-status-dot"></span><div><strong id="auth-user-email">Angemeldet</strong><small>Dein persönlicher Workspace ist verbunden.</small></div></div><button class="button button-secondary" id="auth-logout" type="button">Abmelden</button></div>
     <div class="auth-status" id="auth-status" role="status" aria-live="polite"></div>
   </dialog>
+  <dialog id="strategy-manage-dialog" class="bookings-dialog" aria-labelledby="strategy-manage-title">
+    <div class="account-dialog-head"><div><div class="panel-kicker">STRATEGIEN</div><h2 id="strategy-manage-title">Strategien verwalten</h2></div><button id="strategy-manage-close" class="button button-quiet" type="button">Schließen</button></div>
+    <p class="panel-footnote">Gelöschte Strategien verschwinden aus der Auswahl. Bestehende Trades behalten ihren Namen.</p>
+    <div id="strategy-manage-list" class="bookings-list"></div>
+  </dialog>
   <dialog id="strategy-create-dialog" class="bookings-dialog" aria-labelledby="strategy-create-title">
     <div class="account-dialog-head"><div><div class="panel-kicker">STRATEGIEN</div><h2 id="strategy-create-title">Strategie anlegen</h2></div></div>
     <form id="strategy-create-form" class="journal-form">
@@ -345,6 +350,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=5.0.0"></script>
   <script src="auth.js?v=5.0.0"></script>
-  <script src="core.js?v=6.0.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=6.3.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
+  <script src="core.js?v=6.0.0"></script><script src="fx.js?v=2"></script><script src="app.js?v=6.4.0"></script><script src="insider.js?v=5.3.0"></script><script src="quarterly.js?v=5.7.1"></script>
 </body>
 </html>
